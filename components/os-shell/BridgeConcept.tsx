@@ -1,6 +1,7 @@
 'use client';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flightOffset, useMoraPresence } from '@/lib/mora/moraPresence';
+import { openOriginalMail } from '@/features/post/originalMail';
 import { useScopedToday } from '@/lib/os/useScopedToday';
 import { openLegacyApp } from '@/lib/os-prototype/legacyApps';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
@@ -158,6 +159,8 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
     return <button type="button" key={control.id} className="bridge__app" data-feature={control.id} data-tip={tip} data-active={control.id===activeId?'true':undefined} onClick={control.action} aria-label={tip} aria-current={control.id===activeId?'page':undefined}><span className="bridge__app-icon"><Icon size={22} strokeWidth={1.5} /></span>{typeof count==='number' && count>0 ? <b className="bridge__badge" data-alert={control.id==='notifications' && incidents>0 ? 'true' : undefined}>{count>99?'99+':count}</b> : null}</button>;
   };
 
+  const inbox = snapshot && available(snapshot.mail) ? snapshot.mail.items : [];
+  const featuredMail = inbox.find(message => !message.read) ?? inbox[0];
   const [post,today,team]=gauges;
   const tasks=snapshot&&available(snapshot.tasks)?snapshot.tasks:null;
   const cal=snapshot&&available(snapshot.calendar)?snapshot.calendar:null;
@@ -220,7 +223,7 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
       </section>
       <section className="cockpit-wing cockpit-wing--port" aria-label="Kommunikation">
         <h2>Kommunikation</h2>
-        {byId.has('post') && <button type="button" onClick={() => onNavigate('post')}>
+        {byId.has('post') && <button type="button" onClick={() => featuredMail?.id ? openOriginalMail(featuredMail.id) : onNavigate('post')}>
           <Mail aria-hidden size={18}/><span>Postfach<small>{tileSub('post', snapshot) || (mail.unread === null ? 'Quelle offen' : countLabel(mail.unread, 'ungelesene Mail', 'ungelesene Mails'))}</small></span>
         </button>}
         <button type="button" onClick={() => openLegacyApp('calendar')}><CalendarDays aria-hidden size={18}/>Kalender</button>
