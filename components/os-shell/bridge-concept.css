@@ -769,18 +769,18 @@ html[data-os-work] .bridge__body::after {
 /* See bleibt frei: keine Kachelwand mehr im Deck. */
 .bridge__deck .bridge__inst { display:none; }
 
-.cockpit-wing { display: none; }
+.cockpit-wing, .cockpit-module, .cockpit-mora-tools, .cockpit-agents { display: none; }
 @media (min-width: 1000px) and (min-height: 640px) {
   .os-shell:is([data-place="home"],[data-place="universe"]) .cockpit-wing {
-    display: grid; position: absolute; bottom: 78px; z-index: 8;
-    width: clamp(150px, 15vw, 230px); grid-template-columns: minmax(0, 1fr); gap: 3px; pointer-events: auto;
+    display: grid; position: absolute; bottom: 58px; z-index: 8;
+    width: clamp(112px, 11vw, 170px); grid-template-columns: minmax(0, 1fr); gap: 3px; pointer-events: auto;
     color: #e1ebe8;
   }
   .cockpit-wing--port { left: 12px; }
   .cockpit-wing--starboard { right: 12px; }
   .cockpit-wing h2 { margin: 0 6px 3px; font: 600 10px/1.4 var(--br-font);
     letter-spacing: .13em; text-transform: uppercase; color: #c4d6d1; }
-  .cockpit-wing button { display: flex; align-items: center; gap: 10px; padding: 5px 12px;
+  .cockpit-wing button, .cockpit-wing__unavailable { display: flex; align-items: center; gap: 10px; padding: 5px 12px;
     text-align: left; min-height: 44px; border-radius: 5px; color: inherit;
     border: 1px solid #54706f; background: linear-gradient(155deg,#20353c,#0b1a22 80%);
     box-shadow: inset 0 1px rgba(225,250,240,.09); font: 550 13px/1.25 var(--br-font); }
@@ -789,11 +789,54 @@ html[data-os-work] .bridge__body::after {
   .cockpit-wing small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     color: #acc4ba; font-size: 11px; font-weight: 400; }
   .os-shell:is([data-place="home"],[data-place="universe"]) .bridge__deck {
-    left: calc(clamp(150px, 15vw, 230px) + 24px); right: calc(clamp(150px, 15vw, 230px) + 24px);
+    left: calc(clamp(112px, 11vw, 170px) + 20px); right: calc(clamp(112px, 11vw, 170px) + 20px);
     grid-template-columns: repeat(2,minmax(0,1fr)) minmax(250px,3fr) repeat(2,minmax(0,1fr));
   }
   .os-shell:is([data-place="home"],[data-place="universe"]) .bridge__heart { grid-column: 3; grid-row: 1; }
-  .os-shell:is([data-place="home"],[data-place="universe"]) .bridge__light { min-width: 0; }
+  .os-shell:is([data-place="home"],[data-place="universe"]) .bridge__deck { bottom: 128px; gap: 7px; }
+  .os-shell:is([data-place="home"],[data-place="universe"]) .bridge__light { display: none; }
+  .os-shell:is([data-place="home"],[data-place="universe"]) .bridge__deck::before { display: none; }
+  .os-shell:is([data-place="home"],[data-place="universe"]) .cockpit-module {
+    display: flex; flex-direction: column; justify-content: center; gap: 5px;
+    align-self: end; grid-row: 1; pointer-events: auto;
+    min-width: 0; min-height: 84px; padding: 8px; text-align: left;
+  }
+  .cockpit-module--post { grid-column: 1; }
+  .cockpit-module--today { grid-column: 2; }
+  .cockpit-module--work { grid-column: 4; }
+  .cockpit-module--finance { grid-column: 5; }
+  .cockpit-module, .cockpit-agent {
+    color: #ebf4f3; border: 1px solid #486368; border-radius: 10px;
+    background: linear-gradient(160deg, #21383f, #07151e 85%);
+    box-shadow: inset 0 1px rgba(225, 250, 240, .08);
+    font: 500 13px/1.3 var(--br-font);
+  }
+  .cockpit-module > span { display: flex; align-items: center; gap: 5px; color: #bdd2d2; }
+  .cockpit-module small, .cockpit-agent small { color: #a9c2c2; }
+  .cockpit-module strong, .cockpit-module small, .cockpit-agent small {
+    display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+  }
+  .os-shell:is([data-place="home"],[data-place="universe"]) .cockpit-agents {
+    position: absolute; z-index: 8; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+    left: calc(clamp(112px, 11vw, 170px) + 20px);
+    right: calc(clamp(112px, 11vw, 170px) + 20px);
+    bottom: 57px; gap: 7px; pointer-events: auto;
+  }
+  .cockpit-agent { display: flex; gap: 7px; padding: 8px; align-items: center; min-height: 60px; text-align: left; }
+  .cockpit-agent span { min-width: 0; }
+  .cockpit-agent small { margin-top: 3px; font-size: 10px; }
+  .cockpit-agent i {
+    width: 18px; height: 18px; flex: none; border: 1px solid #587b80; border-radius: 50%;
+    background: radial-gradient(circle, #587b80 0 18%, transparent 20%);
+  }
+  .cockpit-module:is(:hover, :focus-visible), button.cockpit-agent:is(:hover, :focus-visible) { border-color: #b4dfcc; }
+  .os-shell:is([data-place="home"],[data-place="universe"]) .cockpit-mora-tools {
+    display: flex; flex-wrap: wrap; gap: 5px; justify-content: center;
+  }
+  .cockpit-mora-tools button {
+    border: 1px solid #486368; border-radius: 6px; padding: 5px 8px; color: #d6e8e4;
+    font: 500 11px/1.3 var(--br-font);
+  }
 }
 
 .bridge__mora-reflect img { object-fit: contain; }

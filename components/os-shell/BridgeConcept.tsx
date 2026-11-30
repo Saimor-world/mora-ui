@@ -10,7 +10,7 @@ import { JadeMora, JADE_MORA_SRC } from '@/components/world/JadeMora';
 import type { SpiritMood } from '@/components/world/MoraSpirit';
 import type { TodaySnapshot, TodaySourceMeta } from '@/lib/api/todayClient';
 import type { FeatureManifest } from '@/features/types';
-import { AlarmClock, Bell, CalendarClock, CalendarDays, ChevronRight, ListChecks, Mail, Users, Grid2X2, Keyboard, RefreshCw, Search, Sparkles, SunMoon, Timer } from 'lucide-react';
+import { AlarmClock, Bell, CalendarClock, CalendarDays, ChevronRight, Hammer, Wallet, Phone, Server, HardDrive, Monitor, ListChecks, Mail, Users, Grid2X2, Keyboard, RefreshCw, Search, Sparkles, SunMoon, Timer } from 'lucide-react';
 import { SCENES, sceneFor, type SceneId } from '@/lib/os-prototype/scene';
 import { DAY_END, DAY_START, dayMarks, hhmm, instrumentLines, mailCounts, moraLine, stageCard, stations, untilText, upcomingEvents, countLabel, type InstrumentLine, type Station } from '@/lib/mora/bridgeData';
 import { useDailyBriefing } from '@/lib/queries/useDailyBriefing';
@@ -227,16 +227,28 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
           <Mail aria-hidden size={18}/><span>Postfach<small>{tileSub('post', snapshot) || (mail.unread === null ? 'Quelle offen' : countLabel(mail.unread, 'ungelesene Mail', 'ungelesene Mails'))}</small></span>
         </button>}
         <button type="button" onClick={() => openLegacyApp('calendar')}><CalendarDays aria-hidden size={18}/>Kalender</button>
+        <div className="cockpit-wing__unavailable"><Phone aria-hidden size={18}/><span>Anruf<small>Nicht verbunden</small></span></div>
         <button type="button" aria-pressed={!!focusUntil} onClick={toggleFocus}><Timer aria-hidden size={18}/>{focusUntil ? `Fokus · ${focusLeft} min` : 'Nicht stören'}</button>
       </section>
       <section className="cockpit-wing cockpit-wing--starboard" aria-label="Betrieb und System">
         <h2>Betrieb · System</h2>
-        {onControl && <button type="button" onClick={onControl}><Grid2X2 aria-hidden size={18}/>Kontrollzentrum</button>}
-        {byId.has('finance') && <button type="button" onClick={() => onNavigate('finance')}><ListChecks aria-hidden size={18}/>Finanzen</button>}
+        <div className="cockpit-wing__unavailable"><Server aria-hidden size={18}/><span>Build<small>Keine Quelle verbunden</small></span></div>
+        <div className="cockpit-wing__unavailable"><Monitor aria-hidden size={18}/><span>Vorschau<small>Kein Build-Status</small></span></div>
         <button type="button" onClick={() => void refresh()} disabled={refreshing}><RefreshCw aria-hidden size={18}/><span>Daten<small>{refreshing ? 'Wird geladen' : stand ? `Stand ${stand}` : 'Neu laden'}</small></span></button>
+        <div className="cockpit-wing__unavailable"><HardDrive aria-hidden size={18}/><span>Backup<small>Kein Status verfügbar</small></span></div>
       </section>
       <section className="bridge__deck" aria-label="Lage">
         {lakeLights.slice(0,2).map(light)}
+        {byId.has('post') && <button className="cockpit-module cockpit-module--post" type="button" onClick={() => featuredMail?.id ? openOriginalMail(featuredMail.id) : onNavigate('post')}>
+          <span><Mail size={15} aria-hidden /> Post</span>
+          <strong>{mail.unread === null ? 'Quelle offen' : countLabel(mail.unread, 'ungelesene Mail', 'ungelesene Mails')}</strong>
+          {featuredMail?.subject && <small>{featuredMail.subject}</small>}
+        </button>}
+        {byId.has('today') && <button className="cockpit-module cockpit-module--today" type="button" onClick={() => onNavigate('today')}>
+          <span><ListChecks size={15} aria-hidden /> Heute</span>
+          <strong>{today.value}</strong>
+          {tileSub('today', snapshot) && <small>{tileSub('today', snapshot)}</small>}
+        </button>}
         <div className="bridge__heart" data-mood={mood} data-attention={attention>0?'true':undefined}>
           <span className="bridge__beam" aria-hidden="true" />
           <span className="bridge__aura" aria-hidden="true"><i /><i /><i /><i /></span>
@@ -246,10 +258,32 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
             <p className="bridge__voice" aria-live="polite">{shownCard ? shownCard.title : line}</p>
             {shownCard ? <>{shownCard.facts?.length ? <ul className="bridge__facts" data-testid="stage-facts">{shownCard.facts.map(f=><li key={f}>{f}</li>)}</ul> : null}<div className="bridge__field-card"><button type="button" data-primary="true" onClick={()=>openTarget(shownCard.primary.target)}>{shownCard.primary.label}</button>{shownCard.urgent?<button type="button" onClick={later}>Später</button>:null}</div></> : null}
             <div id={DOCK_ASK_SLOT} className="bridge__ask" onFocus={()=>setAsking(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setAsking(false);}}><button type="button" onClick={onMora} data-testid="dock-ask-open"><Search size={15} strokeWidth={1.75} aria-hidden="true" /><span>MÔRA</span><kbd>M</kbd></button></div>
-            
+            <div className="cockpit-mora-tools">
+              {byId.has('knowledge') && <button type="button" onClick={() => onNavigate('knowledge')}>Wissen</button>}
+              <button type="button" onClick={onSearch}>Suchen</button>
+              {byId.has('settings') && <button type="button" onClick={() => onNavigate('settings')}>Einstellungen</button>}
+            </div>
           </div>
         </div>
+        <button className="cockpit-module cockpit-module--work" type="button" onClick={() => openLegacyApp('work')}>
+          <span><Hammer size={15} aria-hidden /> Werkstatt</span><strong>Arbeit öffnen</strong>
+        </button>
+        {byId.has('finance') && <button className="cockpit-module cockpit-module--finance" type="button" onClick={() => onNavigate('finance')}>
+          <span><Wallet size={15} aria-hidden /> Finanzen</span><strong>Übersicht öffnen</strong>
+        </button>}
         {lakeLights.slice(2,3).map(light)}
+      </section>
+      <section className="cockpit-agents" aria-label="Agenten">
+        <button type="button" className="cockpit-agent" onClick={openNightwatch}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/nightwatch/eule.png" alt="" width={24} height={30} />
+          <span>Nachtwache<small>{nightwatchReady ? nightwatch.value : 'Kein Status verfügbar'}</small></span>
+        </button>
+        {['Post-Agent', 'Termin-Agent', 'Build-Agent', 'Finanz-Agent'].map(name => (
+          <div className="cockpit-agent" key={name}>
+            <i aria-hidden /><span>{name}<small>Kein Laufstatus verfügbar</small></span>
+          </div>
+        ))}
       </section>
       <div className="bridge__status" data-side="left">
         <span className="bridge__clock"><b>{hhmm(now)}</b><small>{dateText}</small>{stand?<small>{`Stand ${stand}`}</small>:null}</span>
