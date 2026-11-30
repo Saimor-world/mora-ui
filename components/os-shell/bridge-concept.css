@@ -772,7 +772,7 @@ html[data-os-work] .bridge__body::after {
 .cockpit-wing, .cockpit-module, .cockpit-mora-tools, .cockpit-agents { display: none; }
 @media (min-width: 1000px) and (min-height: 640px) {
   .os-shell:is([data-place="home"],[data-place="universe"]) .cockpit-wing {
-    display: grid; position: absolute; bottom: 58px; z-index: 8;
+    display: grid; position: absolute; bottom: 70px; z-index: 8;
     width: clamp(112px, 11vw, 170px); grid-template-columns: minmax(0, 1fr); gap: 3px; pointer-events: auto;
     color: #e1ebe8;
   }
@@ -792,8 +792,8 @@ html[data-os-work] .bridge__body::after {
     left: calc(clamp(112px, 11vw, 170px) + 20px); right: calc(clamp(112px, 11vw, 170px) + 20px);
     grid-template-columns: repeat(2,minmax(0,1fr)) minmax(250px,3fr) repeat(2,minmax(0,1fr));
   }
-  .os-shell:is([data-place="home"],[data-place="universe"]) .bridge__heart { grid-column: 3; grid-row: 1; }
-  .os-shell:is([data-place="home"],[data-place="universe"]) .bridge__deck { bottom: 128px; gap: 7px; }
+  .os-shell:is([data-place="home"],[data-place="universe"]) .bridge__heart { grid-column: 3; grid-row: 1; align-self: end; }
+  .os-shell:is([data-place="home"],[data-place="universe"]) .bridge__deck { top: -64px; bottom: 148px; gap: 7px; grid-template-rows: minmax(0, 1fr); }
   .os-shell:is([data-place="home"],[data-place="universe"]) .bridge__light { display: none; }
   .os-shell:is([data-place="home"],[data-place="universe"]) .bridge__deck::before { display: none; }
   .os-shell:is([data-place="home"],[data-place="universe"]) .cockpit-module {
@@ -820,7 +820,7 @@ html[data-os-work] .bridge__body::after {
     position: absolute; z-index: 8; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
     left: calc(clamp(112px, 11vw, 170px) + 20px);
     right: calc(clamp(112px, 11vw, 170px) + 20px);
-    bottom: 57px; gap: 7px; pointer-events: auto;
+    bottom: 70px; gap: 7px; pointer-events: auto;
   }
   .cockpit-agent { display: flex; gap: 7px; padding: 8px; align-items: center; min-height: 60px; text-align: left; }
   .cockpit-agent span { min-width: 0; }
