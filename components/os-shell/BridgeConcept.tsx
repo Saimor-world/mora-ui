@@ -6,7 +6,7 @@ import { useScopedToday } from '@/lib/os/useScopedToday';
 import { openLegacyApp } from '@/lib/os-prototype/legacyApps';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 import { DOCK_ASK_SLOT } from '@/lib/mora/hubMood';
-import { JadeMora } from '@/components/world/JadeMora';
+import { JadeMora, JADE_MORA_SRC } from '@/components/world/JadeMora';
 import type { SpiritMood } from '@/components/world/MoraSpirit';
 import type { TodaySnapshot, TodaySourceMeta } from '@/lib/api/todayClient';
 import type { FeatureManifest } from '@/features/types';
@@ -240,7 +240,7 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
         <div className="bridge__heart" data-mood={mood} data-attention={attention>0?'true':undefined}>
           <span className="bridge__beam" aria-hidden="true" />
           <span className="bridge__aura" aria-hidden="true"><i /><i /><i /><i /></span>
-          <button ref={moraRef} type="button" className="bridge__mora" data-flying={flight?'true':undefined} style={flight?{transform:`translate(${flight.x}px, ${flight.y}px) scale(${flightScale})`}:undefined} aria-pressed={moraOpen} aria-label="MÔRA" onClick={onMora} data-testid="dock-mora"><span data-testid="mora-mark"><JadeMora size={phone?84:130} mood={mood} /></span>{phone?null:<span className="bridge__mora-reflect" data-testid="mora-reflection" aria-hidden="true">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/mora/jade-01.png" alt="" width={100} height={130} draggable={false} /></span>}</button>
+          <button ref={moraRef} type="button" className="bridge__mora" data-flying={flight?'true':undefined} style={flight?{transform:`translate(${flight.x}px, ${flight.y}px) scale(${flightScale})`}:undefined} aria-pressed={moraOpen} aria-label="MÔRA" onClick={onMora} data-testid="dock-mora"><span data-testid="mora-mark"><JadeMora size={phone?84:130} mood={mood} /></span>{phone?null:<span className="bridge__mora-reflect" data-testid="mora-reflection" aria-hidden="true">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={JADE_MORA_SRC} alt="" width={100} height={100} draggable={false} /></span>}</button>
           <div className="bridge__field" data-field="mora" data-kind={shownCard?.kind} data-urgent={shownCard?.urgent?'true':undefined}>
             
             <p className="bridge__voice" aria-live="polite">{shownCard ? shownCard.title : line}</p>

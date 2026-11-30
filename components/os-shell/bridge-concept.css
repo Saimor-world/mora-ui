@@ -772,8 +772,8 @@ html[data-os-work] .bridge__body::after {
 .cockpit-wing { display: none; }
 @media (min-width: 1000px) and (min-height: 640px) {
   .os-shell:is([data-place="home"],[data-place="universe"]) .cockpit-wing {
-    display: grid; position: absolute; bottom: 62px; z-index: 8;
-    width: clamp(150px, 15vw, 230px); gap: 3px; pointer-events: auto;
+    display: grid; position: absolute; bottom: 78px; z-index: 8;
+    width: clamp(150px, 15vw, 230px); grid-template-columns: minmax(0, 1fr); gap: 3px; pointer-events: auto;
     color: #e1ebe8;
   }
   .cockpit-wing--port { left: 12px; }
@@ -790,8 +790,10 @@ html[data-os-work] .bridge__body::after {
     color: #acc4ba; font-size: 11px; font-weight: 400; }
   .os-shell:is([data-place="home"],[data-place="universe"]) .bridge__deck {
     left: calc(clamp(150px, 15vw, 230px) + 24px); right: calc(clamp(150px, 15vw, 230px) + 24px);
-    grid-template-columns: repeat(2,minmax(0,1fr)) minmax(250px,3fr) minmax(0,1fr);
+    grid-template-columns: repeat(2,minmax(0,1fr)) minmax(250px,3fr) repeat(2,minmax(0,1fr));
   }
   .os-shell:is([data-place="home"],[data-place="universe"]) .bridge__heart { grid-column: 3; grid-row: 1; }
   .os-shell:is([data-place="home"],[data-place="universe"]) .bridge__light { min-width: 0; }
 }
+
+.bridge__mora-reflect img { object-fit: contain; }
