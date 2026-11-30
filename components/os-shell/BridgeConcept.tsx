@@ -218,6 +218,20 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
         {arc.map(m=><button key={m.id} type="button" className="bridge__mark" data-problem={m.problem?'true':undefined} data-past={m.minute<now?'true':undefined} data-edge={m.x<16?'start':m.x>84?'end':undefined} style={{left:`${m.x}%`,top:`${hullY(m.x*14.4)/3}%`}} onClick={()=>openLegacyApp('calendar')} aria-label={`${m.time} ${m.label}`}><span className="bridge__mark-label"><b>{m.time}</b> {m.label}</span></button>)}
         {now>=DAY_START && now<=DAY_END ? <span className="bridge__now" data-center={Math.abs(nowX-50)<12?'true':undefined} style={{left:`${nowX}%`,top:`${hullY(nowX*14.4)/3}%`}} aria-label={`Jetzt ${hhmm(now)}`} title={`Jetzt ${hhmm(now)}`}><i>{hhmm(now)}</i></span> : null}
       </section>
+      <section className="cockpit-wing cockpit-wing--port" aria-label="Kommunikation">
+        <h2>Kommunikation</h2>
+        {byId.has('post') && <button type="button" onClick={() => onNavigate('post')}>
+          <Mail aria-hidden size={18}/><span>Postfach<small>{tileSub('post', snapshot) || (mail.unread === null ? 'Quelle offen' : countLabel(mail.unread, 'ungelesene Mail', 'ungelesene Mails'))}</small></span>
+        </button>}
+        <button type="button" onClick={() => openLegacyApp('calendar')}><CalendarDays aria-hidden size={18}/>Kalender</button>
+        <button type="button" aria-pressed={!!focusUntil} onClick={toggleFocus}><Timer aria-hidden size={18}/>{focusUntil ? `Fokus · ${focusLeft} min` : 'Nicht stören'}</button>
+      </section>
+      <section className="cockpit-wing cockpit-wing--starboard" aria-label="Betrieb und System">
+        <h2>Betrieb · System</h2>
+        {onControl && <button type="button" onClick={onControl}><Grid2X2 aria-hidden size={18}/>Kontrollzentrum</button>}
+        {byId.has('finance') && <button type="button" onClick={() => onNavigate('finance')}><ListChecks aria-hidden size={18}/>Finanzen</button>}
+        <button type="button" onClick={() => void refresh()} disabled={refreshing}><RefreshCw aria-hidden size={18}/><span>Daten<small>{refreshing ? 'Wird geladen' : stand ? `Stand ${stand}` : 'Neu laden'}</small></span></button>
+      </section>
       <section className="bridge__deck" aria-label="Lage">
         {lakeLights.slice(0,2).map(light)}
         <div className="bridge__heart" data-mood={mood} data-attention={attention>0?'true':undefined}>
