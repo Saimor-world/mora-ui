@@ -1,7 +1,7 @@
 import React from 'react';
 import type { SpiritMood } from './MoraSpirit';
 
-export const JADE_MORA_SRC = '/brand/mora-stone-v1.png';
+export const JADE_MORA_SRC = '/mora/jade-light.webp';
 
 /** MÔRA als runde Jade (Variante 01). Trägt weiter `px-mora`: genau eine MÔRA-Figur im OS. */
 export function JadeMora({ size, mood = 'idle' }: { size: number; mood?: SpiritMood }) {
