@@ -59,9 +59,10 @@ describe('eine Tageszeit, ein Gruß', () => {
 });
 
 describe('See und Cockpit', () => {
-  afterEach(() => { mockSnapshot = null; });
+  afterEach(() => { mockSnapshot = null; jest.useRealTimers(); });
 
-  it('zeigt ohne Lage keine Kacheln und höchstens drei Lichtpunkte, wenn etwas anliegt', () => {
+  it('zeigt Cockpit-Module und höchstens drei Lagepunkte, wenn etwas anliegt', () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-11-28T16:30:00+01:00'));
     mockSnapshot = base;
     const quiet = dock();
     expect(quiet.container.querySelectorAll('.bridge__inst:not([style])')).toHaveLength(0);
@@ -69,6 +70,8 @@ describe('See und Cockpit', () => {
     expect(quiet.queryByTestId('dock-light-post')).toBeNull();
     expect(quiet.queryByTestId('dock-light-next')).toBeNull();
     expect(quiet.container.textContent).not.toMatch(/Nichts fällig/);
+    expect(quiet.getByRole('region', { name: 'Agenten' }).querySelectorAll('.cockpit-agent')).toHaveLength(5);
+    expect(quiet.getByText('Kein Build-Status')).toBeInTheDocument();
     quiet.unmount();
 
     mockSnapshot = { ...base, mail: { ...ok, unread_count: 1, items: [{ id: 'm1', subject: 'TEST: Mira', read: false }] },

@@ -140,7 +140,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onAuthenticated })
         ? `${websiteEntryContext.companyName} als HQ-Workspace öffnen`
         : surfaceProfile.isLocalTruthSurface
             ? 'Mit Zugangsdaten öffnen'
-            : 'Anmelden';
+            : 'Eintreten';
     const demoEntrySubtitle = websiteEntryContext
         ? 'Deinen Vorschau-Arbeitsraum mit den Ergebnissen des Website-Checks öffnen'
         : surfaceProfile.isLocalTruthSurface

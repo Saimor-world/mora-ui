@@ -246,7 +246,7 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
         </button>}
         {byId.has('today') && <button className="cockpit-module cockpit-module--today" type="button" onClick={() => onNavigate('today')}>
           <span><ListChecks size={15} aria-hidden /> Heute</span>
-          <strong>{today.value}</strong>
+          <strong>{today.count === 0 ? 'Frei' : today.value}</strong>
           {tileSub('today', snapshot) && <small>{tileSub('today', snapshot)}</small>}
         </button>}
         <div className="bridge__heart" data-mood={mood} data-attention={attention>0?'true':undefined}>
