@@ -840,3 +840,56 @@ html[data-os-work] .bridge__body::after {
 }
 
 .bridge__mora-reflect img { object-fit: contain; }
+
+/* Cockpit M: a quiet glass console with one illuminated focal point. */
+@media (min-width: 1000px) and (min-height: 640px) {
+  .os-shell:is([data-place='home'], [data-place='universe']):has(.bridge[data-variant='c']) .ck-myc {
+    filter: none;
+  }
+
+  .os-shell:is([data-place='home'], [data-place='universe']):has(.bridge[data-variant='c']) .ck-myc path {
+    stroke: #9abfc4;
+    stroke-width: .8;
+    opacity: .20;
+    animation: none;
+  }
+
+  .os-shell:is([data-place='home'], [data-place='universe']):has(.bridge[data-variant='c']) .ck-myc__pulse {
+    display: none;
+  }
+
+  .os-shell:is([data-place='home'], [data-place='universe']):has(.bridge[data-variant='c']) .ck-planet:not(.ck-planet--active) .glass-orb {
+    filter: saturate(.62) brightness(.77);
+  }
+
+  .os-shell:is([data-place='home'], [data-place='universe']) .bridge__mora:has(.jade-mora):not([data-flying='true']) .jade-mora {
+    scale: 1.24;
+  }
+
+  .os-shell:is([data-place='home'], [data-place='universe']) .bridge__heart > .bridge__field {
+    border: 1px solid #547677;
+    border-radius: 14px;
+    background: linear-gradient(160deg, #193139, #0b1c25 88%);
+    box-shadow: 0 0 24px rgba(100, 208, 169, .09);
+  }
+
+  .cockpit-wing, .cockpit-agents {
+    border-radius: 10px;
+    background: #0b1922;
+    box-shadow: inset 0 0 0 1px #30464d;
+  }
+
+  .cockpit-wing { padding: 5px; }
+  .cockpit-wing button, .cockpit-wing__unavailable, .cockpit-module, .cockpit-agent {
+    background: #11242d;
+    border-color: #395157;
+    box-shadow: none;
+  }
+
+  .cockpit-agent { background: transparent; border-color: transparent; }
+  .cockpit-agent + .cockpit-agent { border-inline-start: 1px solid #314950; border-radius: 0; }
+
+  .os-shell:is([data-place='home'], [data-place='universe']) .bridge__app:is([data-feature='post'], [data-feature='today']) {
+    display: none;
+  }
+}

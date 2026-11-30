@@ -224,7 +224,7 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
       <section className="cockpit-wing cockpit-wing--port" aria-label="Kommunikation">
         <h2>Kommunikation</h2>
         {byId.has('post') && <button type="button" onClick={() => featuredMail?.id ? openOriginalMail(featuredMail.id) : onNavigate('post')}>
-          <Mail aria-hidden size={18}/><span>Postfach<small>{tileSub('post', snapshot) || (mail.unread === null ? 'Quelle offen' : countLabel(mail.unread, 'ungelesene Mail', 'ungelesene Mails'))}</small></span>
+          <Mail aria-hidden size={18}/><span>Postfach</span>
         </button>}
         <button type="button" onClick={() => openLegacyApp('calendar')}><CalendarDays aria-hidden size={18}/>Kalender</button>
         <div className="cockpit-wing__unavailable"><Phone aria-hidden size={18}/><span>Anruf<small>Nicht verbunden</small></span></div>
@@ -266,10 +266,10 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
           </div>
         </div>
         <button className="cockpit-module cockpit-module--work" type="button" onClick={() => openLegacyApp('work')}>
-          <span><Hammer size={15} aria-hidden /> Werkstatt</span><strong>Arbeit öffnen</strong>
+          <span><Hammer size={15} aria-hidden /> Werkstatt</span>
         </button>
         {byId.has('finance') && <button className="cockpit-module cockpit-module--finance" type="button" onClick={() => onNavigate('finance')}>
-          <span><Wallet size={15} aria-hidden /> Finanzen</span><strong>Übersicht öffnen</strong>
+          <span><Wallet size={15} aria-hidden /> Finanzen</span>
         </button>}
         {lakeLights.slice(2,3).map(light)}
       </section>
@@ -281,7 +281,7 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
         </button>
         {['Post-Agent', 'Termin-Agent', 'Build-Agent', 'Finanz-Agent'].map(name => (
           <div className="cockpit-agent" key={name}>
-            <i aria-hidden /><span>{name}<small>Kein Laufstatus verfügbar</small></span>
+            <i aria-hidden /><span>{name}<small>Ohne Laufstatus</small></span>
           </div>
         ))}
       </section>
