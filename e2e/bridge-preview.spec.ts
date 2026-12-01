@@ -69,7 +69,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1180, height: 820
 
 
 for (const viewport of [{ width: 1440, height: 900 }, { width: 1180, height: 820 }]) {
-  test(`Morgenrot local journey ${viewport.width}x${viewport.height}: bridge, department, task, return`, async ({ page }, info) => {
+  test(`Morgenrot local journey ${viewport.width}x${viewport.height}: bridge, departments, task continuity and scope isolation`, async ({ page }, info) => {
+    test.setTimeout(60_000);
     await page.setViewportSize(viewport);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const local = new URL(String(info.project.use.baseURL ?? 'http://localhost:3000'));
@@ -134,6 +135,40 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1180, height: 820
     await expect(page.getByTestId('open-d-service')).toBeVisible();
     await expect(bridgeTask).toHaveCount(0);
     await page.screenshot({ path: info.outputPath('bridge-after-task.png'), fullPage: false });
+
+    // A second department remains independent: the service completion cannot
+    // remove the kitchen's work. Move through HQ and back without losing state.
+    const kitchenTask = page.getByTestId('day-moon-t-demo-t1');
+    await expect(kitchenTask).toHaveAttribute('aria-label', /Zimtschnecken/);
+    await page.getByTestId('home-scope-hq').click();
+    await expect(page.getByTestId('home-scope-hq')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('open-d-service')).toHaveCount(0);
+    await expect(kitchenTask).toHaveCount(0);
+    await expect(page.getByTestId('demo-banner')).toHaveCount(0);
+    await cafe.click();
+    await expect(page.getByTestId('open-d-service')).toBeVisible();
+    await expect(bridgeTask).toHaveCount(0);
+    await expect(kitchenTask).toBeVisible();
+
+    // Complete from the bridge this time; the kitchen board must reflect it.
+    await kitchenTask.click();
+    const kitchenDone = page.getByTestId('day-moon-done-t-demo-t1');
+    await expect(kitchenDone).toBeVisible();
+    await kitchenDone.click();
+    await expect(kitchenTask).toHaveCount(0);
+    await page.getByTestId('open-d-kueche').click();
+    await expect(room).toHaveAttribute('data-landed', '1');
+    await expect(room).toHaveAttribute('data-dept', 'd-kueche');
+    await expect(room.getByTestId('wk-card-demo-t1')).toHaveCount(0);
+    await expect(room.getByTestId('wk-card-demo-t-k2')).toBeVisible();
+    await page.screenshot({ path: info.outputPath('kitchen-after-bridge-task.png'), fullPage: false });
+    await page.getByTestId('wk-dock-back').click();
+    await expect(room).toHaveCount(0);
+    await page.getByTestId('world-planet-close').click();
+    await expect(page.getByTestId('open-d-service')).toBeVisible();
+    await expect(kitchenTask).toHaveCount(0);
+    await expect(bridgeTask).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath('bridge-after-two-departments.png'), fullPage: false });
     expect(taskWrites).toEqual([]);
     expect(errors).toEqual([]);
   });
