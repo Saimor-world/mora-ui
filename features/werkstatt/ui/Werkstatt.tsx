@@ -589,7 +589,8 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
   const activeSkyRect = roomSky(roomCtx.archetype);
   const activeMoraSeat = ROOM.moraSeat;
 
-  const firstTask = board.pages[0]?.[0] ?? board.later[0];
+  // Offer a next step from the visible board, not an arbitrary distant or undated task.
+  const firstTask = board.pages.flat().find(t => !t.done && (t.overdue || t.dueToday));
   const currentIndex = top.kind === 'task' ? order.findIndex(task => task.id === top.id) : -1;
   const nextTask = currentIndex >= 0 ? order[currentIndex + 1] : undefined;
   const taskOf = (id: string) => allTasks.find((t) => t.id === id) ?? null;
@@ -1000,7 +1001,7 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
       ) : null}
       {!close && landed ? (
         <WorkDock back={backTo} actions={[
-          ...(firstTask ? [{ id: 'weiterarbeiten', label: 'Nächster Eintrag', run: () => open({ kind: 'task' as const, id: firstTask.id }) }] : []),
+          ...(firstTask ? [{ id: 'weiterarbeiten', label: firstTask.overdue ? 'Überfällig · öffnen' : 'Heute · öffnen', detail: firstTask.title, run: () => open({ kind: 'task' as const, id: firstTask.id }) }] : []),
           { id: 'station', label: stationMeta.badgeText, run: () => open({ kind: 'station' }) },
           { id: 'betriebsbuch', label: 'Betriebsbuch', run: () => openOperationalBook() },
           {
