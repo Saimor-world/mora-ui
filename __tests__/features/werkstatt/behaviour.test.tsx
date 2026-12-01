@@ -503,3 +503,22 @@ it('does not strand the user in an empty close-up for an unavailable task', () =
   fireEvent.click(screen.getByRole('button', { name: 'Zurück zum Aufgabenbrett' }));
   expect(screen.getByTestId('werkstatt')).toHaveAttribute('data-place', 'room');
 });
+
+
+describe('A clear next action on landing', () => {
+  it('names the exact overdue task and opens it directly', () => {
+    const current: DeptWork = { moons: new Map(), loose: [task(91, day(30)), task(92, TODAY), task(93, day(-2))], open: 3, overdue: 1 };
+    wrap(<Werkstatt planet={planet} work={current} planets={[]} companyId="c" today={TODAY} fromSpace={false} onExit={jest.fn()} />);
+    const action = screen.getByTestId('wk-dock-weiterarbeiten');
+    expect(action).toHaveAccessibleName('Überfällig · öffnen: Aufgabe Nummer 93 im Laden');
+    fireEvent.click(action);
+    expect(screen.getByTestId('werkstatt').dataset.place).toBe('task');
+    expect(useOsShellStore.getState().surfaceContext).toContain('Aufgabe Nummer 93');
+  });
+  it('does not present future or undated work as urgent on arrival', () => {
+    const current: DeptWork = { moons: new Map(), loose: [task(91, day(3)), task(92, null)], open: 2, overdue: 0 };
+    wrap(<Werkstatt planet={planet} work={current} planets={[]} companyId="c" today={TODAY} fromSpace={false} onExit={jest.fn()} />);
+    expect(screen.queryByTestId('wk-dock-weiterarbeiten')).not.toBeInTheDocument();
+    expect(screen.getByTestId('wk-hit-station')).toBeInTheDocument();
+  });
+});
