@@ -55,7 +55,7 @@ jobs:
 
   browser-preview:
     name: Compiled bridge · Desktop and tablet
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: read
