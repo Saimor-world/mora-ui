@@ -27,6 +27,7 @@ import { unassignedHomeId } from '@/lib/universe/deptWork';
 import { focusCards, type FocusCard } from '@/lib/mora/bridgeData';
 import { openLegacyApp } from '@/lib/os-prototype/legacyApps';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
+import { isLocalPreview } from '@/lib/os-prototype/flags';
 import { useOperationalLedger } from '@/lib/universe/operationalLedger';
 
 /** „Mi., 4. Nov.“ aus dem Snapshot-Datum, sonst heute. Keine erfundene Uhrzeit. */
@@ -80,7 +81,11 @@ export function LiveCockpit({
   const demoId = useDemoStore((s) => s.demoCompanyId);
   const setDemoCompany = useDemoStore((s) => s.setDemoCompany);
   const isCafeScope = demoId === 'demo-morgenrot';
-  const showsDemoChrome = useShowsDemoChrome();
+  const hqDemoChrome = useShowsDemoChrome();
+  // The explicitly local synthetic preview must offer a real scope switch after boot.
+  // Never grant this UI to a customer session or a deployed build.
+  const localDemoChrome = isLocalPreview() && user?.tenant_id === 'tenant-demo' && user?.active_company_id === 'company-local-demo';
+  const showsDemoChrome = hqDemoChrome || localDemoChrome;
   const { state: opLedger, record: recordOp } = useOperationalLedger(isCafeScope ? 'demo-morgenrot' : 'saimor-hq');
   const { snapshot: liveSnapshot, loading: liveLoading, loadError } = useScopedToday();
   const snapshot = propSnapshot !== undefined ? propSnapshot : liveSnapshot;
