@@ -27,6 +27,7 @@ export function MailClient({ items, live }: { items: PostMessage[]; live: boolea
     if (!requestedId) return;
     setOpenId(requestedId);
     setOriginalId(requestedId);
+    setFilter('all');
     useOsShellStore.getState().setPostOpenId(null);
   }, [requestedId]);
   useEffect(() => {
@@ -54,7 +55,9 @@ export function MailClient({ items, live }: { items: PostMessage[]; live: boolea
   // Desktop: die erste ungelesene (sonst neueste) Mail gleich lesen statt leerer Fläche. Phone bleibt bei der Liste.
   useEffect(() => {
     if (openId || !list.length || typeof window === 'undefined' || !window.matchMedia?.('(min-width: 900px)').matches) return;
-    setOpenId((list.find((m) => !m.read) ?? list[0]).id);
+    const firstId = (list.find((m) => !m.read) ?? list[0]).id;
+    setOpenId(firstId);
+    setOriginalId(firstId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [list.length]);
 
