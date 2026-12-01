@@ -7,6 +7,7 @@ import { isLocalDemoFallback } from '@/lib/api/http';
 import { capturePersonalSourceScope, useDemoScopeActive, usePersonalSourceKey } from '@/lib/demo/demoSourceGuard';
 import { useScopeCompanyId } from '@/lib/demo/demoStore';
 import { useSessionStore } from '@/lib/store/sessionStore';
+import { isDemoSessionUser } from '@/lib/hooks/useIsSaimorInternal';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 import { universeNavigationScope } from '@/lib/lea/universeFocus';
 import type { WorkTask } from '@/lib/universe/deptWork';
@@ -35,7 +36,7 @@ export function OperationalBook({ companyId, departmentId, task, onClose }: {
   const initialScope = useRef(scope);
   const current = capturePersonalSourceScope(identity);
   const valid = Boolean(user?.id && user.tenant_id && companyId && companyId === company &&
-    !demo && user.role !== 'demo' && !isLocalDemoFallback() && rolePreview === 'owner' && scope === initialScope.current);
+    !demo && !isDemoSessionUser(user) && !isLocalDemoFallback() && rolePreview === 'owner' && scope === initialScope.current);
   const qc = useQueryClient();
   const key = ['operational-book', identity, companyId, scope] as const;
   const query = useQuery({
@@ -58,7 +59,10 @@ export function OperationalBook({ companyId, departmentId, task, onClose }: {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const node = dialog.current;
-    if (node && typeof node.showModal === 'function' && !node.open) node.showModal();
+    if (node && !node.open) {
+      if (typeof node.showModal === 'function') node.showModal();
+      else node.setAttribute('open', '');
+    }
     return () => { if (node?.open && typeof node.close === 'function') node.close(); };
   }, []);
   const taskId = companyId ? operationalNoteTask(task, companyId, departmentId) : null;
@@ -66,6 +70,10 @@ export function OperationalBook({ companyId, departmentId, task, onClose }: {
   const save = async () => {
     if (!canWrite || !companyId || busy.current || !current() || universeNavigationScope() !== scope) return;
     if (!pending && !note.trim()) return;
+    if (!pending && typeof crypto?.randomUUID !== 'function') {
+      setFeedback({ kind: 'error', text: 'Sichere Auftragskennung nicht verfügbar. Keine Notiz gesendet.' });
+      return;
+    }
     const payload: Note = pending ?? {
       company_id: companyId, department_id: departmentId,
       idempotency_key: 'note-' + crypto.randomUUID(),
@@ -95,12 +103,12 @@ export function OperationalBook({ companyId, departmentId, task, onClose }: {
   };
   if (typeof document === 'undefined') return null;
   const data = valid && query.isSuccess ? query.data : null;
-  const rows = operationalBookRows(data?.ledger_entries ?? [], task?.id);
+  const rows = task && !taskId ? [] : operationalBookRows(data?.ledger_entries ?? [], taskId ?? undefined);
   return createPortal(
     <dialog ref={dialog} className="wk-operational-book" aria-label="Betriebsbuch" data-testid="wk-operational-book"
       onCancel={e => { e.preventDefault(); if (!busy.current) onClose(); }}>
       <header>
-        <div><p className="wk-operational-book__eyebrow">CORE · Betriebsbuch</p><h2>{task ? task.title : 'Betriebliche Ereignisse'}</h2></div>
+        <div><p className="wk-operational-book__eyebrow">CORE · Betriebsbuch</p><h2>{valid && taskId && task ? task.title : 'Betriebliche Ereignisse'}</h2></div>
         <button type="button" onClick={onClose} disabled={saving} aria-label="Betriebsbuch schließen">Schließen</button>
       </header>
       {!valid ? <p role="status">In dieser Ansicht ist kein bestätigter CORE-Firmenkontext verfügbar. Keine Live-Daten.</p>
