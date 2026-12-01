@@ -1,12 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { fetchTodaySnapshot, type TodaySnapshot } from '@/lib/api/todayClient';
 import { CoreError, isLocalDemoFallback } from '@/lib/api/http';
 import { useScopeCompanyId } from '@/lib/demo/demoStore';
 import { useSessionStore } from '@/lib/store/sessionStore';
-import { demoTodaySnapshot } from '@/lib/demo/morgenrot/demoToday';
-import { buildShipTodaySnapshot } from '@/lib/universe/shipDepartments';
+import { QueryClientContext } from '@tanstack/react-query';
+import { worldTaskQueryKey } from '@/lib/lea/worldTaskKey';
+import type { WorldTask } from '@/lib/lea/world';
+import { isLocalPreview } from '@/lib/os-prototype/flags';
+import { demoTodaySnapshot, projectMorgenrotTasks } from '@/lib/demo/morgenrot/demoToday';
+import { buildCanonicalMorgenrotWorld, buildShipTodaySnapshot } from '@/lib/universe/shipDepartments';
 
 const CACHE_PREFIX = 'saimor.today.last.v1:';
 /** Letzter echter Stand je Mandant/Person/Firma: Kacheln werden nie leer, wenn CORE kurz nicht antwortet. */
@@ -53,6 +57,7 @@ type SnapshotState = {
 
 export function useScopedToday({ backgroundRefresh = false, enabled = true }: ScopedTodayOptions = {}) {
   const activeCompanyId = useScopeCompanyId();
+  const queryClient = useContext(QueryClientContext);
   const user = useSessionStore((state) => state.user);
   const sessionGeneration = useSessionStore((state) => state.sessionGeneration);
   const userId = user?.id ?? null;
@@ -71,6 +76,18 @@ export function useScopedToday({ backgroundRefresh = false, enabled = true }: Sc
 
   const refresh = useCallback(async (showLoading = false) => {
     const requestGeneration = ++requestGenerationRef.current;
+    if (activeCompanyId === 'demo-morgenrot' && isLocalPreview()) {
+      const now = new Date();
+      const key = worldTaskQueryKey(activeCompanyId, tenantId ?? 'tenant-demo', userId ?? 'user-demo-local', sessionGeneration);
+      const tasks = queryClient?.getQueryData<WorldTask[]>(key) ?? buildCanonicalMorgenrotWorld(now).tasks;
+      const data = projectMorgenrotTasks(demoTodaySnapshot(activeCompanyId, userId ?? 'user-demo-local', tenantId ?? 'tenant-demo', now), tasks);
+      setSnapshotState({ key: contextKey, data });
+      setLoadError(null);
+      setLoading(false);
+      setRefreshing(false);
+      lastSuccessfulRefreshRef.current = Date.now();
+      return;
+    }
     if (activeCompanyId === 'company-local-demo' || isLocalDemoFallback()) {
       const fb = fallbackToday(cacheKey, activeCompanyId ?? 'company-local-demo', userId, tenantId);
       if (fb) setSnapshotState({ key: contextKey, data: fb });
@@ -116,7 +133,7 @@ export function useScopedToday({ backgroundRefresh = false, enabled = true }: Sc
         setRefreshing(false);
       }
     }
-  }, [activeCompanyId, cacheKey, contextKey, tenantId, userId]);
+  }, [activeCompanyId, cacheKey, contextKey, tenantId, userId, sessionGeneration, queryClient]);
 
   useEffect(() => {
     if (!enabled) {
@@ -134,7 +151,8 @@ export function useScopedToday({ backgroundRefresh = false, enabled = true }: Sc
         ? null
         : readCachedToday(cacheKey)
       : null;
-    setSnapshotState(seed ? { key: contextKey, data: seed } : null);
+    // The local café is populated by the shared-task projection in refresh, not its old static seed.
+    setSnapshotState(seed && !(activeCompanyId === 'demo-morgenrot' && isLocalPreview()) ? { key: contextKey, data: seed } : null);
     setLoadError(null);
     setLoading(true);
     setRefreshing(false);
