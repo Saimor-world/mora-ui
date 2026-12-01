@@ -34,13 +34,35 @@ describe('Arbeitsfläche → CORE (dieselben Endpunkte wie Heute)', () => {
     expect(invalidateToday).toHaveBeenCalled();
   });
 
-  it('behält department_id beim Anlegen in einer Abteilung ohne Ordner: POST /v3/tasks', async () => {
-    corePost.mockResolvedValue({ data: { id: 'task_dept', title: 'Abteilungsaufgabe', status: 'backlog' } });
+  it('rejects unsupported department-only placement without creating an orphan in CORE', async () => {
     const { qc, result } = setup();
-    await act(async () => { expect(await result.current.addTask('Abteilungsaufgabe', null, null, 'dept-fin')).toBe(true); });
-    expect(corePost).toHaveBeenCalledWith('/v3/tasks', { title: 'Abteilungsaufgabe', due_date: undefined, folder_id: undefined, company_id: 'comp-1', department_id: 'dept-fin' });
-    const stored = (qc.getQueryData(key()) as Array<{ id: string; department_id?: string }>);
-    expect(stored.find((t) => t.id === 'task_dept')?.department_id).toBe('dept-fin');
+    await act(async () => { expect(await result.current.addTask('Abteilungsaufgabe', null, null, 'dept-fin')).toBe(false); });
+    expect(corePost).not.toHaveBeenCalled();
+    expect(qc.getQueryData(key())).toEqual([task]);
+    expect(invalidateToday).not.toHaveBeenCalled();
+  });
+
+  it('does not invent a folder assignment that CORE did not confirm', async () => {
+    corePost.mockResolvedValue({ data: { id: 'task_new', title: 'Neu', status: 'backlog', folder_id: null } });
+    const { qc, result } = setup();
+    await act(async () => { expect(await result.current.addTask('Neu', 'f-brief', null, 'dept-fin')).toBe(false); });
+    expect(qc.getQueryData(key())).toEqual([task]);
+    expect(invalidateToday).not.toHaveBeenCalled();
+  });
+
+  it('does not acknowledge an edit until the returned task and value match', async () => {
+    const { qc, result } = setup();
+    corePost.mockResolvedValueOnce({ data: { id: 'other-task', title: 'Neu' } })
+      .mockResolvedValueOnce({ data: { id: 't1', title: 'Alt' } })
+      .mockResolvedValueOnce({ data: { id: 't1', title: 'Neu', company_id: 'other-company' } })
+      .mockResolvedValueOnce({ data: { id: 't1', title: 'Neu', company_id: 'comp-1' } });
+    await act(async () => {
+      for (let i = 0; i < 3; i++) expect(await result.current.update(task, { title: 'Neu' })).toBe(false);
+    });
+    expect(qc.getQueryData(key())).toEqual([task]);
+    expect(invalidateToday).not.toHaveBeenCalled();
+    await act(async () => { expect(await result.current.update(task, { title: 'Neu' })).toBe(true); });
+    expect(qc.getQueryData(key())).toMatchObject([{ id: 't1', title: 'Neu' }]);
   });
 
   it('hakt ab und nimmt zurück: POST /v3/tasks/{id} {status}', async () => {
