@@ -217,7 +217,10 @@ export async function createOperationalLedgerEntry(payload: {
   requireState(state, payload.company_id);
   if (ledger_entry?.company_id !== payload.company_id ||
       ledger_entry.idempotency_key !== payload.idempotency_key ||
-      ledger_entry.kind !== payload.kind || ledger_entry.amount_cents !== payload.amount_cents) {
+      ledger_entry.kind !== payload.kind || ledger_entry.amount_cents !== payload.amount_cents ||
+      ledger_entry.label !== payload.label.trim() || ledger_entry.station !== payload.station.trim() ||
+      (ledger_entry.reference_id ?? null) !== (payload.reference_id ?? null) ||
+      (payload.department_id && ledger_entry.meta?.department_id !== payload.department_id.trim())) {
     throw new CoreError('CORE-Buchung passt nicht zum Auftrag', 502);
   }
   return { ledger_entry, state, receipt: requireReceipt(envelope.receipt, payload.company_id, 'operational.ledger.recorded', ledger_entry.id) };
