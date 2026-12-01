@@ -111,6 +111,17 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1180, height: 820
     await expect(room).toHaveAttribute('data-landed', '1');
     await expect(room).toHaveAttribute('data-dept', 'd-service');
     await expect(room.getByTestId('wk-room-sign')).toContainText('Service');
+    // The full bridge belongs outside the room; navigation and MÔRA stay available.
+    await expect(page.locator('.cockpit-wing--port')).toBeHidden();
+    await expect(page.locator('.cockpit-wing--starboard')).toBeHidden();
+    await expect(page.locator('.cockpit-module--today')).toBeHidden();
+    await expect(page.locator('.bridge__pill')).toBeVisible();
+    await expect(page.getByTestId('wk-dock-mora')).toBeVisible();
+    const roomImage = room.getByTestId('wk-room').locator('.wk-stage__img');
+    await expect.poll(() => roomImage.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+    await roomImage.evaluate((el: HTMLImageElement) => el.decode());
+    await page.evaluate(() => document.fonts.ready);
+
     await page.screenshot({ path: info.outputPath('service-room.png'), fullPage: false });
     const action = page.getByTestId('wk-dock-weiterarbeiten');
     await expect(action).toContainText('Kanzlei Weber');
@@ -161,6 +172,9 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1180, height: 820
     await expect(room).toHaveAttribute('data-dept', 'd-kueche');
     await expect(room.getByTestId('wk-card-demo-t1')).toHaveCount(0);
     await expect(room.getByTestId('wk-card-demo-t-k2')).toBeVisible();
+    const kitchenImage = room.getByTestId('wk-room').locator('.wk-stage__img');
+    await expect.poll(() => kitchenImage.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+    await kitchenImage.evaluate((el: HTMLImageElement) => el.decode());
     await page.screenshot({ path: info.outputPath('kitchen-after-bridge-task.png'), fullPage: false });
     await page.getByTestId('wk-dock-back').click();
     await expect(room).toHaveCount(0);
@@ -168,6 +182,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1180, height: 820
     await expect(page.getByTestId('open-d-service')).toBeVisible();
     await expect(kitchenTask).toHaveCount(0);
     await expect(bridgeTask).toHaveCount(0);
+    await expect(page.locator('.cockpit-wing--port')).toBeVisible();
+    await expect(page.locator('.cockpit-wing--starboard')).toBeVisible();
     await page.screenshot({ path: info.outputPath('bridge-after-two-departments.png'), fullPage: false });
     expect(taskWrites).toEqual([]);
     expect(errors).toEqual([]);
