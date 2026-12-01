@@ -61,7 +61,7 @@ export function useWorld() {
     return () => { clearInterval(timer); window.removeEventListener('focus', refresh); };
   }, [enabled, isLocalShipCompany, isLocalMorgenrot, isLocalhost, companyId, loadDayStatus, generation]);
   const tree = useQuery({
-    queryKey: ['lea-world', 'tree', companyId],
+    queryKey: ['lea-world', 'tree', companyId, tenantId, userId, generation],
     enabled,
     staleTime: 30_000,
     initialData: useShipFallback && shipFallback ? { departments: shipFallback.departments, unassigned: [] } : undefined,
@@ -77,7 +77,7 @@ export function useWorld() {
     },
   });
   const folders = useQuery({
-    queryKey: ['lea-world', 'folders', companyId],
+    queryKey: ['lea-world', 'folders', companyId, tenantId, userId, generation],
     enabled,
     staleTime: 30_000,
     initialData: useShipFallback && shipFallback ? shipFallback.folders : undefined,
@@ -88,7 +88,7 @@ export function useWorld() {
     },
   });
   const nodes = useQuery({
-    queryKey: ['lea-world', 'nodes', companyId],
+    queryKey: ['lea-world', 'nodes', companyId, tenantId, userId, generation],
     enabled,
     staleTime: 30_000,
     initialData: useShipFallback && shipFallback ? shipFallback.nodes : undefined,
@@ -100,7 +100,7 @@ export function useWorld() {
   });
   // Hochgeladene Dateien (GET /v3/files) sind ebenfalls Sterne ihres Ordners; mit Knoten verknüpfte zählen dort.
   const files = useQuery({
-    queryKey: ['lea-world', 'files', companyId],
+    queryKey: ['lea-world', 'files', companyId, tenantId, userId, generation],
     enabled,
     staleTime: 30_000,
     queryFn: async () => {
@@ -120,7 +120,7 @@ export function useWorld() {
     queryFn: () => fetchCalendarReadSnapshot({ tenantId: tenantId!, userId: userId!, companyId: companyId!, ...readWindow }),
   });
   const tasks = useQuery({
-    queryKey: ['lea-world', 'tasks', companyId],
+    queryKey: ['lea-world', 'tasks', companyId, tenantId, userId, generation],
     enabled,
     staleTime: 30_000,
     initialData: useShipFallback && shipFallback ? shipFallback.tasks : undefined,
