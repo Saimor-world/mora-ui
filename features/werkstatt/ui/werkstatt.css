@@ -1074,3 +1074,40 @@ html[data-os-work='werkstatt'] .bridge__mora-reflect { display:none; }
 
 /* Das Gespräch besitzt seine eigene Navigation, bis das Arbeitsblatt wieder aktiv ist. */
 html[data-mora-stage] .wk-dock { visibility: hidden; pointer-events: none; }
+
+
+/* The actual CORE book is a viewport-level dialog, not a second local ledger. */
+.wk-operational-book {
+  box-sizing: border-box;
+  width: min(680px, calc(100vw - 32px));
+  max-height: min(82dvh, 760px);
+  margin: auto;
+  padding: clamp(18px, 3vw, 32px);
+  border: 1px solid #50715e;
+  border-radius: 18px;
+  background: #172b23;
+  color: #e8eee7;
+  box-shadow: 0 24px 80px #0007;
+  overflow: auto;
+  font: inherit;
+}
+.wk-operational-book::backdrop { background: #07120ec2; }
+.wk-operational-book header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.wk-operational-book h2 { font-size: 1.35rem; line-height: 1.3; margin: 4px 0 16px; overflow-wrap: anywhere; }
+.wk-operational-book__eyebrow { color: #b7cdbb; font-size: .8rem; letter-spacing: .04em; }
+.wk-operational-book p { margin: 8px 0; }
+.wk-operational-book button { border: 1px solid #71977f; border-radius: 8px; padding: 8px 14px; min-height: 44px; background: #294b39; color: inherit; cursor: pointer; }
+.wk-operational-book button:disabled { opacity: .5; cursor: default; }
+.wk-operational-book :focus-visible { outline: 2px solid #e6cc9b; outline-offset: 3px; }
+.wk-operational-book__entries { list-style: none; padding: 0; margin: 16px 0; }
+.wk-operational-book__entries li { border-top: 1px solid #385449; padding: 12px 0; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.wk-operational-book small { color: #b7cdbb; font-size: .8rem; }
+.wk-operational-book form { display: grid; gap: 10px; padding-top: 16px; border-top: 1px solid #385449; }
+.wk-operational-book textarea { width: 100%; padding: 12px; box-sizing: border-box; border: 1px solid #71977f; border-radius: 8px; background: #20372d; color: inherit; font: inherit; resize: vertical; }
+.wk-operational-book [role='alert'] { color: #f0c9a7; }
+html[data-world='morgennebel'] .wk-operational-book { background: #f4ede0; color: #25372d; border-color: #b2bea9; }
+html[data-world='morgennebel'] .wk-operational-book__eyebrow,
+html[data-world='morgennebel'] .wk-operational-book small { color: #526457; }
+html[data-world='morgennebel'] .wk-operational-book textarea { background: #fffaf0; }
+html[data-world='morgennebel'] .wk-operational-book button { color: #f4ede0; }
+html[data-world='morgennebel'] .wk-operational-book [role='alert'] { color: #8e3b2b; }
