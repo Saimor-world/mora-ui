@@ -66,3 +66,63 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1180, height: 820
     expect(blocked).toEqual([]);
   });
 }
+
+
+for (const viewport of [{ width: 1440, height: 900 }, { width: 1180, height: 820 }]) {
+  test(`Morgenrot local journey ${viewport.width}x${viewport.height}: bridge, department, task, return`, async ({ page }, info) => {
+    await page.setViewportSize(viewport);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const local = new URL(String(info.project.use.baseURL ?? 'http://localhost:3000'));
+    expect(['localhost', '127.0.0.1']).toContain(local.hostname);
+    const errors: string[] = [];
+    const taskWrites: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route('**/*', route => {
+      const request = route.request();
+      const url = new URL(request.url());
+      if (request.method() !== 'GET' && /\/v3\/tasks(?:\/|$)/.test(url.pathname)) {
+        taskWrites.push(url.pathname);
+        return route.abort();
+      }
+      return url.origin === local.origin || url.protocol === 'data:' || url.protocol === 'blob:'
+        ? route.continue() : route.abort();
+    });
+    await page.addInitScript(() => {
+      localStorage.setItem('saimor_product_tour_dismissed', '1');
+      localStorage.setItem('mora.onboarding.done', '1');
+      sessionStorage.setItem('saimor_demo_company', 'demo-morgenrot');
+    });
+    await page.goto('/os#home');
+    await expect(page.getByTestId('os-preview-banner')).toBeVisible();
+    await expect(page.getByTestId('open-d-service')).toBeVisible();
+    await page.getByTestId('open-d-service').click();
+    await expect(page.getByTestId('dept-room-enter')).toBeVisible();
+    await page.getByTestId('dept-room-enter').click();
+    const room = page.getByTestId('werkstatt');
+    await expect(room).toHaveAttribute('data-landed', '1');
+    await expect(room).toHaveAttribute('data-dept', 'd-service');
+    await expect(room.getByTestId('wk-room-sign')).toContainText('Service');
+    await page.screenshot({ path: info.outputPath('service-room.png'), fullPage: false });
+    const action = page.getByTestId('wk-dock-weiterarbeiten');
+    await expect(action).toContainText('Kanzlei Weber');
+    await action.click();
+    const sheet = page.getByTestId('wk-task-sheet');
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByTestId('wk-task-title')).toHaveValue(/Kanzlei Weber/);
+    await page.screenshot({ path: info.outputPath('service-task.png'), fullPage: false });
+    const done = sheet.getByTestId('wk-task-done');
+    await expect(done).toHaveAttribute('aria-pressed', 'false');
+    await done.click();
+    await expect(done).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('wk-dock-back').click();
+    await expect(room).toHaveAttribute('data-place', 'room');
+    await expect(room.getByTestId('wk-card-demo-t2')).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath('service-room-after.png'), fullPage: false });
+    await page.getByTestId('wk-dock-back').click();
+    await expect(room).toHaveCount(0);
+    await page.getByTestId('world-planet-close').click();
+    await expect(page.getByTestId('open-d-service')).toBeVisible();
+    expect(taskWrites).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+}
