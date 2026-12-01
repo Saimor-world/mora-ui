@@ -486,6 +486,9 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
   const [page, setPage] = useState(0);
   const [later, setLater] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
+  const [draftError, setDraftError] = useState('');
+  const [draftSaving, setDraftSaving] = useState(false);
+  const draftInFlight = useRef(false);
   const [docSlip, setDocSlip] = useState(false);
   const { addTask, setDone, update } = useDayActions(companyId);
   const laterPages = useMemo(() => { const p: WorkTask[][] = []; for (let i = 0; i < board.later.length; i += PER_PAGE) p.push(board.later.slice(i, i + PER_PAGE)); return p.length ? p : [[]]; }, [board.later]);
@@ -545,10 +548,26 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
   };
 
   const submitDraft = async () => {
+    if (draftInFlight.current) return;
     const v = (draft ?? '').trim();
-    if (!v) { setDraft(null); return; }
-    const ok = await addTask(v, newTaskFolder, null, planet.id);
-    if (ok) setDraft(null);
+    if (!v) { setDraft(null); setDraftError(''); return; }
+    if (!newTaskFolder && companyId !== 'company-local-demo' && !companyId?.startsWith('demo-')) {
+      setDraftError('Lege zuerst einen Ordner in dieser Abteilung an.');
+      return;
+    }
+    draftInFlight.current = true;
+    setDraftSaving(true);
+    setDraftError('');
+    try {
+      const ok = await addTask(v, newTaskFolder, null, planet.id);
+      if (ok) setDraft(null);
+      else setDraftError('Nicht bestätigt. Dein Entwurf bleibt erhalten.');
+    } catch {
+      setDraftError('Nicht bestätigt. Dein Entwurf bleibt erhalten.');
+    } finally {
+      draftInFlight.current = false;
+      setDraftSaving(false);
+    }
   };
 
   // Explicit demo fixtures are separate from live company data.
@@ -670,9 +689,12 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
             ) : null}
             {draft !== null ? (
               <div className="wk-card wk-card--new" style={slot(0)}>
-                <textarea autoFocus value={draft} placeholder="Neuer Eintrag" aria-label="Neuer Eintrag" data-testid="wk-new-card" maxLength={120}
-                  onChange={(e) => setDraft(e.target.value)} onBlur={() => void submitDraft()}
-                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void submitDraft(); } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setDraft(null); } }} />
+                <small className="wk-new-destination" data-testid="wk-new-destination">{newTaskFolder ? folderTitleById(newTaskFolder) : title}</small>
+                <textarea autoFocus value={draft} placeholder="Neuer Eintrag" aria-label="Neuer Eintrag" data-testid="wk-new-card" maxLength={120} readOnly={draftSaving}
+                  onChange={(e) => { setDraft(e.target.value); setDraftError(''); }}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void submitDraft(); } if (e.key === 'Escape' && !draftInFlight.current) { e.preventDefault(); e.stopPropagation(); setDraft(null); setDraftError(''); } }} />
+                {draftError ? <small role="alert" className="wk-new-error">{draftError}</small> : null}
+                <button className="wk-new-save" type="button" disabled={draftSaving || !draft.trim()} onClick={() => void submitDraft()} data-testid="wk-new-save">{draftSaving ? 'Speichert …' : 'Anlegen'}</button>
               </div>
             ) : null}
             {cards.slice(0, draft !== null ? PER_PAGE - 1 : PER_PAGE).map((t, i) => {
@@ -1007,7 +1029,7 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
           {
             id: 'neue-aufgabe',
             label: 'Neuer Eintrag',
-            run: () => { setLater(false); setPage(0); setDraft(''); },
+            run: () => { if (!draftInFlight.current) { setLater(false); setPage(0); setDraftError(''); setDraft(''); } },
           },
           { id: 'dokumente', label: 'Dokumente', run: () => setDocSlip((v) => !v), pressed: docSlip },
           { id: 'planung', label: 'Planung', run: () => open({ kind: 'planung' }) },
