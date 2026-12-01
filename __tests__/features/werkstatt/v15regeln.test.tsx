@@ -18,7 +18,7 @@ jest.mock('@/lib/queries/useNodes', () => ({ useUpdateNode: () => ({ mutate: jes
 jest.mock('@/lib/queries/useTeamMembers', () => ({ useTeamMembers: () => ({ data: [] }) }));
 jest.mock('@/lib/lea/useDayActions', () => ({ useDayActions: () => ({ setDone: jest.fn(), update: jest.fn(), addTask: jest.fn() }) }));
 jest.mock('@/lib/api/http', () => ({ corePost: jest.fn() }));
-jest.mock('@/lib/os/useScopedToday', () => ({ invalidateToday: jest.fn() }));
+jest.mock('@/lib/os/useScopedToday', () => ({ invalidateToday: jest.fn(), useScopedToday: () => ({ snapshot: null, loading: false, loadError: null, activeCompanyId: null, tenantId: null, userId: null }) }));
 
 const TODAY = '2026-11-10';
 const planet = { id: 'dept-laden', title: 'Laden', jobRoles: [], glass: 'sage', moons: [{ id: 'f-plan', title: 'Planung', files: [] }] } as unknown as DemoPlanet;
