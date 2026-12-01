@@ -88,3 +88,31 @@ it('discards a late reply on demo entry and does not display prior private entri
   expect(screen.queryByLabelText('Betriebsnotiz zu dieser Aufgabe')).not.toBeInTheDocument();
   expect(write).not.toHaveBeenCalled();
 });
+
+
+it('shows only CORE supplied process progress and the matching latest handover in the overview', async () => {
+  read.mockResolvedValue({
+    ...state,
+    processes: [{ id: 'process-a', company_id: 'company-a', title: 'Freigabe Testvorgang', current_step: 'approved', version: 3 }],
+    events: [
+      { id: 'event-1', company_id: 'company-a', process_id: 'process-a', to_step: 'submitted', actor_name: 'Earlier actor', created_at: '2026-12-01T10:00:00Z' },
+      { id: 'event-2', company_id: 'company-a', process_id: 'process-a', to_step: 'approved', actor_name: 'Approving actor', created_at: '2026-12-01T11:00:00Z' },
+      { id: 'event-3', company_id: 'company-a', process_id: 'different-process', to_step: 'booked', actor_name: 'Unrelated actor', created_at: '2026-12-01T12:00:00Z' },
+    ],
+  } as OperationalStateDto);
+  show(null);
+  expect(await screen.findByText('Freigabe Testvorgang')).toBeInTheDocument();
+  expect(screen.getByTestId('wk-core-process-process-a')).toHaveTextContent('Freigegeben · Version 3');
+  expect(screen.getByTestId('wk-core-process-process-a')).toHaveTextContent('Approving actor');
+  expect(screen.queryByText(/Unrelated actor/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/Earlier actor/)).not.toBeInTheDocument();
+});
+
+it('does not place unrelated company processes into a task-specific book', async () => {
+  read.mockResolvedValue({
+    ...state, processes: [{ id: 'process-a', title: 'Unrelated process', current_step: 'draft', version: 1 }],
+  } as OperationalStateDto);
+  show();
+  expect(await screen.findByText('Matching note')).toBeInTheDocument();
+  expect(screen.queryByTestId('wk-core-processes')).not.toBeInTheDocument();
+});
