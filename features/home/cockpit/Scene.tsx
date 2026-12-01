@@ -240,7 +240,7 @@ export function PlanetSystem({
         const tint = tintForGlass(p.glass);
         const cleanTitle = stripFiktiv(p.title) || p.title;
         const activity = planetDayActivity(moons?.get(p.id));
-        const active = !!(signals?.get(p.id) || attention.has(p.id) || activity);
+        const active = !!(signals?.get(p.id) || attention.has(p.id) || activity === 'overdue' || activity === 'today');
         const orbSize = strip ? 48 : Math.round((sky ? sky.size : (compact ? s.size * 0.9 : s.size) * activityScale(folderCount, active)) * scale);
         const mark = marks?.get(p.id);
 
@@ -295,7 +295,7 @@ export function PlanetSystem({
             {mark?.watch ? <span className="ck-planet__ring" data-testid={`planet-ring-${p.id}`} aria-hidden /> : null}
             {mark?.overdue ? <span className="ck-planet__count" data-testid={`planet-count-${p.id}`} aria-label={`${mark.overdue} überfällig`}>{mark.overdue}</span> : null}
             <b>{cleanTitle}</b>
-            {activity ? <span className="ck-planet__activity" data-testid={`planet-activity-${p.id}`}><i aria-hidden />{activity === 'overdue' ? 'Überfällig' : activity === 'today' ? 'Heute' : 'In Arbeit'}</span> : null}
+            {activity ? <span className="ck-planet__activity" data-testid={`planet-activity-${p.id}`}><i aria-hidden />{activity === 'overdue' ? 'Überfällig' : activity === 'today' ? 'Heute' : 'Offen'}</span> : null}
             {(() => {
               const sig = signals?.get(p.id) ?? null;
               if (!sig) return null;
