@@ -1097,3 +1097,35 @@ html[data-mora-stage] .wk-dock { visibility: hidden; pointer-events: none; }
 @media (max-width: 1180px) {
   .wk-dock__action-copy { max-width: 150px; }
 }
+
+
+/* Landed: the bridge is an orientation surface, not a second workstation.
+   Keep the app pill and MÔRA's flight origin intact. Only suppress redundant
+   bridge instruments; the room's own toolbar remains the primary action surface. */
+@media (min-width: 900px) {
+  html[data-os-work='werkstatt']:not([data-mora-stage]) .bridge :is(
+    .cockpit-wing, .cockpit-agents, .bridge__status,
+    .bridge__hull, .bridge__water, .bridge__plate, .bridge__day
+  ) {
+    display: none !important;
+  }
+  html[data-os-work='werkstatt']:not([data-mora-stage]) .bridge :is(.cockpit-module, .bridge__field, .bridge__beam, .bridge__aura) {
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+  html[data-os-work='werkstatt']:not([data-mora-stage]) .bridge__body::after {
+    opacity: 0 !important;
+  }
+  html[data-os-work='werkstatt']:not([data-mora-stage]) .bridge__pill {
+    background: rgba(15, 23, 24, .86);
+    border-color: rgba(220, 235, 226, .12);
+    box-shadow: none;
+  }
+  html[data-os-work='werkstatt']:not([data-mora-stage]) .wk-dock button {
+    min-height: 44px;
+  }
+  html[data-os-work='werkstatt']:not([data-mora-stage]) .wk-dock {
+    height: auto;
+    min-height: 52px;
+  }
+}
