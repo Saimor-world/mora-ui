@@ -3,6 +3,7 @@ import { localISO, shortDate } from '@/lib/lea/world';
 import React, { useMemo } from 'react';
 import { CalendarDays, Inbox } from 'lucide-react';
 import { MailClient } from './MailClient';
+import { linkedWork } from './data/linkedWork';
 import { Button, SampleTag, FailureState, Loading, Stack, StateView, Status, Surface, Text } from '@/components/os-kit';
 import { classifyCoreFailure } from '@/lib/os-prototype/coreFailure';
 import { openLegacyApp } from '@/lib/os-prototype/legacyApps';
@@ -41,7 +42,11 @@ export default function PostSurface({ preview }: FeatureSurfaceProps) {
   const demo = useDemoScopeActive();
   const localFallback = isLocalDemoFallback();
   const sample = Boolean(preview) && !hasSession;
-  const { snapshot } = useScopedToday();
+  const { snapshot, loading, loadError, tenantId, userId, activeCompanyId } = useScopedToday();
+  const live = hasSession && !demo && !localFallback && !sample;
+  const relatedTasks = useMemo(() => live && loading === false && !loadError
+    ? linkedWork(snapshot, { tenantId, userId, companyId: activeCompanyId }) : [],
+    [live, loading, loadError, snapshot, tenantId, userId, activeCompanyId]);
   const liveInbox = usePostInbox();
   const liveCalendar = usePostCalendar();
   const today = localISO(new Date());
@@ -95,7 +100,7 @@ export default function PostSurface({ preview }: FeatureSurfaceProps) {
       </header>
       <div className="os-post-grid">
         <Column icon={<Inbox size={16} />} title="Posteingang" action={<Button size="sm" variant="ghost" onClick={() => openLegacyApp('mail')}>Im Postfach öffnen</Button>}>
-          <QueryBody allowEmpty q={inbox} subject="/v3/mail/messages" empty="Posteingang leer" render={(items) => <MailClient items={items} live={hasSession && !demo && !localFallback && !sample} />} />
+          <QueryBody allowEmpty q={inbox} subject="/v3/mail/messages" empty="Posteingang leer" render={(items) => <MailClient items={items} live={live} relatedTasks={relatedTasks} />} />
         </Column>
         <Column icon={<CalendarDays size={16} />} title="Termine" action={<Button size="sm" onClick={() => openLegacyApp('calendar')}>Kalender öffnen</Button>}>
           <QueryBody q={calendar} subject="/v3/calendar/events" empty="Keine anstehenden Termine im Kalender." render={(items) => (
