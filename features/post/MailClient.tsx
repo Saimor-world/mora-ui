@@ -17,8 +17,9 @@ function askMora(m: PostMessage) {
 }
 
 /** Inbox list + reading pane. Only fields CORE delivers (/v3/mail/messages); nothing invented. */
-export function MailClient({ items, live, relatedTasks = [] }: { items: PostMessage[]; live: boolean; relatedTasks?: TodayTask[] }) {
+export function MailClient({ items, live, relatedTasks = [], onOpenRelatedTask }: { items: PostMessage[]; live: boolean; relatedTasks?: TodayTask[]; onOpenRelatedTask?: (task: TodayTask, mailId: string) => boolean }) {
   const [filter, setFilter] = useState<MailFilter>('all');
+  const [navigationIssue, setNavigationIssue] = useState<{ mailId: string; taskId: string } | null>(null);
   const requestedId = useOsShellStore(s => s.postOpenId);
   const requestedBack = useOsShellStore(s => s.postReturn);
   const [openId, setOpenId] = useState<string | null>(requestedId);
@@ -106,8 +107,12 @@ export function MailClient({ items, live, relatedTasks = [] }: { items: PostMess
               <section className="mt-3 mb-3" aria-label="Verknüpfte offene Arbeit" data-testid="post-linked-work">
                 <Text variant="meta">Verknüpfte offene Arbeit · aktueller Überblick</Text>
                 <ul className="mt-2 space-y-1">
-                  {linked.slice(0, 3).map(task => <li key={task.id} className="flex flex-wrap items-baseline gap-x-2"><Text tone="default">{task.title}</Text><Text variant="meta">{task.status === 'in_progress' ? 'In Arbeit' : 'Offen'}</Text></li>)}
+                  {linked.slice(0, 3).map(task => <li key={task.id} className="flex flex-wrap items-baseline gap-x-2">
+                    {onOpenRelatedTask ? <button type="button" className="text-left underline underline-offset-2" onClick={() => { const opened = onOpenRelatedTask(task, open.id); setNavigationIssue(opened ? null : { mailId: open.id, taskId: task.id }); }}>{task.title}</button> : <Text tone="default">{task.title}</Text>}
+                    <Text variant="meta">{task.status === 'in_progress' ? 'In Arbeit' : 'Offen'}</Text>
+                  </li>)}
                 </ul>
+                {navigationIssue?.mailId === open.id && linked.some(t => t.id === navigationIssue.taskId) ? <p role="status" className="mt-2 text-sm">Der Arbeitsort ist derzeit nicht eindeutig verfügbar. Die Nachricht bleibt geöffnet.</p> : null}
                 {linked.length > 3 ? <Text variant="meta">Weitere {linked.length - 3} im aktuellen Überblick.</Text> : null}
               </section>
             ) : null}
