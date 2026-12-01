@@ -102,8 +102,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1180, height: 820
     await expect(page.getByTestId('demo-banner')).toBeVisible();
     await expect(page.getByTestId('open-d-service')).toBeVisible();
     await page.getByTestId('open-d-service').click();
-    await expect(page.getByTestId('dept-room-enter')).toBeVisible();
-    await page.getByTestId('dept-room-enter').click();
+    // Home flies directly into the department's primary room.
+    await expect(page.getByTestId('universe-unified')).toBeVisible();
     const room = page.getByTestId('werkstatt');
     await expect(room).toHaveAttribute('data-landed', '1');
     await expect(room).toHaveAttribute('data-dept', 'd-service');
@@ -126,6 +126,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1180, height: 820
     await page.screenshot({ path: info.outputPath('service-room-after.png'), fullPage: false });
     await page.getByTestId('wk-dock-back').click();
     await expect(room).toHaveCount(0);
+    // The department remains open after exiting; it must not re-enter itself.
+    await expect(page.getByTestId('dept-room-enter')).toBeVisible();
     await page.getByTestId('world-planet-close').click();
     await expect(page.getByTestId('open-d-service')).toBeVisible();
     expect(taskWrites).toEqual([]);
