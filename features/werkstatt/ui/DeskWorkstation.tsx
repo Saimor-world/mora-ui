@@ -518,8 +518,6 @@ export function DeskWorkstation({
                     safetyLevel: 'freigabe',
                     amountDelta: 142.0,
                     mutate: (d) => {
-                      d.kanzleiWeber.step1Confirmed = true;
-                      d.kanzleiWeber.step2Baked = true;
                       d.kanzleiWeber.step4Booked = true;
                       d.tillClosed = true;
                     },
