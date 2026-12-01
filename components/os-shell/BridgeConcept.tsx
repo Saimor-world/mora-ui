@@ -249,7 +249,7 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
         {lakeLights.slice(0,2).map(light)}
         {byId.has('post') && <button className="cockpit-module cockpit-module--post" type="button" onClick={() => featuredMail?.id ? openOriginalMail(featuredMail.id) : onNavigate('post')}>
           <span><Mail size={15} aria-hidden /> Post</span>
-          <strong>{mail.unread === null ? 'Quelle offen' : countLabel(mail.unread, 'ungelesene Mail', 'ungelesene Mails')}</strong>
+          <strong>{mail.unread === null ? 'Quelle offen' : mail.unread === 0 ? 'Gelesen' : countLabel(mail.unread, 'ungelesen', 'ungelesen')}</strong>
           {featuredMail?.subject && <small>{featuredMail.subject}</small>}
         </button>}
         {byId.has('today') && <button className="cockpit-module cockpit-module--today" type="button" onClick={() => onNavigate('today')}>
@@ -273,11 +273,11 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
             </div>
           </div>
         </div>
-        <button className="cockpit-module cockpit-module--work" type="button" onClick={() => openLegacyApp('work')}>
-          <span><Hammer size={15} aria-hidden /> Werkstatt</span>
+        <button className="cockpit-module cockpit-module--work" type="button" onClick={() => openLegacyApp('work')} title="Werkstatt öffnen">
+          <span><Hammer size={17} aria-hidden /> Werkstatt</span><small>Zum Arbeitsplatz</small>
         </button>
         {byId.has('finance') && <button className="cockpit-module cockpit-module--finance" type="button" onClick={() => onNavigate('finance')}>
-          <span><Wallet size={15} aria-hidden /> Finanzen</span>
+          <span><Wallet size={17} aria-hidden /> Finanzen</span><small>Zur Finanzübersicht</small>
         </button>}
         {lakeLights.slice(2,3).map(light)}
       </section>
@@ -292,16 +292,16 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
         </div>
       </section>
       <div className="bridge__status" data-side="left">
-        <span className="bridge__clock"><b>{hhmm(now)}</b><small>{dateText}</small>{stand?<small>{`Stand ${stand}`}</small>:null}</span>
-        <button type="button" className="bridge__chip" data-quiet="true" onClick={()=>{void refresh();}} disabled={refreshing} aria-label="Lage neu laden" title={stand?`Stand ${stand} · neu laden`:'Lage laden'}><RefreshCw size={14} strokeWidth={1.75} aria-hidden="true" data-spin={refreshing?'true':undefined} /></button>
+        <span className="bridge__clock"><b>{hhmm(now)}</b><small>{dateText}</small>{stand?<small className="bridge__clock-source">{`Stand ${stand}`}</small>:null}</span>
+        <button type="button" className="bridge__chip bridge__duplicate-control" data-quiet="true" onClick={()=>{void refresh();}} disabled={refreshing} aria-label="Lage neu laden" title={stand?`Stand ${stand} · neu laden`:'Lage laden'}><RefreshCw size={14} strokeWidth={1.75} aria-hidden="true" data-spin={refreshing?'true':undefined} /></button>
         {scene ? <button type="button" className="bridge__chip" onClick={onControl??onMore} title={`Zeit-Theme ${scene.label} · ${scene.range} – Farbwelt und Themes im Kontrollzentrum`}><SunMoon size={14} strokeWidth={1.75} aria-hidden="true" /><span>{scene.label}</span></button> : null}
       </div>
       <div className="bridge__pill" role="toolbar" aria-label="Apps">{controls.map(renderControl)}</div>
       <div className="bridge__status" data-side="right">
-        {nightwatchReady ? <button type="button" className="bridge__chip" data-tone={nightwatch.tone} onClick={openNightwatch} title={`Nachtwache: ${nightwatch.value}${tileSub('nightwatch',snapshot)?` · ${tileSub('nightwatch',snapshot)}`:''}`} aria-label={`Nachtwache: ${nightwatch.value}`}>
+        {nightwatchReady ? <button type="button" className="bridge__chip bridge__duplicate-control" data-tone={nightwatch.tone} onClick={openNightwatch} title={`Nachtwache: ${nightwatch.value}${tileSub('nightwatch',snapshot)?` · ${tileSub('nightwatch',snapshot)}`:''}`} aria-label={`Nachtwache: ${nightwatch.value}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/nightwatch/eule.png" alt="" width={13} height={16} /><span>{nightwatch.value}</span></button> : null}
-        <button type="button" className="bridge__chip" data-on={focusUntil?'true':undefined} onClick={toggleFocus} aria-pressed={!!focusUntil} title="Fokus: 25 Minuten ohne Unterbrechung (⌘⇧F)"><Timer size={14} strokeWidth={1.75} aria-hidden="true" /><span>{focusUntil?`Fokus · noch ${focusLeft} min`:'Fokus 25 min'}</span></button>
+        <button type="button" className="bridge__chip bridge__duplicate-control" data-on={focusUntil?'true':undefined} onClick={toggleFocus} aria-pressed={!!focusUntil} title="Fokus: 25 Minuten ohne Unterbrechung (⌘⇧F)"><Timer size={14} strokeWidth={1.75} aria-hidden="true" /><span>{focusUntil?`Fokus · noch ${focusLeft} min`:'Fokus 25 min'}</span></button>
         <button type="button" className="bridge__chip" data-quiet="true" onClick={()=>useOsShellStore.getState().setShortcutsOpen(true)} aria-label="Tastenkürzel" title="Tastenkürzel (?)"><Keyboard size={14} strokeWidth={1.75} aria-hidden="true" /></button>
         {showLegacy ? <Link href="/home?classic=1" className="bridge__legacy" data-testid="legacy-shell-link">Klassisch</Link> : null}
       </div>
