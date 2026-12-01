@@ -17,8 +17,8 @@ const read = jest.mocked(fetchOperationalState);
 const write = jest.mocked(createOperationalLedgerEntry);
 const task = {
   id: 'task-a', title: 'Synthetic task', status: 'backlog', done: false, due: null,
-  overdue: false, dueToday: false, folderId: null, assignee: null,
-  raw: { id: 'task-a', title: 'Synthetic task', status: 'backlog', company_id: 'company-a', department_id: 'dept-a' },
+  overdue: false, dueToday: false, folderId: 'folder-a', assignee: null,
+  raw: { id: 'task-a', title: 'Synthetic task', status: 'backlog', company_id: 'company-a', folder_id: 'folder-a' },
 } as WorkTask;
 const state = {
   company_id: 'company-a', company_name: 'Synthetic company', is_demo: false, currency: 'EUR',
@@ -47,7 +47,7 @@ afterEach(() => {
 function show(selected: WorkTask | null = task) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   clients.push(client);
-  return render(<QueryClientProvider client={client}><OperationalBook companyId="company-a" departmentId="dept-a" task={selected} onClose={jest.fn()} /></QueryClientProvider>);
+  return render(<QueryClientProvider client={client}><OperationalBook companyId="company-a" departmentId="dept-a" folderIds={['folder-a']} task={selected} onClose={jest.fn()} /></QueryClientProvider>);
 }
 
 it('reads CORE and filters by the exact task reference rather than a title', async () => {
@@ -57,9 +57,9 @@ it('reads CORE and filters by the exact task reference rather than a title', asy
   expect(read).toHaveBeenCalledWith('company-a');
 });
 it('refuses task notes for an ambiguous or cross-company task', () => {
-  expect(operationalNoteTask(task, 'company-a', 'dept-a')).toBe('task-a');
-  expect(operationalNoteTask(task, 'company-b', 'dept-a')).toBeNull();
-  expect(operationalNoteTask(task, 'company-a', 'dept-b')).toBeNull();
+  expect(operationalNoteTask(task, 'company-a', 'dept-a', ['folder-a'])).toBe('task-a');
+  expect(operationalNoteTask(task, 'company-b', 'dept-a', ['folder-a'])).toBeNull();
+  expect(operationalNoteTask(task, 'company-a', 'dept-b', ['folder-b'])).toBeNull();
 });
 it('keeps the original idempotency key on retry, confirms only the matching response', async () => {
   write.mockRejectedValueOnce(new Error('offline')).mockImplementationOnce(async payload => ({
