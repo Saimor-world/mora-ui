@@ -18,14 +18,16 @@ export function operationalBookRows<T extends { reference_id: string | null }>(r
   return taskId ? rows.filter(row => row.reference_id === taskId) : rows;
 }
 
-export function operationalNoteTask(task: WorkTask | null, companyId: string, departmentId: string): string | null {
+export function operationalNoteTask(task: WorkTask | null, companyId: string, departmentId: string, folderIds: readonly string[]): string | null {
   if (!task || !task.id || task.raw.id !== task.id || task.raw.company_id !== companyId) return null;
   const raw = task.raw as { department_id?: string | null };
-  return raw.department_id === departmentId ? task.id : null;
+  // CORE resolves the actual department from the folder hierarchy. The UI never guesses.
+  if (raw.department_id && raw.department_id !== departmentId) return null;
+  return task.raw.folder_id && folderIds.includes(task.raw.folder_id) ? task.id : null;
 }
 
-export function OperationalBook({ companyId, departmentId, task, onClose }: {
-  companyId: string | null; departmentId: string; task: WorkTask | null; onClose: () => void;
+export function OperationalBook({ companyId, departmentId, folderIds, task, onClose }: {
+  companyId: string | null; departmentId: string; folderIds: readonly string[]; task: WorkTask | null; onClose: () => void;
 }) {
   const identity = usePersonalSourceKey();
   const demo = useDemoScopeActive();
@@ -65,7 +67,7 @@ export function OperationalBook({ companyId, departmentId, task, onClose }: {
     }
     return () => { if (node?.open && typeof node.close === 'function') node.close(); };
   }, []);
-  const taskId = companyId ? operationalNoteTask(task, companyId, departmentId) : null;
+  const taskId = companyId ? operationalNoteTask(task, companyId, departmentId, folderIds) : null;
   const canWrite = valid && query.isSuccess && !query.data.is_demo && Boolean(taskId || (!task && departmentId));
   const save = async () => {
     if (!canWrite || !companyId || busy.current || !current() || universeNavigationScope() !== scope) return;
@@ -106,10 +108,10 @@ export function OperationalBook({ companyId, departmentId, task, onClose }: {
   const rows = task && !taskId ? [] : operationalBookRows(data?.ledger_entries ?? [], taskId ?? undefined);
   return createPortal(
     <dialog ref={dialog} className="wk-operational-book" aria-label="Betriebsbuch" data-testid="wk-operational-book"
-      onCancel={e => { e.preventDefault(); if (!busy.current) onClose(); }}>
+      onCancel={e => { e.preventDefault(); if (!busy.current && (!pending || window.confirm('Speicherung nicht bestätigt. Betriebsbuch schließen?'))) onClose(); }}>
       <header>
         <div><p className="wk-operational-book__eyebrow">CORE · Betriebsbuch</p><h2>{valid && taskId && task ? task.title : 'Betriebliche Ereignisse'}</h2></div>
-        <button type="button" onClick={onClose} disabled={saving} aria-label="Betriebsbuch schließen">Schließen</button>
+        <button type="button" onClick={() => { if (!pending || window.confirm('Die Speicherung ist noch nicht bestätigt. Prüfe den CORE-Stand, bevor du die Notiz erneut anlegst. Betriebsbuch schließen?')) onClose(); }} disabled={saving} aria-label="Betriebsbuch schließen">Schließen</button>
       </header>
       {!valid ? <p role="status">In dieser Ansicht ist kein bestätigter CORE-Firmenkontext verfügbar. Keine Live-Daten.</p>
         : query.isPending ? <p role="status">Betriebsbuch wird geladen …</p>
@@ -123,6 +125,7 @@ export function OperationalBook({ companyId, departmentId, task, onClose }: {
           {!rows.length ? <p>Keine passenden Einträge im aktuellen Überblick.</p> : null}
           {canWrite ? <form onSubmit={e => { e.preventDefault(); void save(); }}>
             <label htmlFor="wk-operational-note">Betriebsnotiz{task ? ' zu dieser Aufgabe' : ''}</label>
+            <small>Gemeinsamer Abteilungseintrag. Keine privaten Informationen eintragen.</small>
             <textarea id="wk-operational-note" value={note} onChange={e => setNote(e.target.value)} maxLength={240} rows={3} disabled={saving || Boolean(pending)} />
             <button type="submit" disabled={saving || (!note.trim() && !pending)}>{saving ? 'Speichert …' : pending ? 'Denselben Auftrag erneut prüfen' : 'Notiz verbindlich speichern'}</button>
             {feedback ? <p role={feedback.kind === 'error' ? 'alert' : 'status'}>{feedback.text}</p> : null}
