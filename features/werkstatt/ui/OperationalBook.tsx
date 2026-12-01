@@ -1,15 +1,11 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { createOperationalLedgerEntry, fetchOperationalState } from '@/lib/api/operationalClient';
-import { isLocalDemoFallback } from '@/lib/api/http';
-import { capturePersonalSourceScope, useDemoScopeActive, usePersonalSourceKey } from '@/lib/demo/demoSourceGuard';
-import { useScopeCompanyId } from '@/lib/demo/demoStore';
-import { useSessionStore } from '@/lib/store/sessionStore';
-import { isDemoSessionUser } from '@/lib/hooks/useIsSaimorInternal';
-import { useOsShellStore } from '@/lib/os-prototype/shellStore';
+import { useQueryClient } from '@tanstack/react-query';
+import { createOperationalLedgerEntry } from '@/lib/api/operationalClient';
+import { useOperationalBook } from '@/lib/queries/useOperationalBook';
 import { universeNavigationScope } from '@/lib/lea/universeFocus';
+import './operational-book.css';
 import type { WorkTask } from '@/lib/universe/deptWork';
 
 type Note = Parameters<typeof createOperationalLedgerEntry>[0];
@@ -29,30 +25,9 @@ export function operationalNoteTask(task: WorkTask | null, companyId: string, de
 export function OperationalBook({ companyId, departmentId, folderIds, task, onClose }: {
   companyId: string | null; departmentId: string; folderIds: readonly string[]; task: WorkTask | null; onClose: () => void;
 }) {
-  const identity = usePersonalSourceKey();
-  const demo = useDemoScopeActive();
-  const user = useSessionStore(s => s.user);
-  const company = useScopeCompanyId();
-  const rolePreview = useOsShellStore(s => s.rolePreview);
-  const scope = universeNavigationScope();
-  const initialScope = useRef(scope);
-  const current = capturePersonalSourceScope(identity);
-  const valid = Boolean(user?.id && user.tenant_id && companyId && companyId === company &&
-    !demo && !isDemoSessionUser(user) && !isLocalDemoFallback() && rolePreview === 'owner' && scope === initialScope.current);
+  const initialScope = useRef(universeNavigationScope());
+  const { scope, current, valid, key, query, data } = useOperationalBook(companyId, true, initialScope.current);
   const qc = useQueryClient();
-  const key = ['operational-book', identity, companyId, scope] as const;
-  const query = useQuery({
-    queryKey: key,
-    enabled: valid,
-    retry: false,
-    staleTime: 0,
-    queryFn: async () => {
-      if (!valid || !companyId || !current() || universeNavigationScope() !== scope) throw new Error('Arbeitskontext geändert');
-      const data = await fetchOperationalState(companyId);
-      if (!current() || universeNavigationScope() !== scope) throw new Error('Arbeitskontext geändert');
-      return data;
-    },
-  });
   const [note, setNote] = useState('');
   const [pending, setPending] = useState<Note | null>(null);
   const [saving, setSaving] = useState(false);
@@ -68,7 +43,7 @@ export function OperationalBook({ companyId, departmentId, folderIds, task, onCl
     return () => { if (node?.open && typeof node.close === 'function') node.close(); };
   }, []);
   const taskId = companyId ? operationalNoteTask(task, companyId, departmentId, folderIds) : null;
-  const canWrite = valid && query.isSuccess && !query.data.is_demo && Boolean(taskId || (!task && departmentId));
+  const canWrite = valid && Boolean(data) && Boolean(taskId || (!task && departmentId));
   const save = async () => {
     if (!canWrite || !companyId || busy.current || !current() || universeNavigationScope() !== scope) return;
     if (!pending && !note.trim()) return;
@@ -104,7 +79,6 @@ export function OperationalBook({ companyId, departmentId, folderIds, task, onCl
     }
   };
   if (typeof document === 'undefined') return null;
-  const data = valid && query.isSuccess ? query.data : null;
   const rows = task && !taskId ? [] : operationalBookRows(data?.ledger_entries ?? [], taskId ?? undefined);
   return createPortal(
     <dialog ref={dialog} className="wk-operational-book" aria-label="Betriebsbuch" data-testid="wk-operational-book"
@@ -116,7 +90,7 @@ export function OperationalBook({ companyId, departmentId, folderIds, task, onCl
       {!valid ? <p role="status">In dieser Ansicht ist kein bestätigter CORE-Firmenkontext verfügbar. Keine Live-Daten.</p>
         : query.isPending ? <p role="status">Betriebsbuch wird geladen …</p>
         : query.isError ? <p role="alert">Betriebsbuch nicht verfügbar. <button type="button" onClick={() => void query.refetch()}>Neu laden</button></p>
-        : data ? <>
+        : !data ? <p role="status">Kein bestätigter Live-Betriebsstand verfügbar.</p> : <>
           <p className="wk-operational-book__eyebrow">CORE · {data.is_demo ? 'Demo-Daten' : 'Bestätigter Stand'} · {data.totals_scope === 'accessible_departments' ? 'Zugängliche Abteilungen' : 'Aktueller Firmenkontext'}</p>
           <p>Letzte verfügbare Einträge{task ? ' zu dieser Aufgabe' : ''}. Die Übersicht ist begrenzt, kein vollständiger Verlauf.</p>
           <ul className="wk-operational-book__entries">
@@ -130,7 +104,7 @@ export function OperationalBook({ companyId, departmentId, folderIds, task, onCl
             <button type="submit" disabled={saving || (!note.trim() && !pending)}>{saving ? 'Speichert …' : pending ? 'Denselben Auftrag erneut prüfen' : 'Notiz verbindlich speichern'}</button>
             {feedback ? <p role={feedback.kind === 'error' ? 'alert' : 'status'}>{feedback.text}</p> : null}
             {pending && !saving ? <small>Vor einem neuen Auftrag nach einem Abbruch erst den gespeicherten Stand prüfen.</small> : null}
-          </form> : <p>Notizen sind hier nur bei eindeutig bestätigtem Firmen- und Aufgabenbezug möglich.</p>}
-        </> : null}
+          </form> : <p>{departmentId ? 'Notizen sind hier nur bei eindeutig bestätigtem Firmen- und Aufgabenbezug möglich.' : 'Firmenüberblick · Notizen entstehen in der zuständigen Werkstatt.'}</p>}
+        </>}
     </dialog>, document.body);
 }
