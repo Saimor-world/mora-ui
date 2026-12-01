@@ -6,10 +6,14 @@ import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 import { coreGet } from '@/lib/api/http';
 
 jest.mock('@/lib/api/http', () => ({ coreGet: jest.fn() }));
-jest.mock('@/lib/store/sessionStore', () => ({
-  useSessionStore: (select: (s: unknown) => unknown) => select({ user: { id: 'mira', tenant_id: 'test' } }),
-}));
-jest.mock('@/lib/demo/demoStore', () => ({ useScopeCompanyId: () => 'test' }));
+jest.mock('@/lib/store/sessionStore', () => {
+  const state = { user: { id: 'mira', tenant_id: 'test' }, sessionGeneration: 1 };
+  return { useSessionStore: Object.assign((select: (s: unknown) => unknown) => select(state), { getState: () => state }) };
+});
+jest.mock('@/lib/demo/demoStore', () => {
+  const state = { demoCompanyId: null, scopeGeneration: 0 };
+  return { useScopeCompanyId: () => 'test', useDemoStore: Object.assign((select: (s: unknown) => unknown) => select(state), { getState: () => state }) };
+});
 jest.mock('@/lib/os-prototype/legacyApps', () => ({ openLegacyApp: jest.fn() }));
 
 const read = jest.mocked(coreGet);
@@ -43,7 +47,7 @@ it('opens a linked ID outside the first page even with an empty inbox', async ()
   useOsShellStore.getState().setPostOpenId('mail/42');
   read.mockResolvedValue({ id: 'mail/42', subject: 'Quelle', body_text: 'Original Mira' });
   expect(await show([]).findByText('Original Mira')).toBeVisible();
-  expect(read).toHaveBeenCalledWith('/v3/mail/messages/mail%2F42', { throwAuthErrors: true });
+  expect(read).toHaveBeenCalledWith('/v3/mail/messages/mail%2F42', { throwAuthErrors: true, dedupeScope: expect.any(String) });
 });
 
 it('shows an unavailable source when CORE returns a different message', async () => {
