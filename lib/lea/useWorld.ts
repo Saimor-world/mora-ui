@@ -8,6 +8,7 @@ import { useDemoStore, resolveScopeCompany } from '@/lib/demo/demoStore';
 import { useNavStore } from '@/lib/store/navStore';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import { useDayStore } from './dayStore';
+import { worldTaskQueryKey } from './worldTaskKey';
 import { buildLiveDay, calendarMeta } from './live';
 import { isCalendarDept, planetTraits, plural, upcomingEvents, type WorldDepartment, type WorldEvent, type WorldPlanet, type WorldTask } from './world';
 import { buildFinder, COLLECT_PLANET, planetCounts, TASKS_PLANET, type FFolder, type FNode, type FPlanet, type FSpace } from './finder';
@@ -120,7 +121,7 @@ export function useWorld() {
     queryFn: () => fetchCalendarReadSnapshot({ tenantId: tenantId!, userId: userId!, companyId: companyId!, ...readWindow }),
   });
   const tasks = useQuery({
-    queryKey: ['lea-world', 'tasks', companyId, tenantId, userId, generation],
+    queryKey: worldTaskQueryKey(companyId, tenantId, userId, generation),
     enabled,
     staleTime: 30_000,
     initialData: useShipFallback && shipFallback ? shipFallback.tasks : undefined,
