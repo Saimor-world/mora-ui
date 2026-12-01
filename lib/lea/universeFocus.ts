@@ -7,9 +7,9 @@ import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 /** Navigation context only, never a substitute for CORE authorization. */
 export function universeNavigationScope(): string {
   const { user, sessionGeneration } = useSessionStore.getState();
-  const demo = useDemoStore.getState().demoCompanyId;
+  const { demoCompanyId: demo, scopeGeneration: demoGeneration } = useDemoStore.getState();
   const company = resolveScopeCompany(demo, (user as { active_company_id?: string | null } | null)?.active_company_id ?? null, useNavStore.getState().activeCompanyId);
-  return JSON.stringify([user?.tenant_id, user?.id, sessionGeneration, company, demo, useOsShellStore.getState().rolePreview]);
+  return JSON.stringify([user?.tenant_id, user?.id, sessionGeneration, company, demo, demoGeneration, useOsShellStore.getState().rolePreview]);
 }
 
 /** Ziel, das das Universe beim nächsten Öffnen zeigen soll (z. B. aus Wissen). `from: 'home'` = Anflug vom Home-Himmel. */
