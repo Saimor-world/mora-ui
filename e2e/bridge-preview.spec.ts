@@ -33,5 +33,12 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1180, height: 820
     });
     await page.screenshot({ path: info.outputPath('bridge.png'), fullPage: false });
     expect(bounds).toEqual([]);
+    const clipped = await page.locator('.cockpit-wing button, .cockpit-wing__unavailable').evaluateAll(elements =>
+      elements.filter(el => (el as HTMLElement).offsetParent).flatMap(el => {
+        const node = el as HTMLElement;
+        return node.scrollWidth > node.clientWidth + 2 ? [node.textContent?.trim()] : [];
+      })
+    );
+    expect(clipped).toEqual([]);
   });
 }
