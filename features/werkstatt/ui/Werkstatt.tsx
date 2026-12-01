@@ -31,6 +31,7 @@ import { PaperSlip } from './PaperSlip';
 import { Book } from './Book';
 import { Mappe, weekNodesFrom } from './Mappe';
 import { TaskSheet } from './TaskSheet';
+import { OperationalBook } from './OperationalBook';
 import { DeskWorkstation, resolveStationKind } from './DeskWorkstation';
 import { CrewRelicAvatar } from '@/components/world/CrewRelicAvatar';
 import type { DeptMember, RoomKind } from '@/features/universe/ui/Workbench';
@@ -182,6 +183,9 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
   const [activeRoom, setActiveRoom] = useState<RoomKind>(resolvedRoomKind);
   useEffect(() => { setActiveRoom(roomKind ?? roomCtx.primaryRoom); }, [roomKind, roomCtx.primaryRoom]);
   const [activeFolder, setActiveFolder] = useState<string | null>(null);
+  const [operationalBook, setOperationalBook] = useState<{ task: WorkTask | null; companyId: string | null; departmentId: string } | null>(null);
+  const openOperationalBook = (task: WorkTask | null = null) => setOperationalBook({ task, companyId, departmentId: planet.id });
+  useEffect(() => { setOperationalBook(null); }, [companyId, planet.id]);
   const roomRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLDivElement>(null);
@@ -920,6 +924,7 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
                 crumb={[title, folderName(taskOf(close.id))].filter(Boolean).join(' · ')}
                 docs={docs.filter((d) => d.folderId === taskOf(close.id)?.folderId).map((d) => ({ id: d.id, name: clean(d.name) }))}
                 onOpenDoc={(id) => { setLectern(id); open({ kind: 'doc', id }); }}
+                onOpenOperationalBook={() => openOperationalBook(taskOf(close.id))}
                 onNext={nextTask ? () => setStack(s => [...s.slice(0, -1), { kind: 'task', id: nextTask.id }]) : undefined}
                 back={backTo} />
             ) : null}
@@ -968,6 +973,7 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
                   onClose={back}
                 />
                 <WorkDock back={backTo} actions={[
+                  { id: 'betriebsbuch', label: 'Betriebsbuch', run: () => openOperationalBook() },
                   { id: 'buch', label: 'Buch am Pult', run: () => lecternDoc && open({ kind: 'doc', id: lecternDoc.id }), disabled: !lecternDoc },
                   { id: 'planung', label: 'Wochenmappe', run: () => open({ kind: 'planung' }) },
                 ]} />
@@ -978,9 +984,13 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
         </div>
       ) : null}
 
+      {operationalBook && operationalBook.companyId === companyId && operationalBook.departmentId === planet.id ? (
+        <OperationalBook companyId={companyId} departmentId={planet.id} task={operationalBook.task} onClose={() => setOperationalBook(null)} />
+      ) : null}
       {!close && landed ? (
         <WorkDock back={backTo} actions={[
           { id: 'station', label: stationMeta.badgeText, run: () => open({ kind: 'station' }) },
+          { id: 'betriebsbuch', label: 'Betriebsbuch', run: () => openOperationalBook() },
           {
             id: 'neue-aufgabe',
             label: 'Neuer Eintrag',
