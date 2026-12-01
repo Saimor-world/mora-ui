@@ -5,7 +5,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { CockpitWindow } from './Window';
 import { OPEN_PLANET_SIZE, PlanetSystem } from './Scene';
 import { homeMycelium } from '@/lib/universe/homeMycelium';
-import { dayMoonsFor } from '@/lib/universe/dayMoons';
+import { dayMoonsFor, readableDaySource } from '@/lib/universe/dayMoons';
 import { corePost, isLocalDemoFallback } from '@/lib/api/http';
 import { useScopeCompanyId } from '@/lib/demo/demoStore';
 import { HomeOverview } from '../widgets/HomeOverview';
@@ -141,7 +141,7 @@ export function LiveCockpit({
   const planetSignals = useMemo(() => {
     const map = new Map<string, { isAlarm: boolean; reason: string }>();
     planets.forEach((p) => {
-      const incs = nightwatchIncidents.filter((i) => i.department_id === p.id);
+      const incs = nightwatchIncidents.filter((i) => i.department_id === p.id && i.status !== 'resolved' && !(i as { acked?: boolean }).acked);
       const crit = incs.find((i) => i.severity === 'critical' || i.severity === 'fatal');
       if (crit) {
         map.set(p.id, { isAlarm: true, reason: crit.title || 'Kritischer Vorfall' });
@@ -151,12 +151,12 @@ export function LiveCockpit({
         map.set(p.id, { isAlarm: false, reason: incs[0].title || 'Vorfall in Prüfung' });
         return;
       }
-      const overdue = (snapshot?.tasks?.overdue ?? []).filter((t) => t.department_id === p.id);
+      const overdue = (readableDaySource(snapshot?.tasks) ? snapshot?.tasks?.overdue ?? [] : []).filter((t) => t.department_id === p.id && t.status !== 'done');
       if (overdue.length > 0) {
         map.set(p.id, { isAlarm: false, reason: overdue[0].title || `${overdue.length} überfälliger Eintrag` });
         return;
       }
-      const due = (snapshot?.tasks?.due_today ?? []).filter((t) => t.department_id === p.id);
+      const due = (readableDaySource(snapshot?.tasks) ? snapshot?.tasks?.due_today ?? [] : []).filter((t) => t.department_id === p.id && t.status !== 'done');
       if (due.length > 0) {
         map.set(p.id, { isAlarm: false, reason: due[0].title || `${due.length} heute fällig` });
         return;
@@ -165,8 +165,7 @@ export function LiveCockpit({
         map.set(p.id, { isAlarm: false, reason: 'Braucht dich' });
       }
       if (map.has(p.id)) return;
-      const open = (snapshot?.tasks?.items ?? []).filter((t) => t.department_id === p.id && t.status !== 'done');
-      if (open.length > 0) map.set(p.id, { isAlarm: false, reason: `${open.length} offen` });
+      // Routine objects are represented by their moons, not a second warning.
     });
     return map;
   }, [planets, nightwatchIncidents, snapshot?.tasks, attention]);
@@ -178,8 +177,8 @@ export function LiveCockpit({
   const planetMarks = useMemo(() => {
     const map = new Map<string, { overdue: number; watch: boolean }>();
     planets.forEach((p) => {
-      const overdue = (snapshot?.tasks?.overdue ?? []).filter((t) => t.department_id === p.id).length;
-      const watch = nightwatchIncidents.some((i) => i.department_id === p.id && !(i as { acked?: boolean }).acked);
+      const overdue = new Set((readableDaySource(snapshot?.tasks) ? snapshot?.tasks?.overdue ?? [] : []).filter(t => t.department_id === p.id && t.status !== 'done').map(t => t.id)).size;
+      const watch = nightwatchIncidents.some((i) => i.department_id === p.id && i.status !== 'resolved' && !(i as { acked?: boolean }).acked);
       if (overdue || watch) map.set(p.id, { overdue, watch });
     });
     return map;
@@ -362,7 +361,7 @@ export function LiveCockpit({
             onTaskDone={onTaskDone}
             onOpenTask={(taskId) => {
               const t = [...(snapshot?.tasks?.overdue ?? []), ...(snapshot?.tasks?.due_today ?? []), ...(snapshot?.tasks?.items ?? [])].find((x) => x.id === taskId);
-              const planetId = resolveTaskPlanetId(t) || planets[0]?.id || null;
+              const planetId = t ? resolveTaskPlanetId(t) : null;
               if (planetId) openTaskMoon(planetId, taskId);
             }}
             onOpen={openDepartment}
