@@ -1,7 +1,7 @@
 import React from 'react';
 import fs from 'fs';
 import path from 'path';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { TodaySnapshot } from '@/lib/api/todayClient';
 import { greetingFor, sceneFor, berlinHour } from '@/lib/os-prototype/scene';
@@ -9,6 +9,14 @@ import { warmBriefing } from '@/lib/mora/bridgeData';
 import { buildMoraBriefing } from '@/lib/queries/useDailyBriefing';
 import { dayMoonsFor } from '@/lib/universe/dayMoons';
 import { PlanetSystem } from '@/features/home/cockpit/Scene';
+import { useSessionStore } from '@/lib/store/sessionStore';
+import { useDemoStore } from '@/lib/demo/demoStore';
+import { useOsShellStore } from '@/lib/os-prototype/shellStore';
+import { fetchOperationalState } from '@/lib/api/operationalClient';
+import type { OperationalStateDto } from '@/lib/api/operationalClient';
+
+jest.mock('@/lib/api/operationalClient', () => ({ fetchOperationalState: jest.fn(), createOperationalLedgerEntry: jest.fn() }));
+jest.mock('@/lib/api/http', () => ({ ...jest.requireActual('@/lib/api/http'), isLocalDemoFallback: () => false }));
 
 let mockSnapshot: TodaySnapshot | null = null;
 jest.mock('@/lib/os/useScopedToday', () => ({
@@ -71,7 +79,7 @@ describe('See und Cockpit', () => {
     expect(quiet.queryByTestId('dock-light-next')).toBeNull();
     expect(quiet.container.textContent).not.toMatch(/Nichts fällig/);
     expect(quiet.getByRole('region', { name: 'Agenten' }).querySelectorAll('.cockpit-agent')).toHaveLength(5);
-    expect(quiet.getByText('Kein Build-Status')).toBeInTheDocument();
+    expect(quiet.getByText('Keine Quelle verbunden')).toBeInTheDocument();
     quiet.unmount();
 
     mockSnapshot = { ...base, mail: { ...ok, unread_count: 1, items: [{ id: 'm1', subject: 'TEST: Mira', read: false }] },
@@ -110,4 +118,38 @@ describe('Planet zeigt offene Einträge als Monde und fliegt in den Raum', () =>
     render(<PlanetSystem planets={[{ id: 'dept-mira', title: 'Mira Studio', moons: [] } as never]} attention={new Set()} company="Test" moons={moons} onOpen={jest.fn()} />);
     expect(screen.getByTestId('day-moon-t-t-mira')).toBeInTheDocument();
   });
+});
+
+
+it('opens the actual shared operational overview from the bridge and hides it on demo entry', async () => {
+  const priorUser = useSessionStore.getState().user;
+  const priorDemo = useDemoStore.getState().demoCompanyId;
+  const priorRole = useOsShellStore.getState().rolePreview;
+  useDemoStore.getState().setDemoCompany(null);
+  useSessionStore.setState({ user: { id: 'book-owner', tenant_id: 'book-tenant', active_company_id: 'book-company', role: 'owner' } as never });
+  useOsShellStore.setState({ rolePreview: 'owner' });
+  const read = jest.mocked(fetchOperationalState);
+  read.mockResolvedValue({
+    company_id: 'book-company', is_demo: false, ledger_entries: [
+      { id: 'book-entry', label: 'Synthetic bridge note', created_at: '2026-12-01', actor_name: 'Synthetic owner', amount_cents: 0, reference_id: null },
+    ],
+  } as unknown as OperationalStateDto);
+  const view = dock();
+  try {
+    expect(await screen.findByText('1 im Überblick')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('bridge-operational-book'));
+    const book = within(screen.getByRole('dialog', { name: 'Betriebsbuch' }));
+    expect(book.getByText('Synthetic bridge note')).toBeInTheDocument();
+    expect(book.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(read).toHaveBeenCalledTimes(1);
+    act(() => useDemoStore.getState().setDemoCompany('demo-morgenrot'));
+    expect(screen.queryByText('Synthetic bridge note')).not.toBeInTheDocument();
+    expect(screen.getByTestId('bridge-operational-book')).toBeDisabled();
+  } finally {
+    view.unmount();
+    useSessionStore.setState({ user: priorUser });
+    useDemoStore.getState().setDemoCompany(priorDemo);
+    useOsShellStore.setState({ rolePreview: priorRole });
+    read.mockReset();
+  }
 });
