@@ -431,12 +431,17 @@ export function UnifiedUniverse({
 
   const planet = planets.find((p) => p.id === planetId) ?? null;
   const entryMoons = useMemo(() => dayMoonsFor(snapshot), [snapshot]);
-  // Klick oder Deep-Link auf einen Planeten fliegt in den Raum, nicht auf die Erklärkarte.
+  // Enter once per selected place. Exiting a room must not immediately open it again.
+  const enteredPlanet = useRef<string | null>(null);
   useEffect(() => {
-    if (!planet || room || moonId || taskId) return;
+    if (!planet) { enteredPlanet.current = null; return; }
+    const key = JSON.stringify([companyId, planet.id]);
+    if (enteredPlanet.current === key) return;
+    enteredPlanet.current = key;
+    if (room || moonId || taskId) return;
     const ctx = getDepartmentRoomContext(planet.id, stripFiktiv(planet.title) || planet.title, workScope);
     setRoom({ kind: ctx.primaryRoom, place: null, fromSpace: true });
-  }, [planet, workScope, room, moonId, taskId]);
+  }, [companyId, planet, workScope, room, moonId, taskId]);
 
   const moon = planet?.moons?.find((m) => m.id === moonId) ?? null;
   const sceneMode = planet ? 'planet' : 'system';
