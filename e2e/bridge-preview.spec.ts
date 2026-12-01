@@ -90,10 +90,16 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1180, height: 820
     await page.addInitScript(() => {
       localStorage.setItem('saimor_product_tour_dismissed', '1');
       localStorage.setItem('mora.onboarding.done', '1');
-      sessionStorage.setItem('saimor_demo_company', 'demo-morgenrot');
     });
     await page.goto('/os#home');
     await expect(page.getByTestId('os-preview-banner')).toBeVisible();
+    // Boot resets persisted demo selections. Select the local café as a person would.
+    const cafe = page.getByTestId('home-scope-cafe');
+    await expect(page.getByTestId('home-scope-hq')).toHaveAttribute('aria-pressed', 'true');
+    await expect(cafe).toBeVisible();
+    await cafe.click();
+    await expect(cafe).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('demo-banner')).toBeVisible();
     await expect(page.getByTestId('open-d-service')).toBeVisible();
     await page.getByTestId('open-d-service').click();
     await expect(page.getByTestId('dept-room-enter')).toBeVisible();
