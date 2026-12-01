@@ -20,7 +20,7 @@ jest.mock('@/lib/queries/useNodes', () => ({ useUpdateNode: () => ({ mutate }) }
 jest.mock('@/lib/queries/useTeamMembers', () => ({ useTeamMembers: () => ({ data: [{ id: 'u1', name: 'Lea' }, { id: 'u2', name: 'Nina' }, { id: 'u3', name: 'Tarek' }] }) }));
 jest.mock('@/lib/lea/useDayActions', () => ({ useDayActions: () => ({ setDone, update, addTask: jest.fn().mockResolvedValue(true) }) }));
 jest.mock('@/lib/api/http', () => ({ corePost: (...a: unknown[]) => corePost(...a) }));
-jest.mock('@/lib/os/useScopedToday', () => ({ invalidateToday: jest.fn() }));
+jest.mock('@/lib/os/useScopedToday', () => ({ invalidateToday: jest.fn(), useScopedToday: () => ({ snapshot: null, loading: false, loadError: null, activeCompanyId: null, tenantId: null, userId: null }) }));
 
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 import { useSessionStore } from '@/lib/store/sessionStore';
@@ -486,4 +486,20 @@ describe('Jede Abteilung hat ihren eigenen physischen Raum (Möbel, Fenster & ec
     expect(screen.getByTestId('wk-shelf-templates')).toBeInTheDocument();
     u5();
   });
+});
+
+
+it('opens the actual next board task directly and returns to the room', () => {
+  wrap(<Werkstatt planet={planet} work={work} planets={[]} companyId="c" today={TODAY} fromSpace={false} onExit={jest.fn()} />);
+  fireEvent.click(screen.getByTestId('wk-dock-weiterarbeiten'));
+  expect(screen.getByTestId('wk-task-sheet')).toBeInTheDocument();
+  expect(screen.getByTestId('wk-task-title')).toHaveValue('Aufgabe Nummer 5 im Laden');
+  fireEvent.click(screen.getByTestId('wk-close-back-room'));
+  expect(screen.getByTestId('werkstatt')).toHaveAttribute('data-place', 'room');
+});
+it('does not strand the user in an empty close-up for an unavailable task', () => {
+  wrap(<Werkstatt planet={planet} work={work} planets={[]} companyId="c" today={TODAY} initial={{ kind: 'task', id: 'missing' }} fromSpace={true} onExit={jest.fn()} />);
+  expect(screen.getByTestId('wk-task-unavailable')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Zurück zum Aufgabenbrett' }));
+  expect(screen.getByTestId('werkstatt')).toHaveAttribute('data-place', 'room');
 });
