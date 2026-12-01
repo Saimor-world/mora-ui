@@ -1,4 +1,3 @@
-import { describe, expect, it } from 'vitest';
 import { demoTodaySnapshot, projectMorgenrotTasks } from '@/lib/demo/morgenrot/demoToday';
 import { buildCanonicalMorgenrotWorld } from '@/lib/universe/shipDepartments';
 import { dayMoonsFor } from '@/lib/universe/dayMoons';
