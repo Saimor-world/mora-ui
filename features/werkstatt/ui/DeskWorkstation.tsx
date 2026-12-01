@@ -1263,12 +1263,13 @@ export function DeskWorkstation({
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
                   <span className="wk-ws-eyebrow">Abteilungs-Funk</span>
-                  <h3>Post & Termine ({mails.length + events.length})</h3>
+                  <h3>Post & Termine</h3>
                 </div>
                 <button type="button" className="wk-ws-chip" data-testid="wk-bar-open-post" onClick={() => useOsShellStore.getState().setActiveFeature('post')}>
                   Post & Kalender →
                 </button>
               </div>
+              {!mails.length && !events.length ? <p className="wk-ws-eyebrow">Keine zugeordneten Einträge im aktuellen Überblick. Fehlende Quellen werden nicht als leer bestätigt.</p> : null}
               {activeMail ? (
                 <div className="wk-ws-signal-box" data-testid="wk-bar-signal-detail">
                   <b>{activeMail.subject}</b>
@@ -1278,7 +1279,7 @@ export function DeskWorkstation({
               ) : activeEvent ? (
                 <div className="wk-ws-signal-box" data-testid="wk-bar-signal-detail">
                   <b>{activeEvent.title}</b>
-                  <small>{activeEvent.time || 'Heute'} Uhr</small>
+                  <small>{activeEvent.time ? activeEvent.time + ' Uhr' : 'Heute'}</small>
                 </div>
               ) : null}
               <div className="wk-ws-list">
@@ -1294,7 +1295,7 @@ export function DeskWorkstation({
                   <button key={ev.id} type="button" className="wk-ws-row wk-bar-signal-card" onClick={() => setSelectedSignalId((p) => (p === ev.id ? null : ev.id))}>
                     <div className="wk-ws-row__main" style={{ textAlign: 'left' }}>
                       <b>{ev.title}</b>
-                      <small>{ev.time || 'Heute'} Uhr</small>
+                      <small>{ev.time ? ev.time + ' Uhr' : 'Heute'}</small>
                     </div>
                   </button>
                 ))}
