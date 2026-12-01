@@ -2,6 +2,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ExternalLink, Inbox, Plug, RotateCw, Sparkles } from 'lucide-react';
 import { Button, Text } from '@/components/os-kit';
+import type { TodayTask } from '@/lib/api/todayClient';
 import { openLegacyApp } from '@/lib/os-prototype/legacyApps';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 import { useOriginalMail, type PostMessage } from './data/usePost';
@@ -16,7 +17,7 @@ function askMora(m: PostMessage) {
 }
 
 /** Inbox list + reading pane. Only fields CORE delivers (/v3/mail/messages); nothing invented. */
-export function MailClient({ items, live }: { items: PostMessage[]; live: boolean }) {
+export function MailClient({ items, live, relatedTasks = [] }: { items: PostMessage[]; live: boolean; relatedTasks?: TodayTask[] }) {
   const [filter, setFilter] = useState<MailFilter>('all');
   const requestedId = useOsShellStore(s => s.postOpenId);
   const requestedBack = useOsShellStore(s => s.postReturn);
@@ -41,6 +42,7 @@ export function MailClient({ items, live }: { items: PostMessage[]; live: boolea
   const original = useOriginalMail(originalId === openId ? originalId : null, live);
   const open = (live && originalId === openId && original.data) || summary;
   const problem = live && originalId === openId && original.isError ? originalProblem(original.error) : null;
+  const linked = live && open && !problem ? relatedTasks.filter(t => t.source?.kind === 'mail' && t.source.mail_id === open.id) : [];
   const backToEntry = back ? (
     <button type="button" className="os-mail__back os-mail__back--entry" onClick={() => returnFromOriginalMail(back)} aria-label="Zurück zum Eintrag" data-testid="post-back-entry"><ArrowLeft size={14} aria-hidden /> Eintrag</button>
   ) : null;
@@ -100,6 +102,15 @@ export function MailClient({ items, live }: { items: PostMessage[]; live: boolea
             {!open.body_text && open.snippet ? <Text variant="meta">Vorschau</Text> : null}
             <p className="os-mail__pane-body">{plainText(open.body_text) || plainText(open.snippet) || 'Kein Nachrichtentext verfügbar.'}</p>
             {problemNote}
+            {linked.length > 0 ? (
+              <section className="mt-3 mb-3" aria-label="Verknüpfte offene Arbeit" data-testid="post-linked-work">
+                <Text variant="meta">Verknüpfte offene Arbeit · aktueller Überblick</Text>
+                <ul className="mt-2 space-y-1">
+                  {linked.slice(0, 3).map(task => <li key={task.id} className="flex flex-wrap items-baseline gap-x-2"><Text tone="default">{task.title}</Text><Text variant="meta">{task.status === 'in_progress' ? 'In Arbeit' : 'Offen'}</Text></li>)}
+                </ul>
+                {linked.length > 3 ? <Text variant="meta">Weitere {linked.length - 3} im aktuellen Überblick.</Text> : null}
+              </section>
+            ) : null}
             <div className="os-mail__actions">
               <Button size="sm" onClick={() => askMora(open)}><Sparkles size={14} aria-hidden /> Antwort mit MÔRA</Button>
               <Button size="sm" variant="ghost" onClick={() => openLegacyApp('mail')}><ExternalLink size={14} aria-hidden /> Zum Postfach</Button>
