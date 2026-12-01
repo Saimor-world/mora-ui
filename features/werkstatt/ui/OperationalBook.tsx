@@ -10,6 +10,13 @@ import type { WorkTask } from '@/lib/universe/deptWork';
 
 type Note = Parameters<typeof createOperationalLedgerEntry>[0];
 
+const PROCESS_STEPS: Record<string, string> = {
+  draft: 'Entwurf', submitted: 'Eingereicht', approved: 'Freigegeben', booked: 'Verbucht',
+  intake_open: 'Auftrag offen', service_confirmed: 'Gastraum bestätigt',
+  backstube_baked: 'Backstube fertig', theke_ready: 'Theke bereit', verwaltung_settled: 'Abgerechnet',
+};
+const processStep = (step: string) => PROCESS_STEPS[step] ?? step;
+
 export function operationalBookRows<T extends { reference_id: string | null }>(rows: T[], taskId?: string): T[] {
   return taskId ? rows.filter(row => row.reference_id === taskId) : rows;
 }
@@ -92,6 +99,21 @@ export function OperationalBook({ companyId, departmentId, folderIds, task, onCl
         : query.isError ? <p role="alert">Betriebsbuch nicht verfügbar. <button type="button" onClick={() => void query.refetch()}>Neu laden</button></p>
         : !data ? <p role="status">Kein bestätigter Live-Betriebsstand verfügbar.</p> : <>
           <p className="wk-operational-book__eyebrow">CORE · {data.is_demo ? 'Demo-Daten' : 'Bestätigter Stand'} · {data.totals_scope === 'accessible_departments' ? 'Zugängliche Abteilungen' : 'Aktueller Firmenkontext'}</p>
+          {!task ? <section className="wk-operational-book__processes" aria-label="Geschäftsprozesse" data-testid="wk-core-processes">
+            <h3>Geschäftsprozesse</h3>
+            <small>Vom CORE bestätigte Vorgänge im aktuellen Sichtbereich. Keine lokalen Simulationen.</small>
+            {data.processes.length ? <ul className="wk-operational-book__entries">
+              {data.processes.map(process => {
+                const latest = data.events.filter(event => event.process_id === process.id)
+                  .reduce<(typeof data.events)[number] | null>((last, event) => !last || event.created_at > last.created_at ? event : last, null);
+                return <li key={process.id} data-testid={`wk-core-process-${process.id}`}>
+                  <strong>{process.title}</strong>
+                  <span>{processStep(process.current_step)} · Version {process.version}</span>
+                  {latest ? <small>Letzte verfügbare Übergabe: {processStep(latest.to_step)} · {latest.actor_name} · {latest.created_at}</small> : <small>Keine Übergabe im aktuellen Ausschnitt.</small>}
+                </li>;
+              })}
+            </ul> : <p>Keine sichtbaren Vorgänge im aktuellen Überblick.</p>}
+          </section> : null}
           <p>Letzte verfügbare Einträge{task ? ' zu dieser Aufgabe' : ''}. Die Übersicht ist begrenzt, kein vollständiger Verlauf.</p>
           <ul className="wk-operational-book__entries">
             {rows.map(row => <li key={row.id}><strong>{row.label}</strong><small>{row.created_at} · {row.actor_name}{row.amount_cents ? ' · ' + (row.amount_cents / 100).toLocaleString('de-DE', { style: 'currency', currency: row.currency }) : ''}</small></li>)}
