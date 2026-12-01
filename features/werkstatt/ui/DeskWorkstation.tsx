@@ -149,6 +149,8 @@ function writeLocal<T>(key: string, val: T) {
 
 export interface DeskWorkstationProps {
   stationKind: StationKind;
+  companyId?: string | null;
+  workScope?: 'hq' | 'demo' | 'customer';
   planetId: string;
   planetTitle: string;
   crew: DeptMember[];
@@ -172,6 +174,8 @@ export interface DeskWorkstationProps {
 
 export function DeskWorkstation({
   stationKind,
+  companyId,
+  workScope,
   planetId,
   planetTitle,
   crew,
@@ -334,7 +338,7 @@ export function DeskWorkstation({
   // ORIGIN // 001 Licht-Inspektor im Atelier
 
   // PRIORITÄT 0, 1 & 3: Strikte Scope-Isolation, Idempotente Dokumentenspur & 4-Raum-Vorgang Kanzlei Weber
-  const scopeKey = useMemo(() => resolveScopeKey(undefined, planetId), [planetId]);
+  const scopeKey = useMemo(() => workScope === 'customer' ? 'saimor-hq' : resolveScopeKey(companyId, planetId), [workScope, companyId, planetId]);
   const { state: opLedger, record: recordOp } = useOperationalLedger(scopeKey);
   const [supplierGateArmed, setSupplierGateArmed] = useState(false);
   const [auditFeedback, setAuditFeedback] = useState<string | null>(null);
@@ -392,9 +396,9 @@ export function DeskWorkstation({
           <span
             className="wk-truth-badge"
             data-testid="wk-scope-truth-badge"
-            aria-label={scopeKey === 'demo-morgenrot' ? 'Café Morgenrot, Demo' : 'SAIMÔR'}
+            aria-label="Café Morgenrot, lokale Simulation"
           >
-            {scopeKey === 'demo-morgenrot' ? 'Café Morgenrot' : 'SAIMÔR'}
+            Café Morgenrot · Simulation
           </span>
           {auditFeedback ? (
             <span className="wk-audit-feedback" data-testid="wk-audit-feedback">{auditFeedback}</span>
