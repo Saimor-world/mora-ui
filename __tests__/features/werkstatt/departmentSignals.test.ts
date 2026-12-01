@@ -25,3 +25,8 @@ it('does not display another company or stale and mismatched source identities',
 it('does not fall back to fixtures when the source is missing', () => {
   expect(departmentSignals(null, 'company-real', 'd-theke')).toEqual({ mails: [], events: [] });
 });
+
+it('rejects a synthetic snapshot even if its identity was populated with the real company', () => {
+  const snapshot = demoTodaySnapshot('company-real', 'real-user', 'real-tenant');
+  expect(departmentSignals(snapshot, 'company-real', 'd-theke')).toEqual({ mails: [], events: [] });
+});
