@@ -65,3 +65,13 @@ it('shows only linked work for the selected original and hides it outside live m
   rerender(<MailClient items={items} live={false} relatedTasks={relatedTasks} />);
   expect(screen.queryByTestId('post-linked-work')).not.toBeInTheDocument();
 });
+
+it('passes the exact task and mail identity to navigation and stays on the message if it fails', () => {
+  const task = { id: 'task-first', title: 'Angebot prüfen', status: 'backlog' as const, source: { kind: 'mail' as const, mail_id: 'mail-first' } };
+  const openTask = jest.fn().mockReturnValue(false);
+  render(<MailClient items={items} live relatedTasks={[task]} onOpenRelatedTask={openTask} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Angebot prüfen' }));
+  expect(openTask).toHaveBeenCalledWith(task, 'mail-first');
+  expect(screen.getByText('Der Arbeitsort ist derzeit nicht eindeutig verfügbar. Die Nachricht bleibt geöffnet.')).toBeInTheDocument();
+  expect(within(screen.getByTestId('post-mail-pane')).getByText('Full body for mail-first')).toBeInTheDocument();
+});
