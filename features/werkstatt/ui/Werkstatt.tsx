@@ -7,6 +7,8 @@ import type { DeptWork, WorkTask } from '@/lib/universe/deptWork';
 import { stripFiktiv } from '@/lib/demo/morgenrot/stripFiktiv';
 import { shortDate } from '@/lib/lea/world';
 import { useDayActions } from '@/lib/lea/useDayActions';
+import { useScopedToday } from '@/lib/os/useScopedToday';
+import { departmentSignals } from '../model/departmentSignals';
 import { fetchNodeDetails, createNode, updateNode } from '@/lib/api/orgClient';
 import { renderMarkdown } from '@/lib/docs/markdown';
 import { buildShipTodaySnapshot, getDepartmentRoomContext, getShipNodeById } from '@/lib/universe/shipDepartments';
@@ -190,8 +192,8 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
   const rootRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLDivElement>(null);
   // Direkt (Deep-Link): gleich am Ort. Mit Anflug: erst in den Raum, dann zum Ort hinein (siehe unten).
-  const [stack, setStack] = useState<Place[]>(() => (initial && initial.kind !== 'room' && !fromSpace ? [{ kind: 'room' }, initial] : [{ kind: 'room' }]));
-  const afterLanding = useRef<Place | null>(initial && initial.kind !== 'room' && fromSpace ? initial : null);
+  const [stack, setStack] = useState<Place[]>(() => (initial && initial.kind !== 'room' && (!fromSpace || reduced()) ? [{ kind: 'room' }, initial] : [{ kind: 'room' }]));
+  const afterLanding = useRef<Place | null>(initial && initial.kind !== 'room' && fromSpace && !reduced() ? initial : null);
   const [busy, setBusy] = useState(false);
   const [landed, setLanded] = useState(!fromSpace || reduced());
   const top = stack[stack.length - 1];
@@ -338,8 +340,9 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
   const pendingIn = useRef<Place | null>(null);
   const open = useCallback((p: Place) => {
     if (busy) return;
-    setBusy(true);
     const cur = stack[stack.length - 1];
+    if (cur.kind === p.kind && (!('id' in p) || ('id' in cur && cur.id === p.id))) return;
+    setBusy(true);
     const push = () => { pendingIn.current = p; setStack((s) => [...s, p]); };
     if (cur.kind !== 'room') zoom(cur, 'out', push); else push();
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -376,8 +379,7 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
   useEffect(() => {
     if (!landed || !afterLanding.current) return;
     const p = afterLanding.current;
-    afterLanding.current = null;
-    const t = window.setTimeout(() => open(p), 120);
+    const t = window.setTimeout(() => { afterLanding.current = null; open(p); }, 120);
     return () => window.clearTimeout(t);
   }, [landed, open]);
 
@@ -386,7 +388,7 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
     const k = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       const shell = useOsShellStore.getState();
-      if (shell.moraOpen || shell.paletteOpen || shell.controlOpen || shell.shortcutsOpen || document.querySelector('[data-ws-pop], [role="dialog"]')) return;
+      if (shell.moraOpen || shell.paletteOpen || shell.controlOpen || shell.shortcutsOpen || document.querySelector('[data-ws-pop], [role="dialog"], dialog[open]')) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || t.tagName === 'TEXTAREA' || t.tagName === 'INPUT')) { t.blur(); e.preventDefault(); return; }
       e.preventDefault();
@@ -549,23 +551,19 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
     if (ok) setDraft(null);
   };
 
-  // Signale (Post & Termine) für die Abteilung (0ms synchron aus TodaySnapshot)
-  const todaySnap = useMemo(
-    () => (companyId?.startsWith('demo-')
-      ? demoTodaySnapshot(companyId, 'demo', 'tenant-demo')
-      : buildShipTodaySnapshot(companyId ?? 'company-local-demo', 'user-local-demo', 'tenant-local-demo')),
-    [companyId]
-  );
-  const barMails = useMemo(() => {
-    const items = todaySnap?.mail?.items ?? [];
-    const deptItems = items.filter((m) => !m.department_id || m.department_id === planet.id || title.toLowerCase().includes((m.department_id ?? '').replace('dept-', '')));
-    return (deptItems.length > 0 ? deptItems : items).slice(0, 3);
-  }, [todaySnap, planet.id, title]);
-  const barEvents = useMemo(() => {
-    const evs = todaySnap?.calendar?.events ?? [];
-    const deptEvs = evs.filter((ev) => !ev.department_id || ev.department_id === planet.id || title.toLowerCase().includes((ev.department_id ?? '').replace('dept-', '')));
-    return (deptEvs.length > 0 ? deptEvs : evs).slice(0, 3);
-  }, [todaySnap, planet.id, title]);
+  // Explicit demo fixtures are separate from live company data.
+  const isFixtureCompany = companyId === 'company-local-demo' || Boolean(companyId?.startsWith('demo-'));
+  const scopedToday = useScopedToday({ enabled: !isFixtureCompany && Boolean(companyId) });
+  const todaySnap = useMemo(() => {
+    if (companyId?.startsWith('demo-')) return demoTodaySnapshot(companyId, 'demo', 'tenant-demo');
+    if (companyId === 'company-local-demo') return buildShipTodaySnapshot(companyId, 'user-local-demo', 'tenant-local-demo');
+    return !scopedToday.loading && !scopedToday.loadError &&
+      scopedToday.activeCompanyId === companyId && scopedToday.tenantId && scopedToday.userId &&
+      scopedToday.snapshot?.requested_scope.tenant_id === scopedToday.tenantId &&
+      scopedToday.snapshot.requested_scope.user_id === scopedToday.userId
+      ? scopedToday.snapshot : null;
+  }, [companyId, scopedToday.loading, scopedToday.loadError, scopedToday.activeCompanyId, scopedToday.tenantId, scopedToday.userId, scopedToday.snapshot]);
+  const { mails: barMails, events: barEvents } = useMemo(() => departmentSignals(todaySnap, companyId, planet.id), [todaySnap, companyId, planet.id]);
 
   const B = ROOM.board, COLS = 3, GAP = 18, PAD = 22;
   const cw = (B.w - PAD * 2 - GAP * (COLS - 1)) / COLS, ch = (B.h - PAD * 2 - GAP) / 2;
@@ -591,6 +589,7 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
   const activeSkyRect = roomSky(roomCtx.archetype);
   const activeMoraSeat = ROOM.moraSeat;
 
+  const firstTask = board.pages[0]?.[0] ?? board.later[0];
   const currentIndex = top.kind === 'task' ? order.findIndex(task => task.id === top.id) : -1;
   const nextTask = currentIndex >= 0 ? order[currentIndex + 1] : undefined;
   const taskOf = (id: string) => allTasks.find((t) => t.id === id) ?? null;
@@ -662,6 +661,12 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
           ) : null}
 
           <div className="wk-board" role="group" aria-label={`Einträge ${title}`} data-testid="wk-board" data-later={later ? '1' : undefined}>
+            {draft === null && cards.length === 0 && !later ? (
+              <div className="wk-board-empty" style={{ left: B.x + PAD, top: B.y + PAD, width: B.w - PAD * 2 }} data-testid="wk-board-empty">
+                <span>{activeFolder ? 'In diesem Ordner' : 'An diesem Brett'} liegt gerade nichts mit naher Fälligkeit.</span>
+                {board.later.length ? <small>Weitere Einträge liegen im Stapel „später“.</small> : <small>Du kannst einen Eintrag anlegen oder am Arbeitsplatz beginnen.</small>}
+              </div>
+            ) : null}
             {draft !== null ? (
               <div className="wk-card wk-card--new" style={slot(0)}>
                 <textarea autoFocus value={draft} placeholder="Neuer Eintrag" aria-label="Neuer Eintrag" data-testid="wk-new-card" maxLength={120}
@@ -919,6 +924,12 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
                 </button>
               </div>
             </div>
+            {close.kind === 'task' && !taskOf(close.id) ? (
+              <div className="wk-missing-object" role="status" data-testid="wk-task-unavailable" style={{ left: 600, top: 310, width: 720 }}>
+                <h2>Eintrag nicht verfügbar</h2><p>Dieser Eintrag ist im aktuellen Raumstand nicht enthalten. Er wurde möglicherweise verschoben, oder der Zugriff fehlt.</p>
+                <button type="button" className="wk-folder-tab" onClick={backToRoom}>Zurück zum Aufgabenbrett</button>
+              </div>
+            ) : null}
             {close.kind === 'task' && taskOf(close.id) ? (
               <TaskSheet key={close.id} task={taskOf(close.id) as WorkTask} companyId={companyId} planetId={planet.id}
                 crumb={[title, folderName(taskOf(close.id))].filter(Boolean).join(' · ')}
@@ -989,6 +1000,7 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
       ) : null}
       {!close && landed ? (
         <WorkDock back={backTo} actions={[
+          ...(firstTask ? [{ id: 'weiterarbeiten', label: 'Nächster Eintrag', run: () => open({ kind: 'task' as const, id: firstTask.id }) }] : []),
           { id: 'station', label: stationMeta.badgeText, run: () => open({ kind: 'station' }) },
           { id: 'betriebsbuch', label: 'Betriebsbuch', run: () => openOperationalBook() },
           {
