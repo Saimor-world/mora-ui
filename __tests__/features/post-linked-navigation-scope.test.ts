@@ -41,3 +41,10 @@ it('discards the target after a new session, demo switch or role preview change'
   useOsShellStore.setState({ rolePreview: 'member' });
   expect(useUniverseFocus.getState().take()).toBeNull();
 });
+
+it('discards the queued target after returning from a demo to the same company', () => {
+  queue();
+  useDemoStore.getState().setDemoCompany('demo-morgenrot');
+  useDemoStore.getState().setDemoCompany(null);
+  expect(useUniverseFocus.getState().take()).toBeNull();
+});
