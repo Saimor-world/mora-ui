@@ -22,7 +22,7 @@ import type { FPlanet } from '@/lib/lea/finder';
 import { coreTreeToPlanets, deriveLiveAttention, finderToCockpitPlanets } from './coreAdapter';
 import type { DemoPlanet } from '@/lib/demo/morgenrot/structure';
 import { hasFiktivMarker, stripFiktiv } from '@/lib/demo/morgenrot/stripFiktiv';
-import { useUniverseFocus } from '@/lib/lea/universeFocus';
+import { universeNavigationScope, useUniverseFocus } from '@/lib/lea/universeFocus';
 import { unassignedHomeId } from '@/lib/universe/deptWork';
 import { focusCards, type FocusCard } from '@/lib/mora/bridgeData';
 import { openLegacyApp } from '@/lib/os-prototype/legacyApps';
@@ -139,21 +139,32 @@ export function LiveCockpit({
   const taskKey = useWorldTaskQueryKey(scopeCompanyId);
   const dayMoons = useMemo(() => dayMoonsFor(snapshot), [snapshot]);
   const threads = useMemo(() => homeMycelium(planets, snapshot), [planets, snapshot]);
-  // Demo: abhaken bleibt lokal, nie ein CORE-Schreibzugriff.
+  // A stale bridge card cannot write into another active company.
+  const taskScope = universeNavigationScope();
   const onTaskDone = useCallback(async (id: string) => {
-    if (scopeCompanyId === 'demo-morgenrot' && isLocalPreview()) {
-      const tasks = taskClient?.getQueryData<WorldTask[]>(taskKey);
-      if (!tasks?.some(task => task.id === id)) return false;
-      taskClient?.setQueryData<WorldTask[]>(taskKey, tasks.map(task => task.id === id ? { ...task, status: 'done' } : task));
+    if (!scopeCompanyId || taskScope !== universeNavigationScope()) return false;
+    const tasks = taskClient?.getQueryData<WorldTask[]>(taskKey);
+    const task = tasks?.find(t => t.id === id);
+    if (task?.company_id && task.company_id !== scopeCompanyId) return false;
+    const apply = () => {
+      taskClient?.setQueryData<WorldTask[]>(taskKey, current => current?.map(t => t.id === id ? { ...t, status: 'done' } : t));
       invalidateToday();
       return true;
+    };
+    if (scopeCompanyId === 'demo-morgenrot' && isLocalPreview()) return task ? apply() : false;
+    if (effectiveIsDemo || scopeCompanyId === 'company-local-demo' || scopeCompanyId.startsWith('demo-') || isLocalDemoFallback()) {
+      // Never acknowledge a synthetic write without a corresponding cache row.
+      return task ? apply() : false;
     }
-    if (effectiveIsDemo || scopeCompanyId === 'company-local-demo' || scopeCompanyId?.startsWith('demo-') || isLocalDemoFallback()) return true;
-    const updated = await corePost(`/v3/tasks/${encodeURIComponent(id)}`, { status: 'done' }, { throwAuthErrors: true });
-    if (updated?.id !== id || updated.status !== 'done') return false;
-    invalidateToday();
-    return true;
-  }, [effectiveIsDemo, scopeCompanyId, taskClient, taskKey]);
+    // A real write must originate in the current scoped task list.
+    if (!task) return false;
+    const response = await corePost(`/v3/tasks/${encodeURIComponent(id)}`, { status: 'done' }, { throwAuthErrors: true });
+    const updated = (response?.data ?? response) as WorldTask | null;
+    if (taskScope !== universeNavigationScope() || updated?.id !== id || updated.status !== 'done' ||
+        (updated.company_id && updated.company_id !== scopeCompanyId)) return false;
+    void taskClient?.invalidateQueries({ queryKey: ['tasks'] });
+    return apply();
+  }, [effectiveIsDemo, scopeCompanyId, taskClient, taskKey, taskScope]);
 
   const planetSignals = useMemo(() => {
     const map = new Map<string, { isAlarm: boolean; reason: string }>();
