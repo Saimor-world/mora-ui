@@ -70,7 +70,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1180, height: 820
 
 for (const viewport of [{ width: 1440, height: 900 }, { width: 1180, height: 820 }]) {
   test(`Morgenrot local journey ${viewport.width}x${viewport.height}: bridge, departments, task continuity and scope isolation`, async ({ page }, info) => {
-    test.setTimeout(60_000);
+    test.setTimeout(120_000);
     await page.setViewportSize(viewport);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const local = new URL(String(info.project.use.baseURL ?? 'http://localhost:3000'));
@@ -185,6 +185,61 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1180, height: 820
     await expect(page.locator('.cockpit-wing--port')).toBeVisible();
     await expect(page.locator('.cockpit-wing--starboard')).toBeVisible();
     await page.screenshot({ path: info.outputPath('bridge-after-two-departments.png'), fullPage: false });
+
+    // The scenario is a causal process, not four unrelated checkboxes.
+    const openStation = async (id: string) => {
+      await page.getByTestId(`open-${id}`).click();
+      await expect(room).toHaveAttribute('data-landed', '1');
+      await expect(room).toHaveAttribute('data-dept', id);
+      await page.getByTestId('wk-dock-station').click();
+      await expect(page.getByTestId('wk-weber-e2e-bar')).toBeVisible();
+      await expect(page.getByTestId('wk-scope-truth-badge')).toContainText('Simulation');
+    };
+    const returnToBridge = async () => {
+      await page.getByTestId('wk-dock-back').click();
+      await expect(room).toHaveAttribute('data-place', 'room');
+      await page.getByTestId('wk-dock-back').click();
+      await expect(room).toHaveCount(0);
+      await page.getByTestId('world-planet-close').click();
+      await expect(page.getByTestId('open-d-service')).toBeVisible();
+    };
+    const step = page.getByTestId('wk-weber-step-cta');
+    await openStation('d-verw');
+    await expect(step).toBeDisabled();
+    await expect(page.getByTestId('wk-verwaltung-close-till-btn')).toBeDisabled();
+    await expect(page.getByTestId('wk-verwaltung-live-till')).toContainText('1842,00 €');
+    await returnToBridge();
+    await openStation('d-kueche');
+    await expect(step).toBeDisabled();
+    await returnToBridge();
+    await openStation('d-service');
+    await expect(step).toBeEnabled();
+    await step.click();
+    await expect(page.getByTestId('wk-weber-state-1')).toContainText('✓');
+    await expect(page.getByTestId('wk-floor-pay-t46')).toBeDisabled();
+    await returnToBridge();
+    await openStation('d-kueche');
+    await expect(step).toBeEnabled();
+    await step.click();
+    await expect(page.getByTestId('wk-weber-state-2')).toContainText('✓');
+    await returnToBridge();
+    await openStation('d-theke');
+    await expect(step).toBeEnabled();
+    await step.click();
+    await expect(page.getByTestId('wk-weber-state-3')).toContainText('✓');
+    await returnToBridge();
+    await openStation('d-verw');
+    await expect(step).toBeEnabled();
+    await step.click();
+    await expect(page.getByTestId('wk-weber-state-4')).toContainText('✓');
+    await step.click();
+    await expect(page.getByTestId('wk-verwaltung-live-till')).toContainText('1984,00 €');
+    await page.screenshot({ path: info.outputPath('weber-settlement.png'), fullPage: false });
+    await returnToBridge();
+    await page.getByTestId('open-d-service').click();
+    await expect(room).toHaveAttribute('data-landed', '1');
+    await expect(page.getByTestId('wk-mora-reorder-btn')).toBeVisible();
+    await page.screenshot({ path: info.outputPath('weber-follow-up.png'), fullPage: false });
     expect(taskWrites).toEqual([]);
     expect(errors).toEqual([]);
   });
