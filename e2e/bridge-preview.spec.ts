@@ -101,6 +101,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1180, height: 820
     await expect(cafe).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('demo-banner')).toBeVisible();
     await expect(page.getByTestId('open-d-service')).toBeVisible();
+    const bridgeTask = page.getByTestId('day-moon-t-demo-t2');
+    await expect(bridgeTask).toHaveAttribute('aria-label', /Kanzlei Weber/);
     await page.getByTestId('open-d-service').click();
     // Home flies directly into the department's primary room.
     await expect(page.getByTestId('universe-unified')).toBeVisible();
@@ -130,6 +132,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1180, height: 820
     await expect(page.getByTestId('dept-room-enter')).toBeVisible();
     await page.getByTestId('world-planet-close').click();
     await expect(page.getByTestId('open-d-service')).toBeVisible();
+    await expect(bridgeTask).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath('bridge-after-task.png'), fullPage: false });
     expect(taskWrites).toEqual([]);
     expect(errors).toEqual([]);
   });
