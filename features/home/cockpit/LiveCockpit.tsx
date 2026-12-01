@@ -1,7 +1,7 @@
 'use client';
 import { demoCompanyName, useDemoStore } from '@/lib/demo/demoStore';
 import '../cockpit.css';
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CockpitWindow } from './Window';
 import { OPEN_PLANET_SIZE, PlanetSystem } from './Scene';
 import { homeMycelium } from '@/lib/universe/homeMycelium';
@@ -28,6 +28,9 @@ import { focusCards, type FocusCard } from '@/lib/mora/bridgeData';
 import { openLegacyApp } from '@/lib/os-prototype/legacyApps';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 import { isLocalPreview } from '@/lib/os-prototype/flags';
+import { QueryClientContext } from '@tanstack/react-query';
+import { useWorldTaskQueryKey } from '@/lib/lea/worldTaskKey';
+import type { WorldTask } from '@/lib/lea/world';
 import { useOperationalLedger } from '@/lib/universe/operationalLedger';
 
 /** „Mi., 4. Nov.“ aus dem Snapshot-Datum, sonst heute. Keine erfundene Uhrzeit. */
@@ -132,16 +135,25 @@ export function LiveCockpit({
   );
 
   const scopeCompanyId = useScopeCompanyId();
+  const taskClient = useContext(QueryClientContext);
+  const taskKey = useWorldTaskQueryKey(scopeCompanyId);
   const dayMoons = useMemo(() => dayMoonsFor(snapshot), [snapshot]);
   const threads = useMemo(() => homeMycelium(planets, snapshot), [planets, snapshot]);
   // Demo: abhaken bleibt lokal, nie ein CORE-Schreibzugriff.
   const onTaskDone = useCallback(async (id: string) => {
+    if (scopeCompanyId === 'demo-morgenrot' && isLocalPreview()) {
+      const tasks = taskClient?.getQueryData<WorldTask[]>(taskKey);
+      if (!tasks?.some(task => task.id === id)) return false;
+      taskClient?.setQueryData<WorldTask[]>(taskKey, tasks.map(task => task.id === id ? { ...task, status: 'done' } : task));
+      invalidateToday();
+      return true;
+    }
     if (effectiveIsDemo || scopeCompanyId === 'company-local-demo' || scopeCompanyId?.startsWith('demo-') || isLocalDemoFallback()) return true;
     const updated = await corePost(`/v3/tasks/${encodeURIComponent(id)}`, { status: 'done' }, { throwAuthErrors: true });
     if (updated?.id !== id || updated.status !== 'done') return false;
     invalidateToday();
     return true;
-  }, [effectiveIsDemo, scopeCompanyId]);
+  }, [effectiveIsDemo, scopeCompanyId, taskClient, taskKey]);
 
   const planetSignals = useMemo(() => {
     const map = new Map<string, { isAlarm: boolean; reason: string }>();
