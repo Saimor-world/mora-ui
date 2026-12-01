@@ -37,6 +37,7 @@ export function useDayActions(companyId: string | null) {
 
   const setDone = useCallback(async (task: WorldTask, done: boolean) => {
     if (!companyId || scope !== universeNavigationScope() || (task.company_id && task.company_id !== companyId)) return false;
+    if (!qc.getQueryData<WorldTask[]>(key)?.some(t => t.id === task.id)) return false;
     const historyKey = JSON.stringify([key, task.id]);
     const status = done ? 'done' : priorStatus.get(historyKey) || 'backlog';
     const previous = task.status && !/^(done|erledigt|closed|completed)$/i.test(task.status) ? task.status : 'backlog';
@@ -90,8 +91,9 @@ export function useDayActions(companyId: string | null) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [qc, companyId, key, scope]);
 
-  /** Neue Aufgabe mit Bereich (Ordner = Mond) und Abteilung. CORE nimmt folder_id und department_id beim Anlegen an. */
+  /** CORE v3 persists the folder; a department-only assignment is not yet supported. */
   const addTask = useCallback(async (title: string, folderId?: string | null, due?: string | null, departmentId?: string | null, assignee?: string | null) => {
+    if (!companyId || scope !== universeNavigationScope()) return false;
     if (isDemoOrLocalCompany(companyId)) {
       const localTask: WorldTask = {
         id: `task-local-${Date.now().toString(36)}`,
@@ -106,22 +108,20 @@ export function useDayActions(companyId: string | null) {
       invalidateToday();
       return true;
     }
+    // Do not create an orphan task when the requested placement cannot be persisted.
+    if (departmentId && !folderId) return false;
     const payload: Record<string, unknown> = {
       title,
       due_date: due || undefined,
       folder_id: folderId || undefined,
       company_id: companyId ?? undefined,
     };
-    if (departmentId) payload.department_id = departmentId;
     const res = await corePost('/v3/tasks', payload).catch(() => null);
     const created = (res && (res.data ?? res)) as WorldTask | null;
-    if (!created?.id) return false;
-    const nextTask: WorldTask = {
-      ...created,
-      ...(folderId && !created.folder_id ? { folder_id: folderId } : {}),
-      ...(departmentId && !(created as { department_id?: string | null }).department_id ? ({ department_id: departmentId } as Partial<WorldTask>) : {}),
-    };
-    patch((l) => [...l, nextTask]);
+    if (scope !== universeNavigationScope() || !created?.id ||
+        (created.company_id && created.company_id !== companyId) ||
+        (folderId && created.folder_id !== folderId)) return false;
+    patch((l) => [...l, created]);
     qc.invalidateQueries({ queryKey: ['tasks'] });
     invalidateToday();
     return true;
@@ -148,19 +148,23 @@ export function useDayActions(companyId: string | null) {
 
   /** Titel oder Fälligkeit ändern – derselbe Endpunkt POST /v3/tasks/{id} (TaskUpdate: title, status, priority, due_date). */
   const update = useCallback(async (task: WorldTask, change: { title?: string; due_date?: string; status?: string }) => {
-    const prev = patch((l) => l.map((t) => (t.id === task.id ? { ...t, ...change } : t)));
-    if (isDemoOrLocalCompany(companyId)) {
+    if (!companyId || scope !== universeNavigationScope() || (task.company_id && task.company_id !== companyId) ||
+        !qc.getQueryData<WorldTask[]>(key)?.some(t => t.id === task.id)) return false;
+    const apply = () => {
+      patch(l => l.map(t => t.id === task.id ? { ...t, ...change } : t));
       invalidateToday();
       return true;
-    }
+    };
+    if (isDemoOrLocalCompany(companyId)) return apply();
     try {
       const res = await corePost(`/v3/tasks/${encodeURIComponent(task.id)}`, change);
-      if (!res) throw new Error('no response');
-      qc.invalidateQueries({ queryKey: ['tasks'] });
-      invalidateToday();
-      return true;
+      const confirmed = (res?.data ?? res) as WorldTask | null;
+      if (scope !== universeNavigationScope() || confirmed?.id !== task.id ||
+          (confirmed.company_id && confirmed.company_id !== companyId) ||
+          Object.entries(change).some(([field, value]) => confirmed[field as keyof WorldTask] !== value)) return false;
+      void qc.invalidateQueries({ queryKey: ['tasks'] });
+      return apply();
     } catch {
-      qc.setQueryData(key, prev);
       return false;
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
