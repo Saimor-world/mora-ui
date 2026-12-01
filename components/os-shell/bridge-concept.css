@@ -867,6 +867,8 @@ html[data-os-work] .bridge__body::after {
   }
 
   .os-shell:is([data-place='home'], [data-place='universe']) .bridge__heart > .bridge__field {
+    /* Preserve the desktop heart layout contract in the Cockpit M skin. */
+    margin-top: auto;
     border: 1px solid #547677;
     border-radius: 14px;
     background: linear-gradient(160deg, #193139, #0b1c25 88%);
