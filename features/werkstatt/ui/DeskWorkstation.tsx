@@ -445,12 +445,17 @@ export function DeskWorkstation({
               </button>
             ) : null}
 
+            {stationKind === 'kueche-station' && !kw.step1Confirmed ? <small role="status">Wartet auf Bestätigung im Gastraum.</small> : null}
+            {stationKind === 'theke-station' && !kw.step2Baked ? <small role="status">Wartet auf die Übergabe aus der Backstube.</small> : null}
+            {stationKind === 'verwaltung-station' && !kw.step3Served ? <small role="status">Wartet auf die Übergabe der Theke.</small> : null}
             {stationKind === 'kueche-station' ? (
               <button
                 type="button"
                 className={`wk-ws-chip${kw.step2Baked ? ' is-done' : ' is-active'}`}
                 data-testid="wk-weber-step-cta"
+                disabled={!kw.step1Confirmed}
                 onClick={() => {
+                  if (!kw.step1Confirmed) return;
                   commitAction({
                     idempotencyKey: 'kanzlei-weber-step-2-backstube',
                     actor: 'Tarek B.',
@@ -458,7 +463,6 @@ export function DeskWorkstation({
                     result: 'Bestand an Theken-Vitrine gemeldet · Hafermilch-Vorrat auf 16 L gesunken (unter Meldegrenze 24 L)',
                     safetyLevel: 'buchung',
                     mutate: (d) => {
-                      d.kanzleiWeber.step1Confirmed = true;
                       d.kanzleiWeber.step2Baked = true;
                       d.vitrineTrays = 2;
                       d.oatMilkLiters = 16;
@@ -477,7 +481,9 @@ export function DeskWorkstation({
                 type="button"
                 className={`wk-ws-chip${kw.step3Served ? ' is-done' : ' is-active'}`}
                 data-testid="wk-weber-step-cta"
+                disabled={!kw.step2Baked}
                 onClick={() => {
+                  if (!kw.step2Baked) return;
                   commitAction({
                     idempotencyKey: 'kanzlei-weber-step-3-theke',
                     actor: 'Jonas M.',
@@ -485,8 +491,6 @@ export function DeskWorkstation({
                     result: '12× Spezialgetränke & Gebäck Tafel 4–6 zugeordnet · Bereit zur Abrechnung (142,00 €)',
                     safetyLevel: 'buchung',
                     mutate: (d) => {
-                      d.kanzleiWeber.step1Confirmed = true;
-                      d.kanzleiWeber.step2Baked = true;
                       d.kanzleiWeber.step3Served = true;
                     },
                   });
@@ -503,7 +507,9 @@ export function DeskWorkstation({
                 type="button"
                 className={`wk-ws-chip${kw.step4Booked ? ' is-done' : ' is-active'}`}
                 data-testid="wk-weber-step-cta"
+                disabled={!kw.step3Served}
                 onClick={() => {
+                  if (!kw.step3Served) return;
                   commitAction({
                     idempotencyKey: 'kanzlei-weber-step-4-kasse',
                     actor: 'Clara D.',
@@ -514,7 +520,6 @@ export function DeskWorkstation({
                     mutate: (d) => {
                       d.kanzleiWeber.step1Confirmed = true;
                       d.kanzleiWeber.step2Baked = true;
-                      d.kanzleiWeber.step3Served = true;
                       d.kanzleiWeber.step4Booked = true;
                       d.tillClosed = true;
                     },
@@ -726,7 +731,9 @@ export function DeskWorkstation({
                           type="button"
                           className={`wk-ws-chip${isPaid ? ' is-done' : tb.state === 'besetzt' ? ' is-active' : ''}`}
                           data-testid={`wk-floor-pay-${tb.id}`}
+                          disabled={isPaid || (tb.id === 't46' && tb.state !== 'reserviert' && !kw.step3Served)}
                           onClick={() => {
+                            if (isPaid || (tb.id === 't46' && tb.state !== 'reserviert' && !kw.step3Served)) return;
                             if (tb.state === 'reserviert' && !isPaid) {
                               setFloorTables((l) => l.map((x) => (x.id === tb.id ? { ...x, state: 'besetzt' } : x)));
                               if (tb.id === 't46') {
@@ -752,7 +759,6 @@ export function DeskWorkstation({
                                 amountDelta: tb.bill,
                                 mutate: (d) => {
                                   if (tb.id === 't46') {
-                                    d.kanzleiWeber.step1Confirmed = true;
                                     d.kanzleiWeber.step4Booked = true;
                                   }
                                 },
@@ -991,7 +997,9 @@ export function DeskWorkstation({
                 type="button"
                 className={`wk-ws-chip${kw.step4Booked ? ' is-done' : ' is-active'}`}
                 data-testid="wk-verwaltung-close-till-btn"
+                disabled={!kw.step3Served}
                 onClick={() => {
+                  if (!kw.step3Served) return;
                   commitAction({
                     idempotencyKey: 'kanzlei-weber-step-4-kasse',
                     actor: 'Clara D.',
@@ -1000,9 +1008,6 @@ export function DeskWorkstation({
                     safetyLevel: 'freigabe',
                     amountDelta: 142.0,
                     mutate: (d) => {
-                      d.kanzleiWeber.step1Confirmed = true;
-                      d.kanzleiWeber.step2Baked = true;
-                      d.kanzleiWeber.step3Served = true;
                       d.kanzleiWeber.step4Booked = true;
                       d.tillClosed = true;
                     },
