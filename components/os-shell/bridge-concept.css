@@ -817,7 +817,7 @@ html[data-os-work] .bridge__body::after {
     display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
   }
   .os-shell:is([data-place="home"],[data-place="universe"]) .cockpit-agents {
-    position: absolute; z-index: 8; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+    position: absolute; z-index: 8; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
     left: calc(clamp(112px, 11vw, 170px) + 20px);
     right: calc(clamp(112px, 11vw, 170px) + 20px);
     bottom: 70px; gap: 7px; pointer-events: auto;
@@ -895,3 +895,5 @@ html[data-os-work] .bridge__body::after {
     display: none;
   }
 }
+
+.cockpit-agent--quiet { opacity: .8; justify-content: center; }

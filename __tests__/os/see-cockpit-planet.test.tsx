@@ -78,7 +78,7 @@ describe('See und Cockpit', () => {
     expect(quiet.queryByTestId('dock-light-post')).toBeNull();
     expect(quiet.queryByTestId('dock-light-next')).toBeNull();
     expect(quiet.container.textContent).not.toMatch(/Nichts fällig/);
-    expect(quiet.getByRole('region', { name: 'Agenten' }).querySelectorAll('.cockpit-agent')).toHaveLength(5);
+    expect(quiet.getByRole('region', { name: 'Agenten' }).querySelectorAll('.cockpit-agent')).toHaveLength(2);
     expect(quiet.getByText('Keine Quelle verbunden')).toBeInTheDocument();
     quiet.unmount();
 

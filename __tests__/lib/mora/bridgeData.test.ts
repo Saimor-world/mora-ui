@@ -1,4 +1,4 @@
-import { dayMarks, instrumentLines, mailCounts, moraLine, stations, warmBriefing } from '@/lib/mora/bridgeData';
+import { dayMarks, instrumentLines, mailCounts, moraLine, stageCard, stations, warmBriefing } from '@/lib/mora/bridgeData';
 import type { TodaySnapshot } from '@/lib/api/todayClient';
 
 const ok = { status: 'ok', complete: true };
@@ -48,4 +48,13 @@ it('distinguishes an inbox with read mail from an empty inbox', () => {
 it('shows a recorded overnight shift through its actual end', () => {
   const sample = { ...snap, calendar: { ...snap.calendar, events: [{ id: 'night', title: 'Nachtschicht', date: snap.date, time: '22:00', duration: 480 }] } };
   expect(instrumentLines(sample, 'team', 600)[0].text).toBe('Nachtschicht bis 06:00 (+1 Tag)');
+});
+
+
+it('prioritizes actual overdue work before inferred mail urgency, without hiding a recorded open shift', () => {
+  const sample = { ...snap, tasks: { ...snap.tasks, overdue: [{ id: 'late-a', title: 'Kassenbuch prüfen', status: 'backlog' }] } } as TodaySnapshot;
+  expect(stageCard(sample, 600)?.kind).toBe('shift');
+  const noShift = { ...sample, calendar: { ...sample.calendar, events: sample.calendar.events.map(e => ({ ...e, is_open: false })) } };
+  expect(stageCard(noShift, 600)).toMatchObject({ id: 'task:late-a', kind: 'task', facts: ['Kassenbuch prüfen'], primary: { target: 'today' } });
+  expect(stageCard({ ...noShift, tasks: { ...noShift.tasks, complete: false } }, 600)?.kind).toBe('mail');
 });

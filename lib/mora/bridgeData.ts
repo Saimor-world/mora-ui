@@ -155,12 +155,12 @@ export type StageCard = {
   id: string;
   /** Echte Fakten statt Erklärung, z. B. die Absender. */
   facts?: string[];
-  kind: 'shift' | 'mail' | 'nightwatch' | 'next';
+  kind: 'shift' | 'mail' | 'nightwatch' | 'next' | 'task';
   urgent: boolean;
   eyebrow: string;
   title: string;
   detail: string;
-  primary: { label: string; target: 'calendar' | 'post' | 'nightwatch' };
+  primary: { label: string; target: 'calendar' | 'post' | 'nightwatch' | 'today' };
 };
 export function stageCard(snapshot: TodaySnapshot | null, now: number, briefingUnread?: number | null): StageCard | null {
   if (!snapshot) return null;
@@ -173,6 +173,15 @@ export function stageCard(snapshot: TodaySnapshot | null, now: number, briefingU
   if (sourceReady(snapshot.nightwatch)) {
     const n = snapshot.nightwatch.open_incidents ?? snapshot.nightwatch.incidents.length;
     if (n) return { id: `nw:${n}`, kind: 'nightwatch', urgent: true, eyebrow: 'Betrieb · Nachtwache', title: `${n} ${n === 1 ? 'Vorfall' : 'Vorfälle'} offen`, detail: snapshot.nightwatch.incidents[0]?.title ?? 'Bitte ansehen.', primary: { label: 'Ansehen', target: 'nightwatch' } };
+  }
+  // A dated overdue task is more concrete than an urgency guess from a mail subject.
+  if (sourceReady(snapshot.tasks)) {
+    const late = (snapshot.tasks.overdue ?? []).find(t => t.id && t.title && t.status !== 'done');
+    if (late) return {
+      id: `task:${late.id}`, kind: 'task', urgent: true, eyebrow: 'Heute · Überfällig',
+      title: 'Eine Aufgabe ist überfällig', detail: cleanTitle(late.title), facts: [cleanTitle(late.title)],
+      primary: { label: 'Zu den Aufgaben', target: 'today' },
+    };
   }
   const mail = mailCounts(snapshot, briefingUnread);
   if (mail.needsYou) return { id: `mail:${mail.needsYou}`, facts: mailSenders(snapshot, mail.needsYou), kind: 'mail', urgent: true, eyebrow: 'Kommunikation · Post', title: `${mail.needsYou} ${mail.needsYou === 1 ? 'Mail braucht' : 'Mails brauchen'} dich`, detail: 'Antwort oder Entscheidung nötig.', primary: { label: 'Zur Post', target: 'post' } };

@@ -148,7 +148,7 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
   // Im Gespräch fliegt MÔRA in die Mitte über dem See und wird größer, sonst (Flug zu einem Planeten) kleiner.
   const flightScale=target.kind==='anchor'&&target.reason==='stage'?(phone?1.1:1.3):.7;
   const openNightwatch=()=>useOsShellStore.getState().setNightwatchOpen(true);
-  const openTarget=(t:'calendar'|'post'|'nightwatch')=>t==='calendar'?openLegacyApp('calendar'):t==='post'?onNavigate('post'):openNightwatch();
+  const openTarget=(t:'calendar'|'post'|'nightwatch'|'today')=>t==='calendar'?openLegacyApp('calendar'):t==='post'||t==='today'?onNavigate(t):openNightwatch();
   const later=()=>{if(!card)return;setDismissed(card.id);setAsking(false);try{sessionStorage.setItem(DISMISS_KEY,card.id);}catch{/* privat */}};
   // Cockpit: 4 Hauptinstrumente (Universe, Post, Heute, Mehr). MÔRA sitzt in der Mitte des Sees.
   // Suche, Kalender, Mitteilungen und Kontrollzentrum liegen unter Mehr bzw. als ruhige Leiste.
@@ -287,11 +287,9 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
           <img src="/nightwatch/eule.png" alt="" width={24} height={30} />
           <span>Nachtwache<small>{nightwatchReady ? nightwatch.value : 'Kein Status verfügbar'}</small></span>
         </button>
-        {['Post-Agent', 'Termin-Agent', 'Build-Agent', 'Finanz-Agent'].map(name => (
-          <div className="cockpit-agent" key={name}>
-            <i aria-hidden /><span>{name}<small>Ohne Laufstatus</small></span>
-          </div>
-        ))}
+        <div className="cockpit-agent cockpit-agent--quiet" aria-label="Post-, Termin-, Build- und Finanz-Agent: keine bestätigten Laufdaten">
+          <span>Weitere Agenten<small>Keine bestätigten Laufdaten</small></span>
+        </div>
       </section>
       <div className="bridge__status" data-side="left">
         <span className="bridge__clock"><b>{hhmm(now)}</b><small>{dateText}</small>{stand?<small>{`Stand ${stand}`}</small>:null}</span>
