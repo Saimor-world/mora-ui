@@ -52,3 +52,14 @@ it('rejects a receipt for a different process', async () => {
   });
   await expect(transitionOperationalProcess('proc-a', { company_id: company, action: 'submit', station: 'service-station', expected_version: 1, idempotency_key: 'submit-a' })).rejects.toMatchObject({ status: 502 });
 });
+
+it('rejects a confirmed ledger entry referencing a different task or department', async () => {
+  const note = { ...payload, reference_id: 'task-a', department_id: 'dept-a' };
+  const expected = { ...entry, reference_id: 'task-a', meta: { department_id: 'dept-a' } };
+  request.mockResolvedValueOnce({ ...envelope, data: { ...envelope.data, ledger_entry: { ...expected, reference_id: 'task-b' } } })
+    .mockResolvedValueOnce({ ...envelope, data: { ...envelope.data, ledger_entry: { ...expected, meta: { department_id: 'dept-b' } } } })
+    .mockResolvedValueOnce({ ...envelope, data: { ...envelope.data, ledger_entry: expected } });
+  await expect(createOperationalLedgerEntry(note)).rejects.toMatchObject({ status: 502 });
+  await expect(createOperationalLedgerEntry(note)).rejects.toMatchObject({ status: 502 });
+  await expect(createOperationalLedgerEntry(note)).resolves.toMatchObject({ ledger_entry: expected });
+});
