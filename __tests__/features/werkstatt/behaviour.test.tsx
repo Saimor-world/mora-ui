@@ -13,12 +13,13 @@ import type { DemoPlanet } from '@/lib/demo/morgenrot/structure';
 const mutate = jest.fn();
 const update = jest.fn().mockResolvedValue(true);
 const setDone = jest.fn().mockResolvedValue(true);
+const addTask = jest.fn().mockResolvedValue(true);
 const corePost = jest.fn();
 let nodes: Record<string, { id: string; title: string; content: string }> = {};
 jest.mock('@/lib/api/orgClient', () => ({ fetchNodeDetails: jest.fn((id: string) => Promise.resolve(nodes[id])), createNode: jest.fn() }));
 jest.mock('@/lib/queries/useNodes', () => ({ useUpdateNode: () => ({ mutate }) }));
 jest.mock('@/lib/queries/useTeamMembers', () => ({ useTeamMembers: () => ({ data: [{ id: 'u1', name: 'Lea' }, { id: 'u2', name: 'Nina' }, { id: 'u3', name: 'Tarek' }] }) }));
-jest.mock('@/lib/lea/useDayActions', () => ({ useDayActions: () => ({ setDone, update, addTask: jest.fn().mockResolvedValue(true) }) }));
+jest.mock('@/lib/lea/useDayActions', () => ({ useDayActions: () => ({ setDone, update, addTask }) }));
 jest.mock('@/lib/api/http', () => ({ corePost: (...a: unknown[]) => corePost(...a) }));
 jest.mock('@/lib/os/useScopedToday', () => ({ invalidateToday: jest.fn(), useScopedToday: () => ({ snapshot: null, loading: false, loadError: null, activeCompanyId: null, tenantId: null, userId: null }) }));
 
@@ -61,6 +62,7 @@ beforeAll(() => {
 });
 beforeEach(() => {
   jest.clearAllMocks();
+  addTask.mockReset().mockResolvedValue(true);
   // Bewegung reduziert: Kamerafahrten springen sofort an ihr Ziel (gleiche Logik, keine Wartezeit im Test).
   window.matchMedia = jest.fn().mockImplementation((q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener: jest.fn(), removeEventListener: jest.fn(), addListener: jest.fn(), removeListener: jest.fn() }));
   nodes = {};
@@ -520,5 +522,30 @@ describe('A clear next action on landing', () => {
     wrap(<Werkstatt planet={planet} work={current} planets={[]} companyId="c" today={TODAY} fromSpace={false} onExit={jest.fn()} />);
     expect(screen.queryByTestId('wk-dock-weiterarbeiten')).not.toBeInTheDocument();
     expect(screen.getByTestId('wk-hit-station')).toBeInTheDocument();
+  });
+});
+
+
+describe('Neuer Eintrag: bestätigte Ablage', () => {
+  it('shows the destination, preserves a failed draft and prevents duplicate submissions', async () => {
+    let finish!: (ok: boolean) => void;
+    addTask.mockImplementationOnce(() => new Promise<boolean>(resolve => { finish = resolve; }));
+    wrap(<Werkstatt planet={planet} work={work} planets={[]} companyId="c" today={TODAY} fromSpace={false} onExit={jest.fn()} />);
+    fireEvent.click(screen.getByTestId('wk-dock-neue-aufgabe'));
+    const input = screen.getByTestId('wk-new-card');
+    expect(screen.getByTestId('wk-new-destination')).toHaveTextContent('Planung');
+    fireEvent.change(input, { target: { value: 'Neue Vorbereitung' } });
+    fireEvent.blur(input);
+    expect(addTask).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: 'Enter' });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(addTask).toHaveBeenCalledTimes(1);
+    expect(addTask).toHaveBeenCalledWith('Neue Vorbereitung', 'f-plan', null, 'dept-laden');
+    await act(async () => { finish(false); });
+    expect(screen.getByTestId('wk-new-card')).toHaveValue('Neue Vorbereitung');
+    expect(screen.getByRole('alert')).toHaveTextContent('Nicht bestätigt');
+    fireEvent.click(screen.getByTestId('wk-new-save'));
+    await waitFor(() => expect(screen.queryByTestId('wk-new-card')).toBeNull());
+    expect(addTask).toHaveBeenCalledTimes(2);
   });
 });
