@@ -929,3 +929,150 @@ html[data-os-work] .bridge__body::after {
   .cockpit-module > span { font-size: 12px; overflow-wrap: anywhere; }
   .cockpit-module > span > svg { flex-shrink: 0; }
 }
+
+
+/* Quiet bridge: one instrument surface, not a collection of competing cards. */
+@media (min-width: 1000px) and (min-height: 640px) {
+  .os-shell:is([data-place='home'], [data-place='universe']) .bridge {
+    --console-surface: color-mix(in srgb, var(--dw-mid) 82%, #0c171c);
+    --console-line: color-mix(in srgb, var(--dw-rim) 20%, transparent);
+  }
+  .os-shell:is([data-place='home'], [data-place='universe']) .cockpit-wing {
+    gap: 1px;
+    bottom: 76px;
+    padding: 8px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--console-surface) 85%, transparent);
+    box-shadow: inset 0 0 0 1px var(--console-line);
+  }
+  .cockpit-wing h2 {
+    margin: 0 3px 5px;
+    letter-spacing: .10em;
+    font-size: 10px;
+    font-weight: 500;
+  }
+  .cockpit-wing :is(button, .cockpit-wing__unavailable) {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    box-shadow: none;
+    min-height: 42px;
+    padding: 5px 5px;
+    font-weight: 500;
+  }
+  .cockpit-wing :is(button, .cockpit-wing__unavailable) + :is(button, .cockpit-wing__unavailable) {
+    border-top-color: color-mix(in srgb, var(--dw-rim) 11%, transparent);
+  }
+  .cockpit-wing button:not(:disabled):is(:hover, :focus-visible, [aria-pressed='true']) {
+    background: color-mix(in srgb, var(--br-accent) 9%, transparent);
+    border-color: var(--console-line);
+  }
+  .cockpit-wing__unavailable, .cockpit-wing button:disabled {
+    color: #afc2c2;
+  }
+  .cockpit-wing small { color: #9fb6b5; font-weight: 400; }
+
+  .os-shell:is([data-place='home'], [data-place='universe']) .bridge__deck {
+    bottom: 122px;
+    gap: 5px;
+  }
+  .os-shell:is([data-place='home'], [data-place='universe']) .bridge__deck::before {
+    display: block;
+    inset: auto -3px -4px;
+    height: 75px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--console-surface) 82%, transparent);
+    box-shadow: inset 0 0 0 1px var(--console-line);
+    mask: none;
+    -webkit-mask: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .os-shell:is([data-place='home'], [data-place='universe']) .cockpit-module {
+    min-height: 67px;
+    padding: 8px 9px;
+    border-radius: 10px;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+  }
+  .cockpit-module > span {
+    font-size: 12px;
+    font-weight: 500;
+    color: #d7e6df;
+  }
+  .cockpit-module strong {
+    color: #e7f2e9;
+    font-size: 14px;
+    font-weight: 550;
+  }
+  .cockpit-module small { font-size: 11px; font-weight: 400; }
+  .cockpit-module:is(:hover, :focus-visible) {
+    background: color-mix(in srgb, var(--br-accent) 9%, transparent);
+    border-color: var(--console-line);
+  }
+  .os-shell:is([data-place='home'], [data-place='universe']) .bridge__heart > .bridge__field {
+    margin-top: auto;
+    box-sizing: border-box;
+    padding: 12px 14px 10px;
+    gap: 6px;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--dw-mid) 70%, #16292b), var(--console-surface));
+    border-color: color-mix(in srgb, var(--br-accent) 27%, transparent);
+    border-radius: 16px;
+    box-shadow: 0 -12px 44px color-mix(in srgb, var(--br-accent) 6%, transparent);
+  }
+  .bridge__heart .bridge__field[data-urgent='true'] {
+    border-color: color-mix(in srgb, var(--br-amber) 38%, transparent);
+  }
+  .bridge__heart .bridge__voice {
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.35;
+  }
+  .bridge__field-card button { min-height: 32px; }
+  .bridge__heart .bridge__ask > button { height: 36px; border-radius: 9px; }
+  .cockpit-mora-tools button {
+    border-color: transparent;
+    padding: 5px 7px;
+    color: #b7cdc8;
+    font-size: 11px;
+  }
+  .cockpit-mora-tools button:hover { color: #fff; background: var(--br-glass); }
+  .os-shell:is([data-place='home'], [data-place='universe']) .cockpit-agents {
+    bottom: 76px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    gap: 0;
+    border-radius: 9px;
+    box-shadow: none;
+    border-top: 1px solid var(--console-line);
+    background: transparent;
+  }
+  .cockpit-agent {
+    min-height: 38px;
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+  .cockpit-agent small { margin-top: 1px; }
+  .cockpit-agent--quiet { justify-content: flex-end; opacity: 1; }
+  .cockpit-agent + .cockpit-agent { border-inline-start: 0; }
+  .os-shell:is([data-place='home'], [data-place='universe']) .bridge__status {
+    bottom: 10px;
+    min-height: 50px;
+  }
+  .os-shell:is([data-place='home'], [data-place='universe']) .bridge__clock {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 9px;
+  }
+  .os-shell:is([data-place='home'], [data-place='universe']) .bridge__clock b {
+    font-size: 23px;
+    line-height: 1.25;
+  }
+  .os-shell:is([data-place='home'], [data-place='universe']) .bridge__clock-source,
+  .os-shell:is([data-place='home'], [data-place='universe']) .bridge__status .bridge__duplicate-control {
+    display: none;
+  }
+  /* The current time lives in the footer; the arc retains the actual time position. */
+  .os-shell:is([data-place='home'], [data-place='universe']) .bridge__now i { opacity: 0; }
+  .os-shell:is([data-place='home'], [data-place='universe']) .bridge__now:hover i { opacity: 1; }
+}
