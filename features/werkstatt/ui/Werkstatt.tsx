@@ -985,7 +985,7 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
       ) : null}
 
       {operationalBook && operationalBook.companyId === companyId && operationalBook.departmentId === planet.id ? (
-        <OperationalBook companyId={companyId} departmentId={planet.id} task={operationalBook.task} onClose={() => setOperationalBook(null)} />
+        <OperationalBook companyId={companyId} departmentId={planet.id} folderIds={planet.moons.map(m => m.id)} task={operationalBook.task} onClose={() => setOperationalBook(null)} />
       ) : null}
       {!close && landed ? (
         <WorkDock back={backTo} actions={[
