@@ -10,10 +10,13 @@ import { JadeMora, JADE_MORA_SRC } from '@/components/world/JadeMora';
 import type { SpiritMood } from '@/components/world/MoraSpirit';
 import type { TodaySnapshot, TodaySourceMeta } from '@/lib/api/todayClient';
 import type { FeatureManifest } from '@/features/types';
-import { AlarmClock, Bell, CalendarClock, CalendarDays, ChevronRight, Hammer, Wallet, Phone, Server, HardDrive, Monitor, ListChecks, Mail, Users, Grid2X2, Keyboard, RefreshCw, Search, Sparkles, SunMoon, Timer } from 'lucide-react';
+import { AlarmClock, Bell, CalendarClock, CalendarDays, ChevronRight, Hammer, Wallet, Phone, Server, HardDrive, ListChecks, Mail, Users, Grid2X2, Keyboard, RefreshCw, Search, Sparkles, SunMoon, Timer } from 'lucide-react';
 import { SCENES, sceneFor, type SceneId } from '@/lib/os-prototype/scene';
 import { DAY_END, DAY_START, dayMarks, hhmm, instrumentLines, mailCounts, moraLine, stageCard, stations, untilText, upcomingEvents, countLabel, type InstrumentLine, type Station } from '@/lib/mora/bridgeData';
 import { useDailyBriefing } from '@/lib/queries/useDailyBriefing';
+import { useOperationalBook } from '@/lib/queries/useOperationalBook';
+import { OperationalBook } from '@/features/werkstatt/ui/OperationalBook';
+import { BookOpen } from 'lucide-react';
 import Link from 'next/link';
 import './bridge-concept.css';
 
@@ -96,6 +99,11 @@ const DISMISS_KEY='mora.bridge.dismissed';
 export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotifications,onSearch,onControl,mood,moraOpen,attention,phone,showLegacy}:Props) {
   const { snapshot, refresh, refreshing }=useScopedToday({backgroundRefresh:true});
   const { data: briefing } = useDailyBriefing();
+  const operations = useOperationalBook(undefined, !phone && (activeId === 'home' || activeId === 'universe'));
+  const [bookScope, setBookScope] = useState<string | null>(null);
+  const bookOpen = bookScope !== null && bookScope === operations.scope && operations.valid;
+  const bookStatus = !operations.valid ? 'Kein Live-Kontext' : operations.query.isError ? 'Nicht verfügbar' : operations.query.isFetching ? 'Wird geladen' : operations.data ? (operations.data.ledger_entries.length ? `${operations.data.ledger_entries.length} im Überblick` : 'Keine Einträge im Überblick') : 'Kein Live-Stand';
+  useEffect(() => { setBookScope(null); }, [operations.scope]);
   const briefingUnread = briefing?.metrics?.unread_mails ?? null;
   const mail = mailCounts(snapshot, briefingUnread);
   const nightwatchReady = available(snapshot?.nightwatch);
@@ -233,7 +241,7 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
       <section className="cockpit-wing cockpit-wing--starboard" aria-label="Betrieb und System">
         <h2>Betrieb · System</h2>
         <div className="cockpit-wing__unavailable"><Server aria-hidden size={18}/><span>Build<small>Keine Quelle verbunden</small></span></div>
-        <div className="cockpit-wing__unavailable"><Monitor aria-hidden size={18}/><span>Vorschau<small>Kein Build-Status</small></span></div>
+        <button type="button" onClick={() => setBookScope(operations.scope)} disabled={!operations.valid} data-testid="bridge-operational-book" aria-label="Betriebsbuch öffnen"><BookOpen aria-hidden size={18}/><span>Betriebsbuch<small>{bookStatus}</small></span></button>
         <button type="button" onClick={() => void refresh()} disabled={refreshing}><RefreshCw aria-hidden size={18}/><span>Daten<small>{refreshing ? 'Wird geladen' : stand ? `Stand ${stand}` : 'Neu laden'}</small></span></button>
         <div className="cockpit-wing__unavailable"><HardDrive aria-hidden size={18}/><span>Backup<small>Kein Status verfügbar</small></span></div>
       </section>
@@ -299,5 +307,7 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
         <button type="button" className="bridge__chip" data-quiet="true" onClick={()=>useOsShellStore.getState().setShortcutsOpen(true)} aria-label="Tastenkürzel" title="Tastenkürzel (?)"><Keyboard size={14} strokeWidth={1.75} aria-hidden="true" /></button>
         {showLegacy ? <Link href="/home?classic=1" className="bridge__legacy" data-testid="legacy-shell-link">Klassisch</Link> : null}
       </div>
-    </div></nav>;
+    </div>
+    {bookOpen ? <OperationalBook companyId={operations.companyId} departmentId="" folderIds={[]} task={null} onClose={() => setBookScope(null)} /> : null}
+    </nav>;
 }
