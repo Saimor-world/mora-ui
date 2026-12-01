@@ -1,0 +1,90 @@
+import React from 'react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { OperationalBook, operationalNoteTask } from '@/features/werkstatt/ui/OperationalBook';
+import { createOperationalLedgerEntry, fetchOperationalState } from '@/lib/api/operationalClient';
+import type { OperationalStateDto } from '@/lib/api/operationalClient';
+import type { WorkTask } from '@/lib/universe/deptWork';
+import { useSessionStore } from '@/lib/store/sessionStore';
+import { useDemoStore } from '@/lib/demo/demoStore';
+import { useOsShellStore } from '@/lib/os-prototype/shellStore';
+
+jest.mock('@/lib/api/operationalClient', () => ({
+  fetchOperationalState: jest.fn(), createOperationalLedgerEntry: jest.fn(),
+}));
+jest.mock('@/lib/api/http', () => ({ ...jest.requireActual('@/lib/api/http'), isLocalDemoFallback: () => false }));
+const read = jest.mocked(fetchOperationalState);
+const write = jest.mocked(createOperationalLedgerEntry);
+const task = {
+  id: 'task-a', title: 'Synthetic task', status: 'backlog', done: false, due: null,
+  overdue: false, dueToday: false, folderId: null, assignee: null,
+  raw: { id: 'task-a', title: 'Synthetic task', status: 'backlog', company_id: 'company-a', department_id: 'dept-a' },
+} as WorkTask;
+const state = {
+  company_id: 'company-a', company_name: 'Synthetic company', is_demo: false, currency: 'EUR',
+  base_till_cents: 0, booked_revenue_cents: 0, total_till_cents: 0, receipts_count: 0,
+  processes: [], events: [], ledger_entries: [
+    { id: 'entry-a', reference_id: 'task-a', label: 'Matching note', actor_name: 'Synthetic user', created_at: '2026-12-01', amount_cents: 0 },
+    { id: 'entry-b', reference_id: 'task-b', label: 'Unrelated note', actor_name: 'Synthetic user', created_at: '2026-12-01', amount_cents: 0 },
+  ],
+} as unknown as OperationalStateDto;
+const clients: QueryClient[] = [];
+const originalUuid = Object.getOwnPropertyDescriptor(crypto, 'randomUUID');
+beforeEach(() => {
+  read.mockReset().mockResolvedValue(state);
+  write.mockReset();
+  useDemoStore.getState().setDemoCompany(null);
+  useSessionStore.setState({ user: { id: 'user-a', tenant_id: 'tenant-a', active_company_id: 'company-a', role: 'owner' } as never, sessionGeneration: 1 });
+  useOsShellStore.setState({ rolePreview: 'owner' });
+  Object.defineProperty(crypto, 'randomUUID', { configurable: true, value: () => '11111111-2222-4333-8444-555555555555' });
+});
+afterEach(() => {
+  clients.splice(0).forEach(client => client.clear());
+  useDemoStore.getState().setDemoCompany(null);
+  if (originalUuid) Object.defineProperty(crypto, 'randomUUID', originalUuid);
+  else Reflect.deleteProperty(crypto, 'randomUUID');
+});
+function show(selected: WorkTask | null = task) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  clients.push(client);
+  return render(<QueryClientProvider client={client}><OperationalBook companyId="company-a" departmentId="dept-a" task={selected} onClose={jest.fn()} /></QueryClientProvider>);
+}
+
+it('reads CORE and filters by the exact task reference rather than a title', async () => {
+  show();
+  expect(await screen.findByText('Matching note')).toBeInTheDocument();
+  expect(screen.queryByText('Unrelated note')).not.toBeInTheDocument();
+  expect(read).toHaveBeenCalledWith('company-a');
+});
+it('refuses task notes for an ambiguous or cross-company task', () => {
+  expect(operationalNoteTask(task, 'company-a', 'dept-a')).toBe('task-a');
+  expect(operationalNoteTask(task, 'company-b', 'dept-a')).toBeNull();
+  expect(operationalNoteTask(task, 'company-a', 'dept-b')).toBeNull();
+});
+it('keeps the original idempotency key on retry, confirms only the matching response', async () => {
+  write.mockRejectedValueOnce(new Error('offline')).mockImplementationOnce(async payload => ({
+    ledger_entry: { reference_id: payload.reference_id, label: payload.label },
+    state, receipt: { persisted: true },
+  } as never));
+  show();
+  const field = await screen.findByLabelText('Betriebsnotiz zu dieser Aufgabe');
+  fireEvent.change(field, { target: { value: 'Synthetic handover' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Notiz verbindlich speichern' }));
+  expect(await screen.findByText('Speicherung nicht bestätigt. Wiederholen prüft denselben Auftrag.')).toBeInTheDocument();
+  expect(screen.queryByText('Durch CORE bestätigt.')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Denselben Auftrag erneut prüfen' }));
+  expect(await screen.findByText('Durch CORE bestätigt.')).toBeInTheDocument();
+  expect(write.mock.calls[0][0]).toMatchObject({ company_id: 'company-a', department_id: 'dept-a', reference_id: 'task-a', amount_cents: 0 });
+  expect(write.mock.calls[1][0]).toEqual(write.mock.calls[0][0]);
+});
+it('discards a late reply on demo entry and does not display prior private entries', async () => {
+  let finish!: (value: OperationalStateDto) => void;
+  read.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  show();
+  await waitFor(() => expect(read).toHaveBeenCalledTimes(1));
+  act(() => useDemoStore.getState().setDemoCompany('demo-morgenrot'));
+  await act(async () => { finish(state); });
+  expect(screen.queryByText('Matching note')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Betriebsnotiz zu dieser Aufgabe')).not.toBeInTheDocument();
+  expect(write).not.toHaveBeenCalled();
+});
