@@ -419,13 +419,13 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
     useOsShellStore.getState().setPhaseOverride(nextPhase);
   }, [world]);
 
-  const scopeKey = useMemo(() => resolveScopeKey(companyId, planet.id), [companyId, planet.id]);
+  const scopeKey = useMemo(() => workScope === 'customer' ? 'saimor-hq' : resolveScopeKey(companyId, planet.id), [workScope, companyId, planet.id]);
   const { state: opLedger, record: recordOp } = useOperationalLedger(scopeKey);
-  const shelfTemplates = useMemo(() => getShelfTemplatesForDepartment(planet.id, title), [planet.id, title]);
+  const shelfTemplates = useMemo(() => workScope === 'customer' ? [] : getShelfTemplatesForDepartment(planet.id, title), [workScope, planet.id, title]);
   const [shelfQuery, setShelfQuery] = useState('');
 
   const moraImpulse = useMemo(() => {
-    if (scopeKey === 'demo-morgenrot' && opLedger.kanzleiWeber.step4Booked) {
+    if (workScope !== 'customer' && scopeKey === 'demo-morgenrot' && opLedger.kanzleiWeber.step4Booked) {
       return {
         title: 'MÔRA · KANZLEI WEBER ABGESCHLOSSEN',
         text: opLedger.kanzleiWeber.oatMilkReorderPrepared
@@ -479,7 +479,7 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
           canReorderOatMilk: false,
         };
     }
-  }, [scopeKey, opLedger.kanzleiWeber, opLedger.oatMilkLiters, stationMeta.kind, stationMeta.badgeText, title, allTasks, docs.length]);
+  }, [workScope, scopeKey, opLedger.kanzleiWeber, opLedger.oatMilkLiters, stationMeta.kind, stationMeta.badgeText, title, allTasks, docs.length]);
 
   // Brett & Aktionen -----------------------------------------------------------------------------------
   const qc = useQueryClient();
@@ -514,6 +514,7 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
       ...(old ?? { id: lecternDoc.id, title: clean(lecternDoc.name) }),
       content: nextText,
     }));
+    if (scopeKey === 'demo-morgenrot') return; // Local scenario documents never write to CORE.
     try {
       await updateNode(lecternDoc.id, { content: nextText, title: clean(lecternDoc.name), folder_id: lecternDoc.folderId || undefined });
     } catch {
@@ -537,7 +538,7 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
     const localId = `doc-local-${Date.now().toString(36)}`;
     let createdId = localId;
     try {
-      const res = await createNode({ folder_id: fid, title: t, name: t, type: 'document', content } as Parameters<typeof createNode>[0]);
+      const res = scopeKey === 'demo-morgenrot' ? null : await createNode({ folder_id: fid, title: t, name: t, type: 'document', content } as Parameters<typeof createNode>[0]);
       if (res && typeof (res as { id?: string }).id === 'string') createdId = (res as { id: string }).id;
     } catch {
       // Fallback: lokal sofort verfügbar
@@ -987,6 +988,8 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
               <>
                 <DeskWorkstation
                   stationKind={stationMeta.kind}
+                  companyId={companyId}
+                  workScope={workScope}
                   planetId={planet.id}
                   planetTitle={title}
                   crew={crew}
