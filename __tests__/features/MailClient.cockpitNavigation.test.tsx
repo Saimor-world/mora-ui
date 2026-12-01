@@ -50,3 +50,18 @@ it('keeps a phone on the inbox without automatically requesting a message', () =
   expect(mockOriginal).toHaveBeenLastCalledWith(null, true);
   expect(screen.getByText('Nichts geöffnet.')).toBeInTheDocument();
 });
+
+it('shows only linked work for the selected original and hides it outside live mail', () => {
+  const relatedTasks = [
+    { id: 'task-first', title: 'First task', status: 'backlog' as const, source: { kind: 'mail' as const, mail_id: 'mail-first' } },
+    { id: 'task-second', title: 'Second task', status: 'in_progress' as const, source: { kind: 'mail' as const, mail_id: 'mail-second' } },
+  ];
+  const { rerender } = render(<MailClient items={items} live relatedTasks={relatedTasks} />);
+  expect(screen.getByTestId('post-linked-work')).toHaveTextContent('First task');
+  expect(screen.queryByText('Second task')).not.toBeInTheDocument();
+  act(() => useOsShellStore.getState().setPostOpenId('mail-second'));
+  expect(screen.getByTestId('post-linked-work')).toHaveTextContent('Second task');
+  expect(screen.queryByText('First task')).not.toBeInTheDocument();
+  rerender(<MailClient items={items} live={false} relatedTasks={relatedTasks} />);
+  expect(screen.queryByTestId('post-linked-work')).not.toBeInTheDocument();
+});
