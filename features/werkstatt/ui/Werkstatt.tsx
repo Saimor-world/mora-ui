@@ -34,6 +34,7 @@ import { Book } from './Book';
 import { Mappe, weekNodesFrom } from './Mappe';
 import { TaskSheet } from './TaskSheet';
 import { OperationalBook } from './OperationalBook';
+import { CoreCafeProcess, useCoreCafeAvailable } from './CoreCafeProcess';
 import { DeskWorkstation, resolveStationKind } from './DeskWorkstation';
 import { CrewRelicAvatar } from '@/components/world/CrewRelicAvatar';
 import type { DeptMember, RoomKind } from '@/features/universe/ui/Workbench';
@@ -400,6 +401,9 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
 
   const roomLabel = currentRoomMeta.shortLabel;
   const stationMeta = useMemo(() => resolveStationKind(planet.id, title, roomCtx.archetype, workScope), [planet.id, title, roomCtx.archetype, workScope]);
+  const coreCafeAvailable = useCoreCafeAvailable(companyId, stationMeta.kind, workScope);
+  const [coreCafeOpen, setCoreCafeOpen] = useState(false);
+  useEffect(() => { setCoreCafeOpen(false); }, [companyId, planet.id, coreCafeAvailable]);
   const nameOf = (p: Place) => (p.kind === 'room' ? roomLabel : p.kind === 'task' ? 'Eintrag' : p.kind === 'doc' ? 'Buch' : p.kind === 'station' ? stationMeta.deskLabel : 'Planung');
   const backTo = stack.length > 1 ? { label: nameOf(stack[stack.length - 2]), run: back } : { label: backLabel ?? 'Universe', run: back };
 
@@ -1011,6 +1015,7 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
                 />
                 <WorkDock back={backTo} actions={[
                   { id: 'betriebsbuch', label: 'Betriebsbuch', run: () => openOperationalBook() },
+                  ...(coreCafeAvailable ? [{ id: 'core-cafe', label: 'CORE-Demo', run: () => setCoreCafeOpen(true) }] : []),
                   { id: 'buch', label: 'Buch am Pult', run: () => lecternDoc && open({ kind: 'doc', id: lecternDoc.id }), disabled: !lecternDoc },
                   { id: 'planung', label: 'Wochenmappe', run: () => open({ kind: 'planung' }) },
                 ]} />
@@ -1023,6 +1028,9 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
 
       {operationalBook && operationalBook.companyId === companyId && operationalBook.departmentId === planet.id ? (
         <OperationalBook companyId={companyId} departmentId={planet.id} folderIds={planet.moons.map(m => m.id)} task={operationalBook.task} onClose={() => setOperationalBook(null)} />
+      ) : null}
+      {coreCafeOpen && coreCafeAvailable && companyId ? (
+        <CoreCafeProcess companyId={companyId} departmentId={planet.id} station={stationMeta.kind} onClose={() => setCoreCafeOpen(false)} />
       ) : null}
       {!close && landed ? (
         <WorkDock back={backTo} actions={[
