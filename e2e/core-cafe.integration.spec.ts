@@ -68,12 +68,22 @@ test('authenticated browser and real local CORE: four persisted café handovers'
     expect(companyReply.status()).toBe(200);
     const companyList = await companyReply.json();
     expect(companyList.data.some((entry: { id: string; is_demo: boolean }) => entry.id === companyId && entry.is_demo)).toBe(true);
+    // Distinguish an inaccessible/empty CORE tree from a rendering failure.
+    phase = 'proxied disposable department tree';
+    const treeReply = await context.request.get('/api/core/v3/tree?company_id=' + encodeURIComponent(companyId), { timeout: 15_000, maxRedirects: 0 });
+    expect(treeReply.status(), 'Disposable company tree HTTP status').toBe(200);
+    const tree = await treeReply.json();
+    expect(tree.meta?.api_version).toBe('v3');
+    const treeIds = new Set((tree.data?.departments ?? []).map((entry: { id: string }) => entry.id));
+    for (const stage of stages) {
+      expect(treeIds.has(dept[stage.key]), 'CORE tree contains fixture department: ' + stage.key).toBe(true);
+    }
     phase = 'browser navigation';
     const browserPage = await context.newPage();
     page = browserPage;
     browserPage.on('response', response => {
       const url = new URL(response.url());
-      if (url.origin === base.origin && /^\/api\/core\/v3\/(auth\/session|auth\/me|companies)$/.test(url.pathname)) {
+      if (url.origin === base.origin && /^\/api\/core\/v3\/(auth\/session|auth\/me|companies|tree)$/.test(url.pathname)) {
         browserReads.push(url.pathname + ' ' + response.status());
       }
     });
@@ -158,7 +168,7 @@ test('authenticated browser and real local CORE: four persisted café handovers'
     expect(writes).toEqual(['ensure', ...stages.map(s => s.action)]);
   } catch (error) {
     console.error('Paired café failed at phase:', phase);
-    console.error('Browser session/company response statuses:', browserReads.join(', ') || 'none');
+    console.error('Browser session/company/tree response statuses:', browserReads.join(', ') || 'none');
     if (page) {
       console.error('Browser route:', new URL(page.url()).pathname);
       console.error('Rendered shell/status/company switch:', await page.getByTestId('os-shell').count(), await page.getByTestId('status-menu').count(), await page.getByTestId('demo-switch').count());
