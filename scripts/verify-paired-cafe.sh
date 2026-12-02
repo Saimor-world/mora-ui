@@ -120,10 +120,11 @@ os_env=(env -i "PATH=$PATH" "HOME=$run/home" "CI=true" "NEXT_TELEMETRY_DISABLED=
 ) > "$run/os.log" 2>&1 &
 os_pid=$!
 wait_for http://localhost:3000/os "$os_pid"
+test_status=0
 (
   cd "$os_dir"
   "${os_env[@]}" node scripts/run-core-cafe-integration.mjs "$run/fixture"
-) 2>&1 | tee "$run/browser-test.log"
+) 2>&1 | tee "$run/browser-test.log" || test_status=$?
 # Copy only screenshots, not Playwright traces, storage state or network dumps.
 if [[ -d "$os_dir/test-results" ]]; then
   mkdir -p "$run/screenshots"
@@ -131,3 +132,5 @@ if [[ -d "$os_dir/test-results" ]]; then
     cp "$screenshot" "$run/screenshots/$(basename "$screenshot")"
   done < <(find "$os_dir/test-results" -name '*-core.png' -type f -print0)
 fi
+
+exit "$test_status"
