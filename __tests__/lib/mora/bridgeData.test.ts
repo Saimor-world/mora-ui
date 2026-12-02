@@ -1,4 +1,5 @@
-import { dayMarks, instrumentLines, mailCounts, moraLine, stageCard, stations, warmBriefing } from '@/lib/mora/bridgeData';
+import { dayMarks, instrumentLines, mailCounts, moraLine, operationalStageCard, stageCard, stations, warmBriefing } from '@/lib/mora/bridgeData';
+import type { OperationalStateDto } from '@/lib/api/operationalClient';
 import type { TodaySnapshot } from '@/lib/api/todayClient';
 
 const ok = { status: 'ok', complete: true };
@@ -57,4 +58,24 @@ it('prioritizes actual overdue work before inferred mail urgency, without hiding
   const noShift = { ...sample, calendar: { ...sample.calendar, events: sample.calendar.events.map(e => ({ ...e, is_open: false })) } };
   expect(stageCard(noShift, 600)).toMatchObject({ id: 'task:late-a', kind: 'task', facts: ['Kassenbuch prüfen'], primary: { target: 'today' } });
   expect(stageCard({ ...noShift, tasks: { ...noShift.tasks, complete: false } }, 600)?.kind).toBe('mail');
+});
+
+
+it('offers a decision hint only from a matching confirmed company and department handover', () => {
+  const state = {
+    company_id: 'company-a', is_demo: false,
+    processes: [{ id: 'p1', company_id: 'company-a', process_type: 'standard_approval', title: 'Neues Vorhaben', current_step: 'submitted', version: 2, updated_at: '2026-12-01T10:00:00Z' }],
+    events: [{ company_id: 'company-a', process_id: 'p1', to_step: 'submitted', station: 'studio-station', payload: { department_id: 'dept-a' }, created_at: '2026-12-01T10:00:00Z' }],
+  } as unknown as OperationalStateDto;
+  expect(operationalStageCard(state, 'company-a', 'owner')).toMatchObject({
+    id: 'process:company-a:p1:2', kind: 'process', urgent: false,
+    facts: ['Neues Vorhaben'], primary: { target: 'operational-book' },
+  });
+  expect(operationalStageCard(state, 'company-b', 'owner')).toBeNull();
+  expect(operationalStageCard(state, 'company-a', 'member')).toBeNull();
+  expect(operationalStageCard({ ...state, is_demo: true }, 'company-a', 'owner')).toBeNull();
+  expect(operationalStageCard({ ...state, events: [] }, 'company-a', 'owner')).toBeNull();
+  expect(operationalStageCard({ ...state, events: [{ ...state.events[0], company_id: 'other-company' }] }, 'company-a', 'owner')).toBeNull();
+  expect(operationalStageCard({ ...state, events: [{ ...state.events[0], payload: {} }] }, 'company-a', 'owner')).toBeNull();
+  expect(operationalStageCard({ ...state, processes: [{ ...state.processes[0], current_step: 'approved' }] }, 'company-a', 'owner')).toBeNull();
 });
