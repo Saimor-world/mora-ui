@@ -77,10 +77,15 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1180, height: 820
     expect(['localhost', '127.0.0.1']).toContain(local.hostname);
     const errors: string[] = [];
     const taskWrites: string[] = [];
+    const operationalWrites: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.route('**/*', route => {
       const request = route.request();
       const url = new URL(request.url());
+      if (request.method() !== 'GET' && /\/v3\/operational(?:\/|$)/.test(url.pathname)) {
+        operationalWrites.push(url.pathname);
+        return route.abort();
+      }
       if (request.method() !== 'GET' && /\/v3\/tasks(?:\/|$)/.test(url.pathname)) {
         taskWrites.push(url.pathname);
         return route.abort();
@@ -193,6 +198,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1180, height: 820
       await expect(room).toHaveAttribute('data-dept', id);
       await page.getByTestId('wk-dock-station').click();
       await expect(page.getByTestId('wk-weber-e2e-bar')).toBeVisible();
+      await expect(page.getByTestId('wk-dock-core-cafe')).toHaveCount(0);
       await expect(page.getByTestId('wk-scope-truth-badge')).toContainText('Simulation');
     };
     const returnToBridge = async () => {
@@ -241,6 +247,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1180, height: 820
     await expect(page.getByTestId('wk-mora-reorder-btn')).toBeVisible();
     await page.screenshot({ path: info.outputPath('weber-follow-up.png'), fullPage: false });
     expect(taskWrites).toEqual([]);
+    expect(operationalWrites).toEqual([]);
     expect(errors).toEqual([]);
   });
 }
