@@ -130,7 +130,7 @@ it('opens the actual shared operational overview from the bridge and hides it on
   useOsShellStore.setState({ rolePreview: 'owner' });
   const read = jest.mocked(fetchOperationalState);
   read.mockResolvedValue({
-    company_id: 'book-company', is_demo: false, ledger_entries: [
+    company_id: 'book-company', is_demo: false, processes: [], events: [], ledger_entries: [
       { id: 'book-entry', label: 'Synthetic bridge note', created_at: '2026-12-01', actor_name: 'Synthetic owner', amount_cents: 0, reference_id: null },
     ],
   } as unknown as OperationalStateDto);
