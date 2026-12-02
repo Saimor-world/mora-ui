@@ -2,7 +2,7 @@ import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { OperationalBook, operationalNoteTask } from '@/features/werkstatt/ui/OperationalBook';
-import { createOperationalLedgerEntry, fetchOperationalState } from '@/lib/api/operationalClient';
+import { createOperationalLedgerEntry, fetchOperationalState, transitionOperationalProcess } from '@/lib/api/operationalClient';
 import type { OperationalStateDto } from '@/lib/api/operationalClient';
 import type { WorkTask } from '@/lib/universe/deptWork';
 import { useSessionStore } from '@/lib/store/sessionStore';
@@ -10,11 +10,12 @@ import { useDemoStore } from '@/lib/demo/demoStore';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 
 jest.mock('@/lib/api/operationalClient', () => ({
-  fetchOperationalState: jest.fn(), createOperationalLedgerEntry: jest.fn(),
+  fetchOperationalState: jest.fn(), createOperationalLedgerEntry: jest.fn(), transitionOperationalProcess: jest.fn(),
 }));
 jest.mock('@/lib/api/http', () => ({ ...jest.requireActual('@/lib/api/http'), isLocalDemoFallback: () => false }));
 const read = jest.mocked(fetchOperationalState);
 const write = jest.mocked(createOperationalLedgerEntry);
+const transition = jest.mocked(transitionOperationalProcess);
 const task = {
   id: 'task-a', title: 'Synthetic task', status: 'backlog', done: false, due: null,
   overdue: false, dueToday: false, folderId: 'folder-a', assignee: null,
@@ -33,6 +34,7 @@ const originalUuid = Object.getOwnPropertyDescriptor(crypto, 'randomUUID');
 beforeEach(() => {
   read.mockReset().mockResolvedValue(state);
   write.mockReset();
+  transition.mockReset();
   useDemoStore.getState().setDemoCompany(null);
   useSessionStore.setState({ user: { id: 'user-a', tenant_id: 'tenant-a', active_company_id: 'company-a', role: 'owner' } as never, sessionGeneration: 1 });
   useOsShellStore.setState({ rolePreview: 'owner' });
@@ -115,4 +117,37 @@ it('does not place unrelated company processes into a task-specific book', async
   show();
   expect(await screen.findByText('Matching note')).toBeInTheDocument();
   expect(screen.queryByTestId('wk-core-processes')).not.toBeInTheDocument();
+});
+
+
+it('confirms an existing submitted process only through its verified department and retries the same approval request', async () => {
+  const submitted = { ...state, processes: [
+    { id: 'proc-a', company_id: 'company-a', title: 'Freigabe A', process_type: 'standard_approval', current_step: 'submitted', version: 2 },
+    { id: 'proc-b', company_id: 'company-a', title: 'Andere Abteilung', process_type: 'standard_approval', current_step: 'submitted', version: 2 },
+  ], events: [
+    { process_id: 'proc-a', to_step: 'submitted', station: 'verwaltung-station', payload: { department_id: 'dept-a' }, actor_name: 'A', created_at: '2026-12-01T10:00:00Z' },
+    { process_id: 'proc-b', to_step: 'submitted', station: 'verwaltung-station', payload: { department_id: 'dept-b' }, actor_name: 'B', created_at: '2026-12-01T10:00:00Z' },
+  ] } as OperationalStateDto;
+  const approved = { ...submitted, processes: [{ ...submitted.processes[0], current_step: 'approved', version: 3 }, submitted.processes[1]] };
+  read.mockResolvedValue(submitted);
+  const confirm = jest.spyOn(window, 'confirm').mockReturnValue(true);
+  try {
+    transition.mockRejectedValueOnce(new Error('network')).mockImplementationOnce(async (_id, payload) => {
+      read.mockResolvedValue(approved);
+      return { process: approved.processes[0], event: { from_step: 'submitted', to_step: 'approved', station: payload.station, payload: { department_id: 'dept-a' } }, ledger_entry: null } as never;
+    });
+    show(null);
+    const button = await screen.findByRole('button', { name: 'Verbindlich freigeben' });
+    expect(screen.getAllByRole('button', { name: 'Verbindlich freigeben' })).toHaveLength(1);
+    fireEvent.click(button);
+    expect(await screen.findByText(/Freigabe nicht bestätigt/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Denselben Freigabeauftrag erneut prüfen' }));
+    expect(await screen.findByText('Freigabe durch CORE bestätigt.')).toBeInTheDocument();
+    expect(transition.mock.calls[0][0]).toBe('proc-a');
+    expect(transition.mock.calls[0][1]).toMatchObject({ company_id: 'company-a', department_id: 'dept-a', action: 'approve', station: 'verwaltung-station', expected_version: 2 });
+    expect(transition.mock.calls[1]).toEqual(transition.mock.calls[0]);
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(write).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByTestId('wk-core-process-proc-a')).toHaveTextContent('Freigegeben · Version 3'));
+  } finally { confirm.mockRestore(); }
 });
