@@ -7,6 +7,7 @@ import { useNavStore } from '@/lib/store/navStore';
 import { useDemoStore } from '@/lib/demo/demoStore';
 import { isLocalDemoFallback, readCookie } from '@/lib/api/http';
 import { finishOnboarding } from '@/lib/os-prototype/onboarding';
+import { isLocalPreview } from '@/lib/os-prototype/flags';
 
 /**
  * V1.6: /os lädt die CORE-Sitzung jetzt selbst (vorher nur über die klassische
@@ -33,7 +34,7 @@ export function OsSessionBoot() {
       useDemoStore.getState().setDemoCompany(null);
     }
     const isLocalFallback =
-      isLocalhost ||
+      (isLocalhost && isLocalPreview()) ||
       isLocalDemoFallback() ||
       readCookie('mora_session') === 'local_demo_fallback' ||
       readCookie('mora_auth_token') === 'local_demo_fallback';
