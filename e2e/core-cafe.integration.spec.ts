@@ -13,6 +13,7 @@ const isLoopback = (url: URL) => url.protocol === 'http:' && ['localhost', '127.
 test('authenticated browser and real local CORE: four persisted café handovers', async ({ browser }, info) => {
   test.skip(!enabled, 'Explicit opt-in required; see docs/qa/core-cafe-integration.md');
   test.setTimeout(180_000);
+  // Bound individual operations so a stalled request cannot hide the failing phase.
   const base = new URL(process.env.BASE_URL || 'http://localhost:3000');
   const core = new URL(process.env.SAIMOR_E2E_CORE_URL || 'http://127.0.0.1:8081');
   expect(isLoopback(base) && isLoopback(core), 'Only loopback targets allowed').toBe(true);
@@ -27,13 +28,14 @@ test('authenticated browser and real local CORE: four persisted café handovers'
   expect(new Set(stages.map(s => dept[s.key])).size).toBe(4);
 
   const context = await browser.newContext({ baseURL: base.origin, storageState: auth, viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  let phase = 'session';
   try {
     const cookies = await context.cookies(base.origin);
     const token = cookies.find(c => c.name === 'mora_auth_token' || c.name === 'mora_session')?.value;
     expect(Boolean(token && token !== 'local_demo_fallback'), 'A real local test session cookie is required').toBe(true);
     const statePath = '/v3/operational/state?company_id=' + encodeURIComponent(companyId);
     const read = async () => {
-      const result = await context.request.get('/api/core' + statePath);
+      const result = await context.request.get('/api/core' + statePath, { timeout: 15_000 });
       expect(result.ok()).toBe(true);
       const envelope = await result.json();
       expect(envelope.meta).toMatchObject({ api_version: 'v3', truth_contract: 'authoritative_core_operational' });
@@ -42,7 +44,8 @@ test('authenticated browser and real local CORE: four persisted café handovers'
     };
     // Verify that the exact disposable company is present in the specified local CORE,
     // not merely behind an accidentally misconfigured proxy.
-    const direct = await context.request.get(core.origin + statePath, { headers: { Authorization: 'Bearer ' + token } });
+    phase = 'direct and proxied CORE state';
+    const direct = await context.request.get(core.origin + statePath, { headers: { Authorization: 'Bearer ' + token }, timeout: 15_000 });
     expect(direct.ok()).toBe(true);
     const directData = (await direct.json()).data;
     const initial = await read();
@@ -52,7 +55,10 @@ test('authenticated browser and real local CORE: four persisted café handovers'
     expect(initial.ledger_entries).toEqual([]);
     expect(initial.base_till_cents).toBe(184200);
 
+    phase = 'browser navigation';
     const page = await context.newPage();
+    page.setDefaultTimeout(15_000);
+    page.setDefaultNavigationTimeout(30_000);
     const writes: string[] = [];
     await page.route('**/*', async route => {
       const req = route.request();
@@ -82,15 +88,19 @@ test('authenticated browser and real local CORE: four persisted café handovers'
       await choice.click();
       await expect(page.getByTestId('demo-banner')).toContainText(companyName);
     };
+    phase = 'select disposable company';
     await selectDemo();
     const room = page.getByTestId('werkstatt');
     for (const [i, stage] of stages.entries()) {
+      phase = 'enter station ' + stage.key;
       await page.getByTestId('open-' + dept[stage.key]).click();
       await expect(room).toHaveAttribute('data-landed', '1');
       await expect(room).toHaveAttribute('data-dept', dept[stage.key]);
+      phase = 'open CORE book ' + stage.key;
       await page.getByTestId('wk-dock-core-cafe').click();
       const book = page.getByTestId('wk-core-cafe');
       await expect(book).toBeVisible();
+      phase = 'persist transition ' + stage.key;
       if (i === 0) {
         await book.getByRole('button', { name: 'Demo-Vorgang anlegen' }).click();
         await expect(book).toContainText('CORE-Version 1');
@@ -98,17 +108,20 @@ test('authenticated browser and real local CORE: four persisted café handovers'
       await book.getByRole('button', { name: stage.label, exact: true }).click();
       await expect(book).toContainText('CORE-Version ' + (i + 2));
       await expect(book.getByRole('button', { name: stage.label, exact: true })).toHaveCount(0);
+      phase = 'verify persisted state ' + stage.key;
       const saved = await read();
       expect(saved.processes).toHaveLength(1);
       expect(saved.processes[0]).toMatchObject({ current_step: stage.step, version: i + 2 });
       expect(saved.events).toHaveLength(i + 1);
       expect(saved.events.find((event: { action: string }) => event.action === stage.action)).toMatchObject({ payload: { department_id: dept[stage.key] } });
       await page.screenshot({ path: info.outputPath(stage.key + '-core.png') });
+      phase = 'return from station ' + stage.key;
       await book.getByRole('button', { name: 'Schließen' }).click();
       await page.getByTestId('wk-dock-back').click();
       await expect(room).toHaveCount(0);
       await page.getByTestId('world-planet-close').click();
     }
+    phase = 'reload and final reconciliation';
     await page.reload();
     await selectDemo();
     const final = await read();
@@ -117,5 +130,10 @@ test('authenticated browser and real local CORE: four persisted café handovers'
     expect(final.ledger_entries).toHaveLength(1);
     expect(final.ledger_entries[0]).toMatchObject({ amount_cents: 14200 });
     expect(writes).toEqual(['ensure', ...stages.map(s => s.action)]);
-  } finally { await context.close(); }
+  } catch (error) {
+    console.error('Paired café failed at phase:', phase);
+    throw error;
+  } finally {
+    await context.close().catch(() => undefined);
+  }
 });
