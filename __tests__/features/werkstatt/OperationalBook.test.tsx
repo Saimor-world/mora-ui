@@ -127,7 +127,7 @@ it('confirms an existing submitted process only through its verified department 
   ], events: [
     { process_id: 'proc-a', to_step: 'submitted', station: 'verwaltung-station', payload: { department_id: 'dept-a' }, actor_name: 'A', created_at: '2026-12-01T10:00:00Z' },
     { process_id: 'proc-b', to_step: 'submitted', station: 'verwaltung-station', payload: { department_id: 'dept-b' }, actor_name: 'B', created_at: '2026-12-01T10:00:00Z' },
-  ] } as OperationalStateDto;
+  ] } as unknown as OperationalStateDto;
   const approved = { ...submitted, processes: [{ ...submitted.processes[0], current_step: 'approved', version: 3 }, submitted.processes[1]] };
   read.mockResolvedValue(submitted);
   const confirm = jest.spyOn(window, 'confirm').mockReturnValue(true);
