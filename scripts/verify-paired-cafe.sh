@@ -93,7 +93,7 @@ core_env=(env -i "PATH=$PATH" "HOME=$run/home" "DATA_DIR=$run/data" "ENVIRONMENT
 ) > "$run/provision.log" 2>&1
 (
   cd "$core_dir"
-  exec setsid "${core_env[@]}" "$core_python" -m uvicorn app:app --host 127.0.0.1 --port 8081
+  exec setsid "${core_env[@]}" "$core_python" -m uvicorn app:app --app-dir core --host 127.0.0.1 --port 8081
 ) > "$run/core.log" 2>&1 &
 core_pid=$!
 wait_for() {
@@ -106,7 +106,7 @@ wait_for() {
   done
   return 1
 }
-wait_for http://127.0.0.1:8081/health "$core_pid"
+wait_for http://127.0.0.1:8081/v1/health "$core_pid"
 # Fresh environment; no production provider keys or remote proxy fallback.
 browser_cache="${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}"
 os_env=(env -i "PATH=$PATH" "HOME=$run/home" "CI=true" "NEXT_TELEMETRY_DISABLED=1" "NEXT_PUBLIC_OS_PROTOTYPE=1" "NEXT_PUBLIC_OS_PREVIEW=" "SAIMOR_CORE_URL=http://127.0.0.1:8081" "NEXT_PUBLIC_SAIMOR_CORE_URL=http://127.0.0.1:8081" "NEXT_PUBLIC_CORE_API_URL=http://127.0.0.1:8081" "NEXT_PUBLIC_MORA_AGENT_URL=http://127.0.0.1:9" "PLAYWRIGHT_BROWSERS_PATH=$browser_cache")
