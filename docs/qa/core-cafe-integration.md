@@ -25,7 +25,28 @@ Neither is a substitute for this gate.
   commit the storage state. The browser test requires a legitimate session;
   it installs no fake profile, API mock or auth override.
 
-## Automated fixture
+## One-command paired acceptance
+
+On a dedicated Linux test machine with both clean checkouts, installed CORE
+Python and OS npm dependencies, installed Playwright Chromium, and a local
+Docker socket with the postgres:15-alpine image already present:
+
+```sh
+SAIMOR_RUN_DISPOSABLE_CAFE=yes bash scripts/verify-paired-cafe.sh /path/to/core /path/to/private-evidence-parent
+```
+
+The script refuses environment files, dirty checkouts, and occupied ports,
+uses newly generated disposable database credentials, binds services to
+loopback and forces a local Docker socket. It does not configure GitHub
+credentials or deploy. For network isolation, run in a dedicated machine
+with external egress blocked after dependencies are installed. Set
+`CORE_PYTHON` if the CORE virtual environment is not at .venv/bin/python.
+The evidence directory contains commit SHAs, logs, screenshots if successful
+and exit code; the short-lived credential file and the temporary database
+container are removed on exit. Keep logs private. This runner has not yet
+been executed against the paired candidate checkouts.
+
+## Automated fixture (manual setup alternative)
 
 CORE now supplies `scripts/provision_cafe_browser_fixture.py`. Use a fresh,
 Alembic-migrated PostgreSQL database named exactly `saimor_cafe_e2e` with a
