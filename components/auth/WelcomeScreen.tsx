@@ -19,6 +19,7 @@ import { isAdmin, roleLabel } from '@/lib/auth/roles';
 import { bridgeNextAuthSignIn } from '@/lib/auth/nextAuthBridge';
 import { OnboardingWizard } from './OnboardingWizard';
 import { StarCentral, useMoraFloat } from './StarCentral';
+import { JADE_LIGHT_SRC } from '@/components/world/JadeMora';
 import starCentralStyles from './StarCentral.module.css';
 import { fetchWorkspaceAccess } from '@/lib/api/workspaceClient';
 import { useSurfaceProfile } from '@/lib/hooks/useSurfaceProfile';
@@ -900,7 +901,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onAuthenticated })
                                     } : { duration: 0.4 }}
                                 >
                                     {/* eslint-disable-next-line @next/next/no-img-element -- small static brand asset, loaded eagerly on the first screen */}
-                                    <img ref={moraFloatRef} src="/star-central/mora.png" alt="MÔRA" width={80} height={80} className="h-full w-full select-none will-change-transform" draggable={false} />
+                                    <img ref={moraFloatRef} src={JADE_LIGHT_SRC} alt="MÔRA" width={80} height={80} className="h-full w-full select-none object-contain will-change-transform" draggable={false} />
                                 </motion.div>
                             </div>
 
@@ -1290,8 +1291,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onAuthenticated })
                     >
                         {/* Glass Form Container */}
                         <div className="relative">
-                            {/* eslint-disable-next-line @next/next/no-img-element -- Pixel-Sprite */}
-                            <img ref={cardMoraRef} src="/star-central/mora.png" alt="" aria-hidden="true" width={132} height={132} className={starCentralStyles.cardMora} draggable={false} />
+                            {/* eslint-disable-next-line @next/next/no-img-element -- MÔRA als Jade-Licht */}
+                            <img ref={cardMoraRef} src={JADE_LIGHT_SRC} alt="" aria-hidden="true" width={132} height={132} className={starCentralStyles.cardMora} draggable={false} />
                             <div className={starCentralStyles.card} data-star-central-card>
 
                                 <div className="relative z-10">
