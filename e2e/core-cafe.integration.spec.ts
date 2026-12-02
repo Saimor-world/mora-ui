@@ -29,6 +29,8 @@ test('authenticated browser and real local CORE: four persisted café handovers'
 
   const context = await browser.newContext({ baseURL: base.origin, storageState: auth, viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
   let phase = 'session';
+  const browserReads: string[] = [];
+  let page: import('@playwright/test').Page | undefined;
   try {
     const cookies = await context.cookies(base.origin);
     const token = cookies.find(c => c.name === 'mora_auth_token' || c.name === 'mora_session')?.value;
@@ -55,12 +57,34 @@ test('authenticated browser and real local CORE: four persisted café handovers'
     expect(initial.ledger_entries).toEqual([]);
     expect(initial.base_till_cents).toBe(184200);
 
+    phase = 'proxied authentication and company list';
+    const profileReply = await context.request.get('/api/core/v3/auth/session', { timeout: 15_000, maxRedirects: 0 });
+    expect(profileReply.status()).toBe(200);
+    const profile = await profileReply.json();
+    expect(profile.tenant_id).toBe('tenant-saimor-hq');
+    expect(profile.role).toBe('owner');
+    expect(profile.active_company_id).toMatch(/^e2e-cafe-hq-/);
+    const companyReply = await context.request.get('/api/core/v3/companies?include_demo=true', { timeout: 15_000, maxRedirects: 0 });
+    expect(companyReply.status()).toBe(200);
+    const companyList = await companyReply.json();
+    expect(companyList.data.some((entry: { id: string; is_demo: boolean }) => entry.id === companyId && entry.is_demo)).toBe(true);
     phase = 'browser navigation';
-    const page = await context.newPage();
-    page.setDefaultTimeout(15_000);
-    page.setDefaultNavigationTimeout(30_000);
+    const browserPage = await context.newPage();
+    page = browserPage;
+    browserPage.on('response', response => {
+      const url = new URL(response.url());
+      if (url.origin === base.origin && /^\/api\/core\/v3\/(auth\/session|auth\/me|companies)$/.test(url.pathname)) {
+        browserReads.push(url.pathname + ' ' + response.status());
+      }
+    });
+    browserPage.on('pageerror', error => {
+      // Only error class, never messages that might contain credentials or request data.
+      browserReads.push('pageerror ' + error.name);
+    });
+    browserPage.setDefaultTimeout(15_000);
+    browserPage.setDefaultNavigationTimeout(30_000);
     const writes: string[] = [];
-    await page.route('**/*', async route => {
+    await browserPage.route('**/*', async route => {
       const req = route.request();
       const url = new URL(req.url());
       if (url.origin !== base.origin && !['data:', 'blob:'].includes(url.protocol)) return route.abort();
@@ -74,31 +98,33 @@ test('authenticated browser and real local CORE: four persisted café handovers'
       }
       return route.continue();
     });
-    page.on('dialog', dialog => dialog.accept());
-    await page.addInitScript(() => {
+    browserPage.on('dialog', dialog => dialog.accept());
+    await browserPage.addInitScript(() => {
       localStorage.setItem('saimor_product_tour_dismissed', '1');
       localStorage.setItem('mora.onboarding.done', '1');
     });
-    await page.goto('/os#home');
-    await expect(page.getByTestId('os-preview-banner')).toHaveCount(0);
+    await browserPage.goto('/os#home');
+    await expect(browserPage).toHaveURL(/\/os(?:[?#]|$)/);
+    await expect(browserPage.getByTestId('os-shell')).toBeVisible();
+    await expect(browserPage.getByTestId('os-preview-banner')).toHaveCount(0);
     const selectDemo = async () => {
-      await page.getByTestId('demo-switch').getByRole('button').first().click();
-      const choice = page.getByRole('menuitemradio').filter({ hasText: companyName });
+      await browserPage.getByTestId('demo-switch').getByRole('button').first().click();
+      const choice = browserPage.getByRole('menuitemradio').filter({ hasText: companyName });
       await expect(choice).toHaveCount(1);
       await choice.click();
-      await expect(page.getByTestId('demo-banner')).toContainText(companyName);
+      await expect(browserPage.getByTestId('demo-banner')).toContainText(companyName);
     };
     phase = 'select disposable company';
     await selectDemo();
-    const room = page.getByTestId('werkstatt');
+    const room = browserPage.getByTestId('werkstatt');
     for (const [i, stage] of stages.entries()) {
       phase = 'enter station ' + stage.key;
-      await page.getByTestId('open-' + dept[stage.key]).click();
+      await browserPage.getByTestId('open-' + dept[stage.key]).click();
       await expect(room).toHaveAttribute('data-landed', '1');
       await expect(room).toHaveAttribute('data-dept', dept[stage.key]);
       phase = 'open CORE book ' + stage.key;
-      await page.getByTestId('wk-dock-core-cafe').click();
-      const book = page.getByTestId('wk-core-cafe');
+      await browserPage.getByTestId('wk-dock-core-cafe').click();
+      const book = browserPage.getByTestId('wk-core-cafe');
       await expect(book).toBeVisible();
       phase = 'persist transition ' + stage.key;
       if (i === 0) {
@@ -114,15 +140,15 @@ test('authenticated browser and real local CORE: four persisted café handovers'
       expect(saved.processes[0]).toMatchObject({ current_step: stage.step, version: i + 2 });
       expect(saved.events).toHaveLength(i + 1);
       expect(saved.events.find((event: { action: string }) => event.action === stage.action)).toMatchObject({ payload: { department_id: dept[stage.key] } });
-      await page.screenshot({ path: info.outputPath(stage.key + '-core.png') });
+      await browserPage.screenshot({ path: info.outputPath(stage.key + '-core.png') });
       phase = 'return from station ' + stage.key;
       await book.getByRole('button', { name: 'Schließen' }).click();
-      await page.getByTestId('wk-dock-back').click();
+      await browserPage.getByTestId('wk-dock-back').click();
       await expect(room).toHaveCount(0);
-      await page.getByTestId('world-planet-close').click();
+      await browserPage.getByTestId('world-planet-close').click();
     }
     phase = 'reload and final reconciliation';
-    await page.reload();
+    await browserPage.reload();
     await selectDemo();
     const final = await read();
     expect(final).toMatchObject({ total_till_cents: 198400, booked_revenue_cents: 14200, receipts_count: 1 });
@@ -132,6 +158,12 @@ test('authenticated browser and real local CORE: four persisted café handovers'
     expect(writes).toEqual(['ensure', ...stages.map(s => s.action)]);
   } catch (error) {
     console.error('Paired café failed at phase:', phase);
+    console.error('Browser session/company response statuses:', browserReads.join(', ') || 'none');
+    if (page) {
+      console.error('Browser route:', new URL(page.url()).pathname);
+      console.error('Rendered shell/status/company switch:', await page.getByTestId('os-shell').count(), await page.getByTestId('status-menu').count(), await page.getByTestId('demo-switch').count());
+      await page.screenshot({ path: info.outputPath('failure-core.png'), timeout: 5000 }).catch(() => undefined);
+    }
     throw error;
   } finally {
     await context.close().catch(() => undefined);
