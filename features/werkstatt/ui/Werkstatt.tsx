@@ -425,7 +425,7 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
 
   const scopeKey = useMemo(() => workScope === 'customer' ? 'saimor-hq' : resolveScopeKey(companyId, planet.id), [workScope, companyId, planet.id]);
   const { state: opLedger, record: recordOp } = useOperationalLedger(scopeKey);
-  const shelfTemplates = useMemo(() => workScope === 'customer' ? [] : getShelfTemplatesForDepartment(planet.id, title), [workScope, planet.id, title]);
+  const shelfTemplates = useMemo(() => workScope === 'customer' || coreCafeAvailable ? [] : getShelfTemplatesForDepartment(planet.id, title), [workScope, coreCafeAvailable, planet.id, title]);
   const [shelfQuery, setShelfQuery] = useState('');
 
   const moraImpulse = useMemo(() => {
@@ -527,6 +527,8 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
   };
 
   const appendAuditEntryToLectern = (entry: AuditEntry) => {
+    // Synthetic actions must never produce a document write into CORE.
+    if (workScope !== 'hq') return;
     const line = formatAuditMarkdownLine(entry);
     const base = lecternContent || `# ${lecternDoc ? clean(lecternDoc.name) : title}`;
     const marker = '## Dokumentenspur (Verifizierte Buchungen)';
@@ -864,7 +866,7 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
               data-testid="wk-lamp-toggle"
             />
           ) : null}
-          {!close && moraImpulse.canReorderOatMilk ? (
+          {!close && !coreCafeAvailable && moraImpulse.canReorderOatMilk ? (
             <button
               type="button"
               className="wk-tag"
@@ -991,9 +993,9 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
             {close.kind === 'station' ? (
               <>
                 <DeskWorkstation
-                  stationKind={stationMeta.kind}
+                  stationKind={coreCafeAvailable ? 'raum-station' : stationMeta.kind}
                   companyId={companyId}
-                  workScope={workScope}
+                  workScope={coreCafeAvailable ? 'customer' : workScope}
                   planetId={planet.id}
                   planetTitle={title}
                   crew={crew}
@@ -1035,7 +1037,8 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
       {!close && landed ? (
         <WorkDock back={backTo} actions={[
           ...(firstTask ? [{ id: 'weiterarbeiten', label: firstTask.overdue ? 'Überfällig · öffnen' : 'Heute · öffnen', detail: firstTask.title, run: () => open({ kind: 'task' as const, id: firstTask.id }) }] : []),
-          { id: 'station', label: stationMeta.badgeText, run: () => open({ kind: 'station' }) },
+          { id: 'station', label: coreCafeAvailable ? 'CORE-Arbeitsplatz' : stationMeta.badgeText, run: () => open({ kind: 'station' }) },
+          ...(coreCafeAvailable ? [{ id: 'core-cafe', label: 'CORE-Demo', run: () => setCoreCafeOpen(true) }] : []),
           { id: 'betriebsbuch', label: 'Betriebsbuch', run: () => openOperationalBook() },
           {
             id: 'neue-aufgabe',
