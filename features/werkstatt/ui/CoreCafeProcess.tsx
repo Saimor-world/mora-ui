@@ -25,7 +25,7 @@ export function useCoreCafeAvailable(companyId: string | null, station: string, 
   const user = useSessionStore(s => s.user);
   const preview = useOsShellStore(s => s.rolePreview);
   return Boolean(workScope === 'demo' && companyId && companyId === selected && companyId === active &&
-    companyId !== 'demo-morgenrot' && companyId !== 'company-local-demo' &&
+    companyId !== 'company-local-demo' &&
     user?.id && user.tenant_id && ['owner', 'admin', 'system_owner'].includes(String(user.role)) &&
     preview === 'owner' && !isLocalDemoFallback() && STAGES.some(s => s.station === station));
 }
