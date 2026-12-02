@@ -4,6 +4,7 @@
 
 import type { OperationalState } from '@/lib/types/session';
 import { buendele } from './anfrageBuendelung';
+import { isLocalPreview } from '@/lib/os-prototype/flags';
 export type { OperationalState };
 
 /**
@@ -174,7 +175,7 @@ export async function coreRequest(path: string, options: CoreRequestOptions = {}
 
     const isAuthError = response.status === 401 || response.status === 403;
 
-    if (response.status === 401 && isLocalhost() && process.env.NODE_ENV !== 'test' && typeof window !== 'undefined') {
+    if (response.status === 401 && isLocalPreview() && process.env.NODE_ENV !== 'test' && typeof window !== 'undefined') {
         try {
             document.cookie = `${AUTH_COOKIE}=local_demo_fallback; path=/; max-age=2592000; SameSite=Lax`;
             document.cookie = 'mora_session=local_demo_fallback; path=/; max-age=2592000; SameSite=Lax';
