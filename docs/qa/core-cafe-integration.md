@@ -25,7 +25,39 @@ Neither is a substitute for this gate.
   commit the storage state. The browser test requires a legitimate session;
   it installs no fake profile, API mock or auth override.
 
-## Execute
+## Automated fixture
+
+CORE now supplies `scripts/provision_cafe_browser_fixture.py`. Use a fresh,
+Alembic-migrated PostgreSQL database named exactly `saimor_cafe_e2e` with a
+non-superuser/NOBYPASSRLS application role. Both services must be isolated;
+do not load a production environment file. Set `DATABASE_URL` to that local
+database and `USE_POSTGRES=true`, `ENVIRONMENT=test`, `SAIMOR_ENV=test`.
+From the CORE checkout, using its installed Python environment:
+
+```sh
+export SAIMOR_CAFE_FIXTURE=disposable-local-only
+export PYTHONPATH=core
+python scripts/provision_cafe_browser_fixture.py --tag run1 --output /tmp/cafe-fixture-run1
+```
+
+The output directory must not exist. The script generates a one-hour test
+session and writes private files (mode 0600) without printing credentials.
+Start CORE against the same disposable database; build and start OS with
+local CORE URL and no local-preview flag. From the OS checkout:
+
+```sh
+node scripts/run-core-cafe-integration.mjs /tmp/cafe-fixture-run1
+```
+
+This consumes the generated IDs and local session file without manual copying.
+Use localhost as the OS host because the generated cookie is scoped to it.
+Destroy the isolated database and private fixture directory after the run;
+never upload or commit the session file.
+
+CORE CI checks fixture provisioning and authenticates the synthetic owner
+using the actual API. It does not yet execute the OS browser gate.
+
+## Execute manually (alternative)
 
 With the two isolated servers running, for example:
 
@@ -56,5 +88,5 @@ are not substitutes for network isolation.
 - Record both tested commit SHAs, run output and screenshots. Test failures are
   release blockers; do not hide them by falling back to local preview.
 
-Open: automated fixture provisioning, running the gate on the paired
-candidates, backup/restore rehearsal, then separately approved pilot release.
+Open: running the gate on the paired candidates, backup/restore rehearsal,
+then separately approved pilot release.
