@@ -1091,6 +1091,12 @@ body:has(.wd-universe[data-view='pixel']) .os-atmo { background: #05060d !import
 body:has(.wd-universe[data-view='pixel']) .os-shell__topbar { position: relative; z-index: 30; }
 /* The fixed cockpit (z-index 40) must not intercept shell navigation or company menus. */
 .os-shell[data-place='home'] .os-shell__topbar { position: relative; z-index: 41; }
+/* The cockpit is viewport-fixed, not relative to the shell header. Reserve a
+   separate HUD row so both the shell menu and the cockpit scope buttons can be clicked. */
+@media (min-width: 900px) {
+  .os-shell[data-place='home'] .ck .ck-top { top: 64px; }
+  .os-root:has(.os-preview-banner) .os-shell[data-place='home'] .ck .ck-top { top: 94px; }
+}
 
 /* ── Glas-Ansicht (konzept2 Übersicht, konzept4 geöffneter Planet; Marius 27.10.) ───────────────────
  * Keine Bahnen, keine Linien, keine Rahmen. Glasplaneten als transparente PNGs, MÔRA klein und scharf. */
