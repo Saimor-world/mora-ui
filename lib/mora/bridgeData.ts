@@ -1,3 +1,4 @@
+import type { OperationalStateDto } from '@/lib/api/operationalClient';
 import type { TodaySnapshot, TodaySourceMeta } from '@/lib/api/todayClient';
 import { greetingFor } from '@/lib/os-prototype/scene';
 
@@ -155,13 +156,39 @@ export type StageCard = {
   id: string;
   /** Echte Fakten statt Erklärung, z. B. die Absender. */
   facts?: string[];
-  kind: 'shift' | 'mail' | 'nightwatch' | 'next' | 'task';
+  kind: 'shift' | 'mail' | 'nightwatch' | 'next' | 'task' | 'process';
   urgent: boolean;
   eyebrow: string;
   title: string;
   detail: string;
-  primary: { label: string; target: 'calendar' | 'post' | 'nightwatch' | 'today' };
+  primary: { label: string; target: 'calendar' | 'post' | 'nightwatch' | 'today' | 'operational-book' };
 };
+/** Read-only MÔRA hint: a submitted approval is not yet a decision or a booking.
+ * Requires confirmed company scope and an actual matching handover from CORE.
+ * Never interprets arbitrary process state/payload fields as instructions. */
+export function operationalStageCard(state: OperationalStateDto | null, companyId: string | null, role?: string | null): StageCard | null {
+  if (!state || !companyId || state.company_id !== companyId || state.is_demo ||
+      !['owner', 'admin', 'system_owner'].includes(String(role)) ||
+      !Array.isArray(state.processes) || !Array.isArray(state.events)) return null;
+  const waiting = state.processes.filter(p => p.company_id === companyId &&
+    p.process_type === 'standard_approval' && p.current_step === 'submitted' &&
+    p.id && p.title && Number.isSafeInteger(p.version) && p.version > 0)
+    .flatMap(p => {
+      const latest = state.events.filter(e => e.company_id === companyId && e.process_id === p.id)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+      if (!latest || latest.to_step !== 'submitted' ||
+          typeof latest.payload?.department_id !== 'string' || !latest.payload.department_id.trim() ||
+          !['verwaltung-station', 'studio-station'].includes(latest.station)) return [];
+      return [p];
+    }).sort((a, b) => a.updated_at.localeCompare(b.updated_at) || a.id.localeCompare(b.id));
+  const process = waiting[0];
+  if (!process) return null;
+  return { id: `process:${companyId}:${process.id}:${process.version}`, kind: 'process', urgent: false,
+    eyebrow: 'CORE · Freigaben', title: 'Eine Entscheidung steht an',
+    detail: cleanTitle(process.title), facts: [cleanTitle(process.title)],
+    primary: { label: 'Vorgang ansehen', target: 'operational-book' } };
+}
+
 export function stageCard(snapshot: TodaySnapshot | null, now: number, briefingUnread?: number | null): StageCard | null {
   if (!snapshot) return null;
   const shift = openShifts(snapshot)[0];
