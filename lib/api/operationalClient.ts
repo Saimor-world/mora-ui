@@ -107,7 +107,7 @@ async function strictOperationalCall<T>(
 }
 
 function requireState(state: OperationalStateDto, companyId: string): void {
-  if (!state || state.company_id !== companyId ||
+  if (!state || state.company_id !== companyId || typeof state.is_demo !== 'boolean' ||
       !Array.isArray(state.processes) || !Array.isArray(state.events) || !Array.isArray(state.ledger_entries) ||
       ![...state.processes, ...state.events, ...state.ledger_entries].every(row => row?.company_id === companyId) ||
       ![state.base_till_cents, state.booked_revenue_cents, state.total_till_cents, state.receipts_count].every(Number.isSafeInteger)) {
