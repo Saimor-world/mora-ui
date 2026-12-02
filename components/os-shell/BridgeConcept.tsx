@@ -12,7 +12,8 @@ import type { TodaySnapshot, TodaySourceMeta } from '@/lib/api/todayClient';
 import type { FeatureManifest } from '@/features/types';
 import { AlarmClock, Bell, CalendarClock, CalendarDays, ChevronRight, Hammer, Wallet, Phone, Server, HardDrive, ListChecks, Mail, Users, Grid2X2, Keyboard, RefreshCw, Search, Sparkles, SunMoon, Timer } from 'lucide-react';
 import { SCENES, sceneFor, type SceneId } from '@/lib/os-prototype/scene';
-import { DAY_END, DAY_START, dayMarks, hhmm, instrumentLines, mailCounts, moraLine, stageCard, stations, untilText, upcomingEvents, countLabel, type InstrumentLine, type Station } from '@/lib/mora/bridgeData';
+import { DAY_END, DAY_START, dayMarks, hhmm, instrumentLines, mailCounts, moraLine, stageCard, operationalStageCard, stations, untilText, upcomingEvents, countLabel, type InstrumentLine, type Station } from '@/lib/mora/bridgeData';
+import { useSessionStore } from '@/lib/store/sessionStore';
 import { useDailyBriefing } from '@/lib/queries/useDailyBriefing';
 import { useOperationalBook } from '@/lib/queries/useOperationalBook';
 import { OperationalBook } from '@/features/werkstatt/ui/OperationalBook';
@@ -113,7 +114,13 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
   const marks=useMemo(()=>dayMarks(snapshot, now, 8),[snapshot, now]);
   const line=useMemo(()=>moraLine(snapshot, now, briefingUnread),[snapshot, now, briefingUnread]);
   const gauges=useMemo(()=>stations(snapshot, briefingUnread),[snapshot, briefingUnread]);
-  const card=useMemo(()=>stageCard(snapshot, now, briefingUnread),[snapshot, now, briefingUnread]);
+  const role = useSessionStore(s => s.user?.role);
+  const dayCard = useMemo(() => stageCard(snapshot, now, briefingUnread), [snapshot, now, briefingUnread]);
+  const processCard = useMemo(() => operations.valid && !operations.query.isError && !operations.query.isFetching
+    ? operationalStageCard(operations.data, operations.companyId, role) : null,
+    [operations.valid, operations.query.isError, operations.query.isFetching, operations.data, operations.companyId, role]);
+  // One calm hint at a time; critical incidents and today's urgent work retain priority.
+  const card = dayCard?.urgent ? dayCard : processCard ?? dayCard;
   const [dismissed,setDismissed]=useState<string|null>(null);
   useEffect(()=>{try{setDismissed(sessionStorage.getItem(DISMISS_KEY));}catch{/* privat */}},[]);
   const [asking,setAsking]=useState(false);
@@ -148,7 +155,13 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
   // Im Gespräch fliegt MÔRA in die Mitte über dem See und wird größer, sonst (Flug zu einem Planeten) kleiner.
   const flightScale=target.kind==='anchor'&&target.reason==='stage'?(phone?1.1:1.3):.7;
   const openNightwatch=()=>useOsShellStore.getState().setNightwatchOpen(true);
-  const openTarget=(t:'calendar'|'post'|'nightwatch'|'today')=>t==='calendar'?openLegacyApp('calendar'):t==='post'||t==='today'?onNavigate(t):openNightwatch();
+  const openTarget=(t:'calendar'|'post'|'nightwatch'|'today'|'operational-book')=>{
+    if (t === 'operational-book') {
+      if (operations.valid && operations.current() && processCard) setBookScope(operations.scope);
+      return;
+    }
+    return t==='calendar'?openLegacyApp('calendar'):t==='post'||t==='today'?onNavigate(t):openNightwatch();
+  };
   const later=()=>{if(!card)return;setDismissed(card.id);setAsking(false);try{sessionStorage.setItem(DISMISS_KEY,card.id);}catch{/* privat */}};
   // Cockpit: 4 Hauptinstrumente (Universe, Post, Heute, Mehr). MÔRA sitzt in der Mitte des Sees.
   // Suche, Kalender, Mitteilungen und Kontrollzentrum liegen unter Mehr bzw. als ruhige Leiste.
