@@ -20,15 +20,12 @@ export function readCachedToday(key: string): TodaySnapshot | null {
 function writeCachedToday(key: string, data: TodaySnapshot): void {
   try { localStorage.setItem(CACHE_PREFIX + key, JSON.stringify(data)); } catch { /* privat */ }
 }
-const isLocalhostRuntime = (): boolean =>
-  typeof window !== 'undefined' &&
-  process.env.NODE_ENV !== 'test' &&
-  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+const isLocalhostRuntime = (): boolean => process.env.NODE_ENV !== 'test' && isLocalPreview();
 
 /** Ersatzstand: Demo-Scope bekommt den fiktiven Datensatz, lokales HQ die Schiffs-Abteilungen, eigener Scope den letzten echten Stand. */
 export function fallbackToday(cacheKey: string, companyId: string | null, userId: string | null, tenantId: string | null): TodaySnapshot | null {
-  if (companyId?.startsWith('demo-')) return demoTodaySnapshot(companyId, userId ?? 'demo', tenantId ?? 'tenant-demo');
-  if (companyId === 'company-local-demo' || isLocalhostRuntime()) {
+  if (companyId === 'demo-morgenrot' && isLocalhostRuntime()) return demoTodaySnapshot(companyId, userId ?? 'demo', tenantId ?? 'tenant-demo');
+  if (companyId === 'company-local-demo') {
     return buildShipTodaySnapshot(companyId ?? 'company-local-demo', userId ?? 'user-local-demo', tenantId ?? 'tenant-local-demo');
   }
   return readCachedToday(cacheKey);
