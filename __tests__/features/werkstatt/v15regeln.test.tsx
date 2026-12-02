@@ -53,7 +53,10 @@ describe('2 Schreibtisch-Nahsicht ohne Overlay-Chrom', () => {
     fireEvent.click(screen.getByTestId('wk-hit-station'));
     const station = screen.getByTestId('wk-workstation');
     expect(station.closest('[data-testid="wk-close-station"]')).toBeTruthy();
-    expect(screen.getByTestId('wk-ledger-bar')).toBeInTheDocument();
+    // Without an authenticated demo principal this is a neutral customer workstation.
+    expect(screen.queryByTestId('wk-ledger-bar')).toBeNull();
+    expect(screen.queryByTestId('wk-weber-e2e-bar')).toBeNull();
+    expect(station).toHaveAttribute('data-station-kind', 'raum-station');
     expect(station.textContent).not.toMatch(/Scope:|Isolierte Demo-Sandbox|Idempotente Buchung|Dokumentenspur:/);
     expect(screen.queryByText(/Vorgang Kanzlei Weber \(12 Pers/)).toBeNull();
     expect(css()).not.toMatch(/\.wk-studio-panel[\s\S]{0,400}backdrop-filter:\s*blur/);
