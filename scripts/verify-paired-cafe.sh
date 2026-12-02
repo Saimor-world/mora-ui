@@ -50,6 +50,7 @@ mkdir -p "$run/home" "$run/data/logs"
 core_pid=''
 os_pid=''
 container_created=0
+phase='initialize disposable PostgreSQL'
 cleanup() {
   local status=$?
   trap - EXIT INT TERM
@@ -58,7 +59,7 @@ cleanup() {
   if [[ "$container_created" == 1 ]]; then "${docker_local[@]}" rm -f "$container" >/dev/null 2>&1 || true; fi
   rm -f "$run/fixture/storage-state.json"
   printf '%s\n' "$status" > "$run/exit-code"
-  echo "Paired test exit=$status; private evidence: $run"
+  echo "Paired test exit=$status; phase=$phase; private evidence: $run"
   exit "$status"
 }
 trap cleanup EXIT
@@ -86,11 +87,17 @@ SQL
 
 db="postgresql://cafe_app:$app_pw@127.0.0.1:55435/saimor_cafe_e2e"
 core_env=(env -i "PATH=$PATH" "HOME=$run/home" "DATA_DIR=$run/data" "ENVIRONMENT=test" "SAIMOR_ENV=test" "USE_POSTGRES=true" "DATABASE_URL=$db" "SAIMOR_ALEMBIC_DATABASE_URL=$db" "MORA_JWT_SECRET=$jwt" "PYTHONPATH=$core_dir/core" "SOURCE_SYNC_IMMEDIATE=false" "QUERY_TELEMETRY_PERSIST_PATH=" "SAIMOR_CAFE_FIXTURE=disposable-local-only")
+phase="migrate disposable database"
 (
   cd "$core_dir"
   "${core_env[@]}" "$core_python" -m alembic -c alembic.ini upgrade head
-  "${core_env[@]}" "$core_python" scripts/provision_cafe_browser_fixture.py --tag "$tag" --output "$run/fixture"
 ) > "$run/provision.log" 2>&1
+phase="provision disposable fixture"
+(
+  cd "$core_dir"
+  "${core_env[@]}" "$core_python" scripts/provision_cafe_browser_fixture.py --tag "$tag" --output "$run/fixture"
+) >> "$run/provision.log" 2>&1
+phase="start isolated CORE"
 (
   cd "$core_dir"
   exec setsid "${core_env[@]}" "$core_python" -m uvicorn app:app --app-dir core --host 127.0.0.1 --port 8081
@@ -110,16 +117,19 @@ wait_for http://127.0.0.1:8081/v1/health "$core_pid"
 # Fresh environment; no production provider keys or remote proxy fallback.
 browser_cache="${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}"
 os_env=(env -i "PATH=$PATH" "HOME=$run/home" "CI=true" "NEXT_TELEMETRY_DISABLED=1" "NEXT_PUBLIC_OS_PROTOTYPE=1" "NEXT_PUBLIC_OS_PREVIEW=" "SAIMOR_CORE_URL=http://127.0.0.1:8081" "NEXT_PUBLIC_SAIMOR_CORE_URL=http://127.0.0.1:8081" "NEXT_PUBLIC_CORE_API_URL=http://127.0.0.1:8081" "NEXT_PUBLIC_MORA_AGENT_URL=http://127.0.0.1:9" "PLAYWRIGHT_BROWSERS_PATH=$browser_cache")
+phase="build isolated OS"
 (
   cd "$os_dir"
   "${os_env[@]}" npm run build
 ) > "$run/os-build.log" 2>&1
+phase="start isolated OS"
 (
   cd "$os_dir"
   exec setsid "${os_env[@]}" npm start -- --hostname 127.0.0.1
 ) > "$run/os.log" 2>&1 &
 os_pid=$!
 wait_for http://localhost:3000/os "$os_pid"
+phase="browser acceptance"
 test_status=0
 (
   cd "$os_dir"
