@@ -51,3 +51,46 @@ jobs:
 
       - name: Production build
         run: npm run build
+
+
+  browser-preview:
+    name: Compiled bridge · Desktop and tablet
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      NEXT_PUBLIC_OS_PROTOTYPE: '1'
+      NEXT_PUBLIC_OS_PREVIEW: local
+      NEXT_TELEMETRY_DISABLED: '1'
+      SAIMOR_CORE_URL: http://127.0.0.1:9
+      NEXT_PUBLIC_SAIMOR_CORE_URL: http://127.0.0.1:9
+      NEXT_PUBLIC_CORE_API_URL: http://127.0.0.1:9
+      BASE_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Start isolated local preview
+        run: |
+          npm start -- --hostname 127.0.0.1 > /tmp/bridge-preview.log 2>&1 &
+          for i in {1..60}; do
+            if curl -fsS http://localhost:3000/os >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/bridge-preview.log
+          exit 1
+      - name: Inspect compiled desktop and tablet
+        run: npx playwright test e2e/bridge-preview.spec.ts --project=chromium
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: compiled-bridge-desktop-tablet
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 7

@@ -18,7 +18,7 @@ jest.mock('@/lib/queries/useNodes', () => ({ useUpdateNode: () => ({ mutate: jes
 jest.mock('@/lib/queries/useTeamMembers', () => ({ useTeamMembers: () => ({ data: [] }) }));
 jest.mock('@/lib/lea/useDayActions', () => ({ useDayActions: () => ({ setDone: jest.fn().mockResolvedValue(true), update: jest.fn(), addTask: jest.fn().mockResolvedValue(true) }) }));
 jest.mock('@/lib/api/http', () => ({ corePost: jest.fn() }));
-jest.mock('@/lib/os/useScopedToday', () => ({ invalidateToday: jest.fn() }));
+jest.mock('@/lib/os/useScopedToday', () => ({ invalidateToday: jest.fn(), useScopedToday: () => ({ snapshot: null, loading: false, loadError: null, activeCompanyId: 'c-mira', tenantId: 'tenant-test-head', userId: 'u-head' }) }));
 
 const customer = { id: 'u-head', email: 'head.test@saimor-test.invalid', role: 'member', tenant_id: 'tenant-test-head' };
 const hq = { id: 'u-hq', email: 'hq@saimor.world', role: 'member', tenant_id: TENANT_HQ };

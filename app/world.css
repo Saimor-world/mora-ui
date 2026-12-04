@@ -1089,6 +1089,22 @@ body:has(.wd-universe[data-view='pixel']) .os-atmo { background: #05060d !import
 @media (prefers-reduced-motion: reduce) { .wd-sky__twinkle { animation: none; } }
 /* Phase 2: opaque pixel sky is a fixed layer inside the universe's stacking context; keep the shell top bar above it */
 body:has(.wd-universe[data-view='pixel']) .os-shell__topbar { position: relative; z-index: 30; }
+/* The fixed cockpit (z-index 40) must not intercept shell navigation or company menus. */
+.os-shell[data-place='home'] .os-shell__topbar { position: relative; z-index: 41; }
+/* The cockpit is viewport-fixed, not relative to the shell header. Reserve a
+   separate HUD row so both the shell menu and the cockpit scope buttons can be clicked. */
+/* Contain the planet/moon z-indices within their scene, below the HUD.
+   The HUD's empty horizontal space remains transparent to planet clicks. */
+.os-shell[data-place='home'] .ck > .ck-scene { z-index: 1; }
+.os-shell[data-place='home'] .ck > .ck-top { pointer-events: none; }
+.os-shell[data-place='home'] .ck > .ck-top :is(button, a, select, input) { pointer-events: auto; }
+@media (min-width: 900px) {
+  .os-shell[data-place='home'] .ck .ck-top { top: 64px; }
+  .os-root:has(.os-preview-banner) .os-shell[data-place='home'] .ck .ck-top { top: 94px; }
+  /* Reserve the HUD row in the interactive sky, not just in the stacking order. */
+  html[data-dock='c'] .os-shell[data-place='home'] .ck[data-view='home'] .ck-sys--compact:not(.ck-sys--strip) { top: 112px !important; }
+  html[data-dock='c'] .os-root:has(.os-preview-banner) .os-shell[data-place='home'] .ck[data-view='home'] .ck-sys--compact:not(.ck-sys--strip) { top: 142px !important; }
+}
 
 /* ── Glas-Ansicht (konzept2 Übersicht, konzept4 geöffneter Planet; Marius 27.10.) ───────────────────
  * Keine Bahnen, keine Linien, keine Rahmen. Glasplaneten als transparente PNGs, MÔRA klein und scharf. */

@@ -7,6 +7,8 @@ import type { DeptWork, WorkTask } from '@/lib/universe/deptWork';
 import { stripFiktiv } from '@/lib/demo/morgenrot/stripFiktiv';
 import { shortDate } from '@/lib/lea/world';
 import { useDayActions } from '@/lib/lea/useDayActions';
+import { useScopedToday } from '@/lib/os/useScopedToday';
+import { departmentSignals } from '../model/departmentSignals';
 import { fetchNodeDetails, createNode, updateNode } from '@/lib/api/orgClient';
 import { renderMarkdown } from '@/lib/docs/markdown';
 import { buildShipTodaySnapshot, getDepartmentRoomContext, getShipNodeById } from '@/lib/universe/shipDepartments';
@@ -31,6 +33,8 @@ import { PaperSlip } from './PaperSlip';
 import { Book } from './Book';
 import { Mappe, weekNodesFrom } from './Mappe';
 import { TaskSheet } from './TaskSheet';
+import { OperationalBook } from './OperationalBook';
+import { CoreCafeProcess, useCoreCafeAvailable } from './CoreCafeProcess';
 import { DeskWorkstation, resolveStationKind } from './DeskWorkstation';
 import { CrewRelicAvatar } from '@/components/world/CrewRelicAvatar';
 import type { DeptMember, RoomKind } from '@/features/universe/ui/Workbench';
@@ -182,12 +186,15 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
   const [activeRoom, setActiveRoom] = useState<RoomKind>(resolvedRoomKind);
   useEffect(() => { setActiveRoom(roomKind ?? roomCtx.primaryRoom); }, [roomKind, roomCtx.primaryRoom]);
   const [activeFolder, setActiveFolder] = useState<string | null>(null);
+  const [operationalBook, setOperationalBook] = useState<{ task: WorkTask | null; companyId: string | null; departmentId: string } | null>(null);
+  const openOperationalBook = (task: WorkTask | null = null) => setOperationalBook({ task, companyId, departmentId: planet.id });
+  useEffect(() => { setOperationalBook(null); }, [companyId, planet.id]);
   const roomRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLDivElement>(null);
   // Direkt (Deep-Link): gleich am Ort. Mit Anflug: erst in den Raum, dann zum Ort hinein (siehe unten).
-  const [stack, setStack] = useState<Place[]>(() => (initial && initial.kind !== 'room' && !fromSpace ? [{ kind: 'room' }, initial] : [{ kind: 'room' }]));
-  const afterLanding = useRef<Place | null>(initial && initial.kind !== 'room' && fromSpace ? initial : null);
+  const [stack, setStack] = useState<Place[]>(() => (initial && initial.kind !== 'room' && (!fromSpace || reduced()) ? [{ kind: 'room' }, initial] : [{ kind: 'room' }]));
+  const afterLanding = useRef<Place | null>(initial && initial.kind !== 'room' && fromSpace && !reduced() ? initial : null);
   const [busy, setBusy] = useState(false);
   const [landed, setLanded] = useState(!fromSpace || reduced());
   const top = stack[stack.length - 1];
@@ -334,8 +341,9 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
   const pendingIn = useRef<Place | null>(null);
   const open = useCallback((p: Place) => {
     if (busy) return;
-    setBusy(true);
     const cur = stack[stack.length - 1];
+    if (cur.kind === p.kind && (!('id' in p) || ('id' in cur && cur.id === p.id))) return;
+    setBusy(true);
     const push = () => { pendingIn.current = p; setStack((s) => [...s, p]); };
     if (cur.kind !== 'room') zoom(cur, 'out', push); else push();
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -372,8 +380,7 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
   useEffect(() => {
     if (!landed || !afterLanding.current) return;
     const p = afterLanding.current;
-    afterLanding.current = null;
-    const t = window.setTimeout(() => open(p), 120);
+    const t = window.setTimeout(() => { afterLanding.current = null; open(p); }, 120);
     return () => window.clearTimeout(t);
   }, [landed, open]);
 
@@ -382,7 +389,7 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
     const k = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       const shell = useOsShellStore.getState();
-      if (shell.moraOpen || shell.paletteOpen || shell.controlOpen || shell.shortcutsOpen || document.querySelector('[data-ws-pop], [role="dialog"]')) return;
+      if (shell.moraOpen || shell.paletteOpen || shell.controlOpen || shell.shortcutsOpen || document.querySelector('[data-ws-pop], [role="dialog"], dialog[open]')) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || t.tagName === 'TEXTAREA' || t.tagName === 'INPUT')) { t.blur(); e.preventDefault(); return; }
       e.preventDefault();
@@ -394,6 +401,9 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
 
   const roomLabel = currentRoomMeta.shortLabel;
   const stationMeta = useMemo(() => resolveStationKind(planet.id, title, roomCtx.archetype, workScope), [planet.id, title, roomCtx.archetype, workScope]);
+  const coreCafeAvailable = useCoreCafeAvailable(companyId, stationMeta.kind, workScope);
+  const [coreCafeOpen, setCoreCafeOpen] = useState(false);
+  useEffect(() => { setCoreCafeOpen(false); }, [companyId, planet.id, coreCafeAvailable]);
   const nameOf = (p: Place) => (p.kind === 'room' ? roomLabel : p.kind === 'task' ? 'Eintrag' : p.kind === 'doc' ? 'Buch' : p.kind === 'station' ? stationMeta.deskLabel : 'Planung');
   const backTo = stack.length > 1 ? { label: nameOf(stack[stack.length - 2]), run: back } : { label: backLabel ?? 'Universe', run: back };
 
@@ -413,13 +423,13 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
     useOsShellStore.getState().setPhaseOverride(nextPhase);
   }, [world]);
 
-  const scopeKey = useMemo(() => resolveScopeKey(companyId, planet.id), [companyId, planet.id]);
+  const scopeKey = useMemo(() => workScope === 'customer' ? 'saimor-hq' : resolveScopeKey(companyId, planet.id), [workScope, companyId, planet.id]);
   const { state: opLedger, record: recordOp } = useOperationalLedger(scopeKey);
-  const shelfTemplates = useMemo(() => getShelfTemplatesForDepartment(planet.id, title), [planet.id, title]);
+  const shelfTemplates = useMemo(() => workScope === 'customer' || coreCafeAvailable ? [] : getShelfTemplatesForDepartment(planet.id, title), [workScope, coreCafeAvailable, planet.id, title]);
   const [shelfQuery, setShelfQuery] = useState('');
 
   const moraImpulse = useMemo(() => {
-    if (scopeKey === 'demo-morgenrot' && opLedger.kanzleiWeber.step4Booked) {
+    if (workScope !== 'customer' && scopeKey === 'demo-morgenrot' && opLedger.kanzleiWeber.step4Booked) {
       return {
         title: 'MÔRA · KANZLEI WEBER ABGESCHLOSSEN',
         text: opLedger.kanzleiWeber.oatMilkReorderPrepared
@@ -473,13 +483,16 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
           canReorderOatMilk: false,
         };
     }
-  }, [scopeKey, opLedger.kanzleiWeber, opLedger.oatMilkLiters, stationMeta.kind, stationMeta.badgeText, title, allTasks, docs.length]);
+  }, [workScope, scopeKey, opLedger.kanzleiWeber, opLedger.oatMilkLiters, stationMeta.kind, stationMeta.badgeText, title, allTasks, docs.length]);
 
   // Brett & Aktionen -----------------------------------------------------------------------------------
   const qc = useQueryClient();
   const [page, setPage] = useState(0);
   const [later, setLater] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
+  const [draftError, setDraftError] = useState('');
+  const [draftSaving, setDraftSaving] = useState(false);
+  const draftInFlight = useRef(false);
   const [docSlip, setDocSlip] = useState(false);
   const { addTask, setDone, update } = useDayActions(companyId);
   const laterPages = useMemo(() => { const p: WorkTask[][] = []; for (let i = 0; i < board.later.length; i += PER_PAGE) p.push(board.later.slice(i, i + PER_PAGE)); return p.length ? p : [[]]; }, [board.later]);
@@ -505,6 +518,7 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
       ...(old ?? { id: lecternDoc.id, title: clean(lecternDoc.name) }),
       content: nextText,
     }));
+    if (scopeKey === 'demo-morgenrot') return; // Local scenario documents never write to CORE.
     try {
       await updateNode(lecternDoc.id, { content: nextText, title: clean(lecternDoc.name), folder_id: lecternDoc.folderId || undefined });
     } catch {
@@ -513,6 +527,8 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
   };
 
   const appendAuditEntryToLectern = (entry: AuditEntry) => {
+    // Synthetic actions must never produce a document write into CORE.
+    if (workScope !== 'hq') return;
     const line = formatAuditMarkdownLine(entry);
     const base = lecternContent || `# ${lecternDoc ? clean(lecternDoc.name) : title}`;
     const marker = '## Dokumentenspur (Verifizierte Buchungen)';
@@ -528,7 +544,7 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
     const localId = `doc-local-${Date.now().toString(36)}`;
     let createdId = localId;
     try {
-      const res = await createNode({ folder_id: fid, title: t, name: t, type: 'document', content } as Parameters<typeof createNode>[0]);
+      const res = scopeKey === 'demo-morgenrot' ? null : await createNode({ folder_id: fid, title: t, name: t, type: 'document', content } as Parameters<typeof createNode>[0]);
       if (res && typeof (res as { id?: string }).id === 'string') createdId = (res as { id: string }).id;
     } catch {
       // Fallback: lokal sofort verfügbar
@@ -539,29 +555,41 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
   };
 
   const submitDraft = async () => {
+    if (draftInFlight.current) return;
     const v = (draft ?? '').trim();
-    if (!v) { setDraft(null); return; }
-    const ok = await addTask(v, newTaskFolder, null, planet.id);
-    if (ok) setDraft(null);
+    if (!v) { setDraft(null); setDraftError(''); return; }
+    if (!newTaskFolder && companyId !== 'company-local-demo' && !companyId?.startsWith('demo-')) {
+      setDraftError('Lege zuerst einen Ordner in dieser Abteilung an.');
+      return;
+    }
+    draftInFlight.current = true;
+    setDraftSaving(true);
+    setDraftError('');
+    try {
+      const ok = await addTask(v, newTaskFolder, null, planet.id);
+      if (ok) setDraft(null);
+      else setDraftError('Nicht bestätigt. Dein Entwurf bleibt erhalten.');
+    } catch {
+      setDraftError('Nicht bestätigt. Dein Entwurf bleibt erhalten.');
+    } finally {
+      draftInFlight.current = false;
+      setDraftSaving(false);
+    }
   };
 
-  // Signale (Post & Termine) für die Abteilung (0ms synchron aus TodaySnapshot)
-  const todaySnap = useMemo(
-    () => (companyId?.startsWith('demo-')
-      ? demoTodaySnapshot(companyId, 'demo', 'tenant-demo')
-      : buildShipTodaySnapshot(companyId ?? 'company-local-demo', 'user-local-demo', 'tenant-local-demo')),
-    [companyId]
-  );
-  const barMails = useMemo(() => {
-    const items = todaySnap?.mail?.items ?? [];
-    const deptItems = items.filter((m) => !m.department_id || m.department_id === planet.id || title.toLowerCase().includes((m.department_id ?? '').replace('dept-', '')));
-    return (deptItems.length > 0 ? deptItems : items).slice(0, 3);
-  }, [todaySnap, planet.id, title]);
-  const barEvents = useMemo(() => {
-    const evs = todaySnap?.calendar?.events ?? [];
-    const deptEvs = evs.filter((ev) => !ev.department_id || ev.department_id === planet.id || title.toLowerCase().includes((ev.department_id ?? '').replace('dept-', '')));
-    return (deptEvs.length > 0 ? deptEvs : evs).slice(0, 3);
-  }, [todaySnap, planet.id, title]);
+  // Explicit demo fixtures are separate from live company data.
+  const isFixtureCompany = companyId === 'company-local-demo' || Boolean(companyId?.startsWith('demo-'));
+  const scopedToday = useScopedToday({ enabled: !isFixtureCompany && Boolean(companyId) });
+  const todaySnap = useMemo(() => {
+    if (companyId?.startsWith('demo-')) return demoTodaySnapshot(companyId, 'demo', 'tenant-demo');
+    if (companyId === 'company-local-demo') return buildShipTodaySnapshot(companyId, 'user-local-demo', 'tenant-local-demo');
+    return !scopedToday.loading && !scopedToday.loadError &&
+      scopedToday.activeCompanyId === companyId && scopedToday.tenantId && scopedToday.userId &&
+      scopedToday.snapshot?.requested_scope.tenant_id === scopedToday.tenantId &&
+      scopedToday.snapshot.requested_scope.user_id === scopedToday.userId
+      ? scopedToday.snapshot : null;
+  }, [companyId, scopedToday.loading, scopedToday.loadError, scopedToday.activeCompanyId, scopedToday.tenantId, scopedToday.userId, scopedToday.snapshot]);
+  const { mails: barMails, events: barEvents } = useMemo(() => departmentSignals(todaySnap, companyId, planet.id), [todaySnap, companyId, planet.id]);
 
   const B = ROOM.board, COLS = 3, GAP = 18, PAD = 22;
   const cw = (B.w - PAD * 2 - GAP * (COLS - 1)) / COLS, ch = (B.h - PAD * 2 - GAP) / 2;
@@ -587,6 +615,8 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
   const activeSkyRect = roomSky(roomCtx.archetype);
   const activeMoraSeat = ROOM.moraSeat;
 
+  // Offer a next step from the visible board, not an arbitrary distant or undated task.
+  const firstTask = board.pages.flat().find(t => !t.done && (t.overdue || t.dueToday));
   const currentIndex = top.kind === 'task' ? order.findIndex(task => task.id === top.id) : -1;
   const nextTask = currentIndex >= 0 ? order[currentIndex + 1] : undefined;
   const taskOf = (id: string) => allTasks.find((t) => t.id === id) ?? null;
@@ -658,11 +688,20 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
           ) : null}
 
           <div className="wk-board" role="group" aria-label={`Einträge ${title}`} data-testid="wk-board" data-later={later ? '1' : undefined}>
+            {draft === null && cards.length === 0 && !later ? (
+              <div className="wk-board-empty" style={{ left: B.x + PAD, top: B.y + PAD, width: B.w - PAD * 2 }} data-testid="wk-board-empty">
+                <span>{activeFolder ? 'In diesem Ordner' : 'An diesem Brett'} liegt gerade nichts mit naher Fälligkeit.</span>
+                {board.later.length ? <small>Weitere Einträge liegen im Stapel „später“.</small> : <small>Du kannst einen Eintrag anlegen oder am Arbeitsplatz beginnen.</small>}
+              </div>
+            ) : null}
             {draft !== null ? (
               <div className="wk-card wk-card--new" style={slot(0)}>
-                <textarea autoFocus value={draft} placeholder="Neuer Eintrag" aria-label="Neuer Eintrag" data-testid="wk-new-card" maxLength={120}
-                  onChange={(e) => setDraft(e.target.value)} onBlur={() => void submitDraft()}
-                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void submitDraft(); } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setDraft(null); } }} />
+                <small className="wk-new-destination" data-testid="wk-new-destination">{newTaskFolder ? folderTitleById(newTaskFolder) : title}</small>
+                <textarea autoFocus value={draft} placeholder="Neuer Eintrag" aria-label="Neuer Eintrag" data-testid="wk-new-card" maxLength={120} readOnly={draftSaving}
+                  onChange={(e) => { setDraft(e.target.value); setDraftError(''); }}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void submitDraft(); } if (e.key === 'Escape' && !draftInFlight.current) { e.preventDefault(); e.stopPropagation(); setDraft(null); setDraftError(''); } }} />
+                {draftError ? <small role="alert" className="wk-new-error">{draftError}</small> : null}
+                <button className="wk-new-save" type="button" disabled={draftSaving || !draft.trim()} onClick={() => void submitDraft()} data-testid="wk-new-save">{draftSaving ? 'Speichert …' : 'Anlegen'}</button>
               </div>
             ) : null}
             {cards.slice(0, draft !== null ? PER_PAGE - 1 : PER_PAGE).map((t, i) => {
@@ -827,7 +866,7 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
               data-testid="wk-lamp-toggle"
             />
           ) : null}
-          {!close && moraImpulse.canReorderOatMilk ? (
+          {!close && !coreCafeAvailable && moraImpulse.canReorderOatMilk ? (
             <button
               type="button"
               className="wk-tag"
@@ -915,11 +954,18 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
                 </button>
               </div>
             </div>
+            {close.kind === 'task' && !taskOf(close.id) ? (
+              <div className="wk-missing-object" role="status" data-testid="wk-task-unavailable" style={{ left: 600, top: 310, width: 720 }}>
+                <h2>Eintrag nicht verfügbar</h2><p>Dieser Eintrag ist im aktuellen Raumstand nicht enthalten. Er wurde möglicherweise verschoben, oder der Zugriff fehlt.</p>
+                <button type="button" className="wk-folder-tab" onClick={backToRoom}>Zurück zum Aufgabenbrett</button>
+              </div>
+            ) : null}
             {close.kind === 'task' && taskOf(close.id) ? (
               <TaskSheet key={close.id} task={taskOf(close.id) as WorkTask} companyId={companyId} planetId={planet.id}
                 crumb={[title, folderName(taskOf(close.id))].filter(Boolean).join(' · ')}
                 docs={docs.filter((d) => d.folderId === taskOf(close.id)?.folderId).map((d) => ({ id: d.id, name: clean(d.name) }))}
                 onOpenDoc={(id) => { setLectern(id); open({ kind: 'doc', id }); }}
+                onOpenOperationalBook={() => openOperationalBook(taskOf(close.id))}
                 onNext={nextTask ? () => setStack(s => [...s.slice(0, -1), { kind: 'task', id: nextTask.id }]) : undefined}
                 back={backTo} />
             ) : null}
@@ -947,7 +993,9 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
             {close.kind === 'station' ? (
               <>
                 <DeskWorkstation
-                  stationKind={stationMeta.kind}
+                  stationKind={coreCafeAvailable ? 'raum-station' : stationMeta.kind}
+                  companyId={companyId}
+                  workScope={coreCafeAvailable ? 'customer' : workScope}
                   planetId={planet.id}
                   planetTitle={title}
                   crew={crew}
@@ -968,6 +1016,8 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
                   onClose={back}
                 />
                 <WorkDock back={backTo} actions={[
+                  { id: 'betriebsbuch', label: 'Betriebsbuch', run: () => openOperationalBook() },
+                  ...(coreCafeAvailable ? [{ id: 'core-cafe', label: 'CORE-Demo', run: () => setCoreCafeOpen(true) }] : []),
                   { id: 'buch', label: 'Buch am Pult', run: () => lecternDoc && open({ kind: 'doc', id: lecternDoc.id }), disabled: !lecternDoc },
                   { id: 'planung', label: 'Wochenmappe', run: () => open({ kind: 'planung' }) },
                 ]} />
@@ -978,13 +1028,22 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
         </div>
       ) : null}
 
+      {operationalBook && operationalBook.companyId === companyId && operationalBook.departmentId === planet.id ? (
+        <OperationalBook companyId={companyId} departmentId={planet.id} folderIds={planet.moons.map(m => m.id)} task={operationalBook.task} onClose={() => setOperationalBook(null)} />
+      ) : null}
+      {coreCafeOpen && coreCafeAvailable && companyId ? (
+        <CoreCafeProcess companyId={companyId} departmentId={planet.id} station={stationMeta.kind} onClose={() => setCoreCafeOpen(false)} />
+      ) : null}
       {!close && landed ? (
         <WorkDock back={backTo} actions={[
-          { id: 'station', label: stationMeta.badgeText, run: () => open({ kind: 'station' }) },
+          ...(firstTask ? [{ id: 'weiterarbeiten', label: firstTask.overdue ? 'Überfällig · öffnen' : 'Heute · öffnen', detail: firstTask.title, run: () => open({ kind: 'task' as const, id: firstTask.id }) }] : []),
+          { id: 'station', label: coreCafeAvailable ? 'CORE-Arbeitsplatz' : stationMeta.badgeText, run: () => open({ kind: 'station' }) },
+          ...(coreCafeAvailable ? [{ id: 'core-cafe', label: 'CORE-Demo', run: () => setCoreCafeOpen(true) }] : []),
+          { id: 'betriebsbuch', label: 'Betriebsbuch', run: () => openOperationalBook() },
           {
             id: 'neue-aufgabe',
             label: 'Neuer Eintrag',
-            run: () => { setLater(false); setPage(0); setDraft(''); },
+            run: () => { if (!draftInFlight.current) { setLater(false); setPage(0); setDraftError(''); setDraft(''); } },
           },
           { id: 'dokumente', label: 'Dokumente', run: () => setDocSlip((v) => !v), pressed: docSlip },
           { id: 'planung', label: 'Planung', run: () => open({ kind: 'planung' }) },

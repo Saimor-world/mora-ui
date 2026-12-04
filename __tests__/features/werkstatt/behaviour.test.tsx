@@ -13,14 +13,15 @@ import type { DemoPlanet } from '@/lib/demo/morgenrot/structure';
 const mutate = jest.fn();
 const update = jest.fn().mockResolvedValue(true);
 const setDone = jest.fn().mockResolvedValue(true);
+const addTask = jest.fn().mockResolvedValue(true);
 const corePost = jest.fn();
 let nodes: Record<string, { id: string; title: string; content: string }> = {};
 jest.mock('@/lib/api/orgClient', () => ({ fetchNodeDetails: jest.fn((id: string) => Promise.resolve(nodes[id])), createNode: jest.fn() }));
 jest.mock('@/lib/queries/useNodes', () => ({ useUpdateNode: () => ({ mutate }) }));
 jest.mock('@/lib/queries/useTeamMembers', () => ({ useTeamMembers: () => ({ data: [{ id: 'u1', name: 'Lea' }, { id: 'u2', name: 'Nina' }, { id: 'u3', name: 'Tarek' }] }) }));
-jest.mock('@/lib/lea/useDayActions', () => ({ useDayActions: () => ({ setDone, update, addTask: jest.fn().mockResolvedValue(true) }) }));
+jest.mock('@/lib/lea/useDayActions', () => ({ useDayActions: () => ({ setDone, update, addTask }) }));
 jest.mock('@/lib/api/http', () => ({ corePost: (...a: unknown[]) => corePost(...a) }));
-jest.mock('@/lib/os/useScopedToday', () => ({ invalidateToday: jest.fn() }));
+jest.mock('@/lib/os/useScopedToday', () => ({ invalidateToday: jest.fn(), useScopedToday: () => ({ snapshot: null, loading: false, loadError: null, activeCompanyId: null, tenantId: null, userId: null }) }));
 
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 import { useSessionStore } from '@/lib/store/sessionStore';
@@ -61,6 +62,7 @@ beforeAll(() => {
 });
 beforeEach(() => {
   jest.clearAllMocks();
+  addTask.mockReset().mockResolvedValue(true);
   // Bewegung reduziert: Kamerafahrten springen sofort an ihr Ziel (gleiche Logik, keine Wartezeit im Test).
   window.matchMedia = jest.fn().mockImplementation((q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener: jest.fn(), removeEventListener: jest.fn(), addListener: jest.fn(), removeListener: jest.fn() }));
   nodes = {};
@@ -485,5 +487,65 @@ describe('Jede Abteilung hat ihren eigenen physischen Raum (Möbel, Fenster & ec
     fireEvent.click(screen.getByTestId('wk-hit-shelf'));
     expect(screen.getByTestId('wk-shelf-templates')).toBeInTheDocument();
     u5();
+  });
+});
+
+
+it('opens the actual next board task directly and returns to the room', () => {
+  wrap(<Werkstatt planet={planet} work={work} planets={[]} companyId="c" today={TODAY} fromSpace={false} onExit={jest.fn()} />);
+  fireEvent.click(screen.getByTestId('wk-dock-weiterarbeiten'));
+  expect(screen.getByTestId('wk-task-sheet')).toBeInTheDocument();
+  expect(screen.getByTestId('wk-task-title')).toHaveValue('Aufgabe Nummer 5 im Laden');
+  fireEvent.click(screen.getByTestId('wk-close-back-room'));
+  expect(screen.getByTestId('werkstatt')).toHaveAttribute('data-place', 'room');
+});
+it('does not strand the user in an empty close-up for an unavailable task', () => {
+  wrap(<Werkstatt planet={planet} work={work} planets={[]} companyId="c" today={TODAY} initial={{ kind: 'task', id: 'missing' }} fromSpace={true} onExit={jest.fn()} />);
+  expect(screen.getByTestId('wk-task-unavailable')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Zurück zum Aufgabenbrett' }));
+  expect(screen.getByTestId('werkstatt')).toHaveAttribute('data-place', 'room');
+});
+
+
+describe('A clear next action on landing', () => {
+  it('names the exact overdue task and opens it directly', () => {
+    const current: DeptWork = { moons: new Map(), loose: [task(91, day(30)), task(92, TODAY), task(93, day(-2))], open: 3, overdue: 1 };
+    wrap(<Werkstatt planet={planet} work={current} planets={[]} companyId="c" today={TODAY} fromSpace={false} onExit={jest.fn()} />);
+    const action = screen.getByTestId('wk-dock-weiterarbeiten');
+    expect(action).toHaveAccessibleName('Überfällig · öffnen: Aufgabe Nummer 93 im Laden');
+    fireEvent.click(action);
+    expect(screen.getByTestId('werkstatt').dataset.place).toBe('task');
+    expect(useOsShellStore.getState().surfaceContext).toContain('Aufgabe Nummer 93');
+  });
+  it('does not present future or undated work as urgent on arrival', () => {
+    const current: DeptWork = { moons: new Map(), loose: [task(91, day(3)), task(92, null)], open: 2, overdue: 0 };
+    wrap(<Werkstatt planet={planet} work={current} planets={[]} companyId="c" today={TODAY} fromSpace={false} onExit={jest.fn()} />);
+    expect(screen.queryByTestId('wk-dock-weiterarbeiten')).not.toBeInTheDocument();
+    expect(screen.getByTestId('wk-hit-station')).toBeInTheDocument();
+  });
+});
+
+
+describe('Neuer Eintrag: bestätigte Ablage', () => {
+  it('shows the destination, preserves a failed draft and prevents duplicate submissions', async () => {
+    let finish!: (ok: boolean) => void;
+    addTask.mockImplementationOnce(() => new Promise<boolean>(resolve => { finish = resolve; }));
+    wrap(<Werkstatt planet={planet} work={work} planets={[]} companyId="c" today={TODAY} fromSpace={false} onExit={jest.fn()} />);
+    fireEvent.click(screen.getByTestId('wk-dock-neue-aufgabe'));
+    const input = screen.getByTestId('wk-new-card');
+    expect(screen.getByTestId('wk-new-destination')).toHaveTextContent('Planung');
+    fireEvent.change(input, { target: { value: 'Neue Vorbereitung' } });
+    fireEvent.blur(input);
+    expect(addTask).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: 'Enter' });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(addTask).toHaveBeenCalledTimes(1);
+    expect(addTask).toHaveBeenCalledWith('Neue Vorbereitung', 'f-plan', null, 'dept-laden');
+    await act(async () => { finish(false); });
+    expect(screen.getByTestId('wk-new-card')).toHaveValue('Neue Vorbereitung');
+    expect(screen.getByRole('alert')).toHaveTextContent('Nicht bestätigt');
+    fireEvent.click(screen.getByTestId('wk-new-save'));
+    await waitFor(() => expect(screen.queryByTestId('wk-new-card')).toBeNull());
+    expect(addTask).toHaveBeenCalledTimes(2);
   });
 });

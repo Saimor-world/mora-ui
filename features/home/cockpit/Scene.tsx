@@ -10,7 +10,7 @@ import type { DemoPlanet } from '@/lib/demo/morgenrot/structure';
 import { stripFiktiv } from '@/lib/demo/morgenrot/stripFiktiv';
 import { layoutOrbits, placeOnOrbit, type PlanetLabel } from '@/lib/universe/worldOrbits';
 import { PixelPlanet, PixelMoon } from '@/components/world/PixelPlanet';
-import type { DayMoon } from '@/lib/universe/dayMoons';
+import { planetDayActivity, type DayMoon } from '@/lib/universe/dayMoons';
 import { planetKind, seedOf } from '@/lib/universe/pixelArt';
 import { toneSlot } from '@/lib/universe/matteTone';
 
@@ -213,12 +213,12 @@ export function PlanetSystem({
     });
   }, [planets, size.width, size.height, compact]);
 
-  // Desktop-Home: ganzer Himmel, Tiefe nach echter Aktivität (Signal > Aufmerksamkeit > Ordner).
+  // Keep spatial memory: daily work changes the light, not the department's location.
   const skySlots = useMemo(() => {
     if (!compact || strip || size.width < 600) return null;
-    const weights = planets.map((p) => (signals?.get(p.id) ? 2 : 0) + (attention.has(p.id) ? 1 : 0) + Math.min(8, p.moons?.length ?? 0) / 8);
+    const weights = planets.map((p) => Math.min(8, p.moons?.length ?? 0) / 8);
     return skyLayout(weights, size.width, size.height, skyScale);
-  }, [planets, signals, attention, compact, strip, size.width, size.height, skyScale]);
+  }, [planets, compact, strip, size.width, size.height, skyScale]);
 
   return (
     <div
@@ -239,7 +239,8 @@ export function PlanetSystem({
         const folderCount = p.moons?.length ?? 0;
         const tint = tintForGlass(p.glass);
         const cleanTitle = stripFiktiv(p.title) || p.title;
-        const active = !!(signals?.get(p.id) || attention.has(p.id));
+        const activity = planetDayActivity(moons?.get(p.id));
+        const active = !!(signals?.get(p.id) || attention.has(p.id) || activity === 'overdue' || activity === 'today');
         const orbSize = strip ? 48 : Math.round((sky ? sky.size : (compact ? s.size * 0.9 : s.size) * activityScale(folderCount, active)) * scale);
         const mark = marks?.get(p.id);
 
@@ -251,6 +252,7 @@ export function PlanetSystem({
             type="button"
             className={active ? 'ck-planet ck-planet--active' : 'ck-planet'}
             data-active={active ? 'true' : undefined}
+            data-activity={activity}
             data-watch={mark?.watch ? 'true' : undefined}
             data-planet-key={p.id}
             data-depth={sky ? (sky.depth >= 0.5 ? 'near' : 'far') : undefined}
@@ -293,6 +295,7 @@ export function PlanetSystem({
             {mark?.watch ? <span className="ck-planet__ring" data-testid={`planet-ring-${p.id}`} aria-hidden /> : null}
             {mark?.overdue ? <span className="ck-planet__count" data-testid={`planet-count-${p.id}`} aria-label={`${mark.overdue} überfällig`}>{mark.overdue}</span> : null}
             <b>{cleanTitle}</b>
+            {activity ? <span className="ck-planet__activity" data-testid={`planet-activity-${p.id}`}><i aria-hidden />{activity === 'overdue' ? 'Überfällig' : activity === 'today' ? 'Heute' : 'Offen'}</span> : null}
             {(() => {
               const sig = signals?.get(p.id) ?? null;
               if (!sig) return null;
@@ -368,7 +371,7 @@ export function DayMoons({ moons, x, y, r, onTaskDone, onOpen, onOpenTask }: { m
         const isDone = done.has(m.id);
         const isOpen = open === m.id;
         return (
-          <div key={m.id} className="ck-daymoon" data-kind={m.kind} data-open={isOpen ? 'true' : undefined} data-done={isDone ? 'true' : undefined}
+          <div key={m.id} className="ck-daymoon" data-kind={m.kind} data-urgency={m.urgency} data-open={isOpen ? 'true' : undefined} data-done={isDone ? 'true' : undefined}
             style={{ ['--mx' as string]: `${Math.cos(a) * r}px`, ['--my' as string]: `${Math.sin(a) * r}px`, ['--md' as string]: `${-i * 1.3}s` }}>
             <button type="button" className="ck-daymoon__orb" aria-label={m.title} aria-expanded={isOpen}
               data-testid={`day-moon-${m.id}`} onClick={() => setOpen(isOpen ? null : m.id)} />

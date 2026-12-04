@@ -5,7 +5,7 @@ const tsx = fs.readFileSync(path.join(process.cwd(), 'components/os-shell/Bridge
 const q5 = css.slice(css.indexOf('/* q5 ·'));
 it('MÔRA is ~130px on desktop, scaled on phone, reflection follows', () => {
   expect(tsx).toMatch(/<JadeMora size=\{phone\?84:130\}/);
-  expect(tsx).toMatch(/jade-01\.png" alt="" width=\{100\} height=\{130\}/);
+  expect(tsx).toMatch(/src=\{JADE_MORA_SRC\} alt="" width=\{100\} height=\{100\}/);
   expect(q5).toMatch(/\.bridge__mora-reflect \{ width:100px; height:130px;/);
 });
 it('dock is one flowing glass band: a shared wave surface, borderless tiles that melt in, soft hover flow', () => {
