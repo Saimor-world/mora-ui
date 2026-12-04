@@ -3,6 +3,10 @@ Stand 14.10.2026 · Vorschlag im Draft-PR. Kein Auto-Deploy.
 
 Saimôr OS ist eine Oberfläche der einen MÔRA; CORE ist die Quelle für Auth, Rollen, Mandantenrechte, Änderungen und Datenwahrheit. Keine konkurrierende Agenten- oder Schreiblogik in der UI.
 
+## Geräte im SAIMÔR OS
+
+Die Desktop-Brücke ist der primäre Arbeitsplatz im Universe OS. Ausgangspunkt für Entwurf und Abnahme der Kommandozentrale ist die vorhandene Desktop-Ansicht. Das Smartphone hat die Rolle eines Companions. Seine Ansichten werden aus den Aufgaben abgeleitet, die unterwegs sinnvoll sind. Die mobile Website hat einen eigenen Gestaltungsauftrag.
+
 ## Arbeitsregeln
 - Vor Änderung aktuelle Komponenten, Tests, Navigation und vorhandene Integrationen prüfen. Kein zweites Control Center, App Center oder Labs nur als Kulissen bauen.
 - Bestehende Oberfläche konsolidieren: Platzhalter ehrlich markieren; echte Funktion nur behaupten, wenn belegt und benutzbar.
