@@ -1,0 +1,210 @@
+/* Morgenlicht (data-palette='3', Standard seit 05.12.2026): dasselbe Cockpit, im Licht hell und warm.
+   Selektoren mit :root:root, weil bridge-concept.css nach diesem Theme lädt.
+   Nur Farben, Licht und Glas. Struktur, Maße und Funktionen bleiben unverändert.
+   Palette aus der gemeinsamen SAIMÔR-Handschrift: Porzellan #FCFAF7, Flieder #DEDFFF, Pfirsich #FFD3A0,
+   Salbei, Violett #5141AC als Akzent, Indigo #292844 für Text. Jade bleibt nur für MÔRA. */
+
+:root:root[data-palette='3'] {
+  --ml-paper: #fcfaf7; --ml-lilac: #dedfff; --ml-peach: #ffd3a0; --ml-sage: #9fb8a3; --ml-iris: #5141ac; --ml-ink: #292844;
+  --ml-muted: #4d4763; --ml-faint: #6a6382; --ml-line: rgba(81, 65, 172, .16); --ml-line-strong: rgba(81, 65, 172, .28);
+  --ml-glass: rgba(252, 250, 247, .74); --ml-glass-strong: rgba(252, 250, 247, .88); --ml-glass-soft: rgba(255, 255, 255, .42);
+  --ml-shadow: 0 10px 28px rgba(41, 40, 68, .12), 0 1px 0 rgba(255, 255, 255, .8) inset;
+  --ml-gold: #d9a95b;
+
+  /* Himmel-Token aus world.css */
+  --pal-sky-top: #dedfff; --pal-sky-low: #f6dbe4; --pal-sky-tint: #fbe7d8;
+  --pal-neb-a: rgba(255, 211, 160, .28); --pal-neb-b: rgba(222, 223, 255, .32);
+  --pal-sky-filter: none; --pal-sky-filter-calm: none;
+  --pal-veil: linear-gradient(180deg, rgba(252, 250, 247, 0), rgba(252, 250, 247, .18));
+  --pal-orb-filter: saturate(.95) brightness(1.04) drop-shadow(0 8px 18px rgba(81, 65, 172, .18));
+  --pal-name-shadow: 0 0 2px rgba(252, 250, 247, .95), 0 0 12px rgba(252, 250, 247, .85);
+  --pal-glass: var(--ml-glass); --pal-glass-strong: var(--ml-glass-strong);
+  --pal-line: var(--ml-line); --pal-text: var(--ml-ink); --pal-muted: var(--ml-muted);
+
+  /* world.css-Grundtöne */
+  --wd-text: var(--ml-ink); --wd-text-base: var(--ml-ink); --wd-soft: var(--ml-muted); --wd-muted: var(--ml-faint);
+  --wd-line: var(--ml-line); --wd-line-strong: var(--ml-line-strong); --wd-card: var(--ml-glass-strong); --wd-glass: var(--ml-glass);
+
+  /* Brücke (bridge-concept.css): Dock und See im Morgenlicht */
+  --br-glass: var(--ml-glass); --br-glass-hi: rgba(255, 255, 255, .7); --br-line: var(--ml-line);
+  --br-text: var(--ml-ink); --br-mute: var(--ml-muted); --br-faint: var(--ml-faint);
+  --br-accent: var(--ml-iris); --br-amber: #a8600a; --br-red: #b2382c;
+  --dw-top: #f7f2fb; --dw-mid: #efe8f6; --dw-bot: #e7e0f1; --dw-rim: #ffffff; --dw-rim-hi: #ffffff;
+  --dw-plate: rgba(252, 250, 247, .62); --dw-plate-hi: rgba(255, 255, 255, .72);
+  --lake-pal: none; --lake-phase: none;
+}
+:root:root[data-palette='3'][data-phase] { --lake-phase: none; }
+
+/* Gestaltungs-Token des OS (osTokens.ts) – werden inline gesetzt, daher !important wie in world.css */
+:root:root[data-palette='3'] .os-root, :root:root[data-palette='3'] body {
+  --os-canvas: var(--ml-paper) !important; --os-canvas-raised: #ffffff !important;
+  --os-surface: rgba(255, 255, 255, .64) !important; --os-surface-strong: rgba(255, 255, 255, .8) !important; --os-surface-hover: rgba(255, 255, 255, .9) !important;
+  --os-overlay: rgba(41, 40, 68, .26) !important;
+  --os-hairline: rgba(41, 40, 68, .1) !important; --os-hairline-strong: rgba(41, 40, 68, .18) !important;
+  --os-text: var(--ml-ink) !important; --os-text-muted: var(--ml-muted) !important; --os-text-faint: var(--ml-faint) !important;
+  --os-accent: var(--ml-iris) !important; --os-accent-soft: rgba(81, 65, 172, .1) !important; --os-accent-line: rgba(81, 65, 172, .32) !important; --os-accent-ink: #ffffff !important;
+  --os-aura: rgba(255, 211, 160, .22) !important; --os-aura-secondary: rgba(222, 223, 255, .3) !important; --os-focus: rgba(81, 65, 172, .55) !important;
+  --os-glass: var(--ml-glass) !important; --os-glass-strong: var(--ml-glass-strong) !important; --os-glass-hover: rgba(255, 255, 255, .84) !important;
+  --os-glass-edge: var(--ml-line) !important; --os-glass-highlight: rgba(255, 255, 255, .7) !important; --os-glass-shadow: rgba(41, 40, 68, .14) !important;
+  --os-veil-calm-inner: rgba(252, 250, 247, .1) !important; --os-veil-calm-outer: rgba(252, 250, 247, .4) !important; --os-veil-universe: rgba(252, 250, 247, 0) !important;
+  color: var(--ml-ink);
+}
+
+/* Himmel: derselbe See wie bisher, im Morgenlicht statt bei Nacht */
+:root:root[data-palette='3'] .os-root .ck-space:not(.ck-universe-unified[data-style='pixel'] .ck-space),
+:root:root[data-palette='3'] .os-root .ck-universe-unified[data-style='glas'] .ck-space {
+  background: #efe6f3 url('/universe/universe-lake-morgen.jpg') center 58% / cover no-repeat !important;
+  filter: none !important;
+}
+:root:root[data-palette='3'] body .os-atmo, :root:root[data-palette='3'] body:has(.wd-universe) .os-atmo,
+:root:root[data-palette='3'] .fv, :root:root[data-palette='3'] .wd-interior {
+  background: linear-gradient(180deg, rgba(252, 250, 247, .12), rgba(252, 250, 247, .34)), url('/universe/universe-lake-morgen.jpg') center 58% / cover no-repeat #efe6f3 !important;
+  filter: none !important;
+}
+:root:root[data-palette='3'] .fv::before { background: var(--pal-veil) !important; }
+:root:root[data-palette='3'] .os-shell__topbar { background: transparent !important; box-shadow: none !important; }
+:root:root[data-palette='3'] .os-shell__topbar, :root:root[data-palette='3'] .os-shell__topbar :is(.os-button, button, a, span) { color: var(--ml-ink); }
+
+/* Universe: Planeten bleiben farbig und gut sichtbar, Beschriftung dunkel mit hellem Hof */
+:root:root[data-palette='3'] .os-shell:is([data-place='home'], [data-place='universe']) .ck-planet:not(.ck-planet--active) .glass-orb { filter: saturate(.92) brightness(1) drop-shadow(0 8px 18px rgba(81, 65, 172, .16)) !important; }
+:root:root[data-palette='3'] :is(.ck-planet, .wd-planet) :is(b, .wd-name, span) { color: var(--ml-ink) !important; text-shadow: var(--pal-name-shadow) !important; }
+:root:root[data-palette='3'] .os-shell:is([data-place='home'], [data-place='universe']) .ck-myc path { stroke: var(--ml-iris) !important; opacity: .16 !important; }
+:root:root[data-palette='3'] .ck-panel, :root:root[data-palette='3'] .ck-panel :is(h1, h2, h3, p, span, small, b, strong) { color: var(--ml-ink); text-shadow: none; }
+:root:root[data-palette='3'] .ck-panel :is(p, small) { color: var(--ml-muted); }
+:root:root[data-palette='3'] .ck-brand, :root:root[data-palette='3'] .ck-top, :root:root[data-palette='3'] .ck-top * { color: var(--ml-ink); text-shadow: none; }
+
+/* Dock-Rumpf, Wasser, Platte */
+:root:root[data-palette='3'] .bridge__hull { filter: drop-shadow(0 -10px 26px rgba(41, 40, 68, .1)); }
+:root:root[data-palette='3'] .bridge__hull path:last-of-type { filter: none; stroke-opacity: .7; }
+:root:root[data-palette='3'] .bridge__sparkle { display: none; }
+:root:root[data-palette='3'] .bridge__ripple { background: repeating-linear-gradient(180deg, transparent 0 7px, rgba(81, 65, 172, .04) 7px 8px); }
+:root:root[data-palette='3'] .bridge__reflect { opacity: .38; filter: blur(2.5px); }
+
+/* Tagesleiste */
+:root:root[data-palette='3'] .bridge__mark { background: var(--ml-iris); box-shadow: 0 0 0 3px rgba(81, 65, 172, .14); }
+:root:root[data-palette='3'] .bridge__mark[data-past='true'] { background: rgba(81, 65, 172, .35); }
+:root:root[data-palette='3'] .bridge__mark-label { background: rgba(255, 255, 255, .78); border-color: var(--ml-line); color: var(--ml-muted); box-shadow: 0 4px 12px rgba(41, 40, 68, .08); }
+:root:root[data-palette='3'] .bridge__now { box-shadow: 0 0 0 4px rgba(81, 65, 172, .16); }
+:root:root[data-palette='3'] .bridge__now i { text-shadow: 0 0 8px rgba(252, 250, 247, .9); }
+
+/* Flügel, Module, Agenten: Porzellan-Glas statt Petrol-Kacheln */
+@media (min-width: 1000px) and (min-height: 640px) {
+  :root:root[data-palette='3'] .os-shell .cockpit-wing, :root:root[data-palette='3'] .os-shell .cockpit-agents {
+    background: var(--ml-glass-soft); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .6), 0 12px 30px rgba(41, 40, 68, .1);
+    -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); color: var(--ml-ink);
+  }
+  :root:root[data-palette='3'] .os-shell .cockpit-wing h2 { color: var(--ml-muted); }
+  :root:root[data-palette='3'] .os-shell :is(.cockpit-wing button, .cockpit-wing__unavailable, .cockpit-module) {
+    background: var(--ml-glass); border-color: var(--ml-line); color: var(--ml-ink); box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 4px 14px rgba(41, 40, 68, .06);
+  }
+  :root:root[data-palette='3'] .os-shell .cockpit-agent { color: var(--ml-ink); }
+  :root:root[data-palette='3'] .os-shell .cockpit-agent + .cockpit-agent { border-inline-start-color: var(--ml-line); }
+  :root:root[data-palette='3'] .os-shell :is(.cockpit-wing small, .cockpit-module small, .cockpit-agent small, .cockpit-module > span) { color: var(--ml-muted); }
+  :root:root[data-palette='3'] .os-shell :is(.cockpit-wing button, .cockpit-module, button.cockpit-agent):is(:hover, :focus-visible, [aria-pressed='true']) { border-color: var(--ml-line-strong); background: rgba(255, 255, 255, .9); }
+  :root:root[data-palette='3'] .os-shell .cockpit-agent i { border-color: var(--ml-sage); background: radial-gradient(circle, var(--ml-sage) 0 18%, transparent 20%); }
+  :root:root[data-palette='3'] .os-shell .cockpit-mora-tools button { border-color: var(--ml-line); color: var(--ml-muted); background: rgba(255, 255, 255, .5); }
+  :root:root[data-palette='3'] .os-shell:is([data-place='home'], [data-place='universe']) .bridge__heart > .bridge__field {
+    border-color: rgba(217, 169, 91, .38);
+    background: radial-gradient(120% 90% at 50% 0%, rgba(255, 211, 160, .3), transparent 62%), var(--ml-glass);
+    box-shadow: 0 12px 30px rgba(41, 40, 68, .12), 0 1px 0 rgba(255, 255, 255, .9) inset;
+  }
+}
+
+/* MÔRAs Feld, Frage, Chips, Uhr, Apps */
+:root:root[data-palette='3'] .bridge__field { background: radial-gradient(120% 90% at 50% 0%, rgba(255, 211, 160, .3), transparent 62%), var(--ml-glass); border-color: rgba(217, 169, 91, .38); box-shadow: 0 12px 30px rgba(41, 40, 68, .12); }
+:root:root[data-palette='3'] .bridge__ask > button { background: rgba(255, 255, 255, .8); color: var(--ml-muted); border-color: var(--ml-line); }
+:root:root[data-palette='3'] .bridge__ask > button:hover { background: #ffffff; box-shadow: 0 0 0 4px rgba(81, 65, 172, .08); }
+:root:root[data-palette='3'] :is(.bridge__inst-actions button, .bridge__field-card button, .bridge__chips button, .bridge__chip) { background: rgba(255, 255, 255, .62); color: var(--ml-ink); border-color: var(--ml-line); }
+:root:root[data-palette='3'] .bridge__chip { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+:root:root[data-palette='3'] .bridge__clock b { color: var(--ml-ink); }
+:root:root[data-palette='3'] .bridge__app { color: var(--ml-ink); }
+:root:root[data-palette='3'] .bridge__app-icon { background: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(255, 255, 255, .62)); box-shadow: 0 1px 0 #fff inset, 0 6px 16px rgba(41, 40, 68, .12); }
+:root:root[data-palette='3'] .bridge__app[data-active='true'] .bridge__app-icon { color: var(--ml-iris); background: linear-gradient(180deg, #ffffff, #efeaff); }
+:root:root[data-palette='3'] .bridge__app[data-active='true']::after { background: var(--ml-iris); }
+:root:root[data-palette='3'] .bridge__beam { background: radial-gradient(ellipse at 50% 60%, rgba(255, 211, 160, .34), transparent 62%); }
+
+/* MÔRA bleibt das jadegrüne Licht; im hellen Raum hält sie eine feine goldene Fassung */
+:root:root[data-palette='3'] .bridge__mora { filter: drop-shadow(0 0 14px rgba(127, 212, 168, .55)) drop-shadow(0 0 2px rgba(217, 169, 91, .9)); }
+:root:root[data-palette='3'] .bridge__mora [data-testid='mora-mark'] { border-radius: 50%; box-shadow: 0 0 0 1.5px rgba(217, 169, 91, .85), 0 0 0 5px rgba(255, 211, 160, .25); }
+
+/* Fenster und Seiten: Porzellan-Glas, dunkle Schrift */
+:root:root[data-palette='3'] .os-surface { background: var(--ml-glass); border-color: rgba(255, 255, 255, .7); box-shadow: var(--ml-shadow); -webkit-backdrop-filter: blur(18px) saturate(130%); backdrop-filter: blur(18px) saturate(130%); }
+:root:root[data-palette='3'] .os-surface--quiet { background: transparent; box-shadow: none; border-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root:root[data-palette='3'] .os-continuity article { background: rgba(255, 255, 255, .6); border-color: var(--ml-line); }
+:root:root[data-palette='3'] .os-continuity button { color: var(--ml-ink); border-color: var(--ml-line-strong); background: rgba(255, 255, 255, .5); }
+:root:root[data-palette='3'] .os-continuity button:hover { border-color: var(--ml-iris); }
+:root:root[data-palette='3'] .os-shell__content { color: var(--ml-ink); }
+:root:root[data-palette='3'] .os-shell__content :is(.text-white, [class*='text-white/']) { color: var(--ml-ink) !important; }
+
+/* Kalender-Fäden ohne Scrollen sichtbar: Post-Spalten etwas niedriger, nur Desktop */
+@media (min-width: 1000px) and (min-height: 900px) {
+  :root:root[data-palette='3'] [data-testid='feature-post'] { gap: 16px; }
+  :root:root[data-palette='3'] [data-testid='feature-post'] .os-post-grid > .os-surface { max-height: 330px; overflow-y: auto; }
+}
+
+/* Grund hinter allen Seiten und Scheibenkante: hell statt Nachtblau */
+:root:root[data-palette='3'] body { background: #f3ecf4 url('/universe/universe-lake-morgen.jpg') center 58% / cover no-repeat fixed !important; color: var(--ml-ink); }
+:root:root[data-palette='3'][data-dock='c'] .os-shell::after {
+  background: linear-gradient(180deg, rgba(252, 250, 247, .3) 0, rgba(252, 250, 247, 0) 6%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .5), inset 0 0 120px rgba(81, 65, 172, .06);
+}
+:root:root[data-palette='3'][data-dock='c'] .os-shell::before { opacity: .35; }
+
+/* Dock: Werte und App-Symbole in Tinte */
+:root:root[data-palette='3'] .os-shell .cockpit-module strong { color: var(--ml-ink); }
+:root:root[data-palette='3'] .os-shell .cockpit-module > span { color: var(--ml-muted); }
+:root:root[data-palette='3'] .bridge__app-icon { color: var(--ml-ink); }
+:root:root[data-palette='3'] .bridge__app:hover .bridge__app-icon { background: #ffffff; }
+:root:root[data-palette='3'] .bridge__pill { background: rgba(252, 250, 247, .7); border-color: rgba(255, 255, 255, .8); box-shadow: 0 8px 24px rgba(41, 40, 68, .12); }
+
+/* Fenster: Rückblick-Karte (Tailwind white-Klassen) in Tinte */
+:root:root[data-palette='3'] .os-continuity :is(div, p, span, small, h3, h4, li) { color: var(--ml-ink); }
+:root:root[data-palette='3'] .os-continuity :is(p, small) { color: var(--ml-muted); }
+:root:root[data-palette='3'] .os-continuity [class*='border-white'] { border-color: var(--ml-line) !important; }
+
+/* MÔRA-Bühne: der See tritt im Morgenlicht zurück, MÔRA bleibt jade */
+:root:root[data-palette='3'] .mora-stage {
+  --ms-text: var(--ml-ink); --ms-mute: var(--ml-muted); --ms-line: var(--ml-line); --ms-accent: #3f9f78; --ms-amber: #a8600a;
+}
+:root:root[data-palette='3'] .mora-stage__veil {
+  background: radial-gradient(60% 55% at 50% 52%, rgba(127, 212, 168, .18), transparent 70%), radial-gradient(120% 90% at 50% 60%, rgba(252, 250, 247, .5), rgba(244, 238, 250, .78));
+}
+:root:root[data-palette='3'] :is(.mora-stage__tag, .mora-stage__close, .mora-stage__suggest button, .mora-stage__card button) { background: rgba(255, 255, 255, .7); box-shadow: 0 6px 18px rgba(41, 40, 68, .08); }
+:root:root[data-palette='3'] :is(.mora-stage__close:hover, .mora-stage__suggest button:hover) { background: #ffffff; }
+:root:root[data-palette='3'] .mora-stage__card { background: linear-gradient(180deg, rgba(127, 212, 168, .12), rgba(255, 255, 255, .78)); box-shadow: 0 10px 28px rgba(41, 40, 68, .1); }
+:root:root[data-palette='3'] .mora-stage__card[data-kind='problem'] { background: linear-gradient(180deg, rgba(255, 211, 160, .3), rgba(255, 255, 255, .8)); }
+:root:root[data-palette='3'] .mora-stage__input { background: rgba(255, 255, 255, .85); box-shadow: 0 0 0 4px rgba(127, 212, 168, .14), 0 12px 32px rgba(41, 40, 68, .12); }
+:root:root[data-palette='3'] .mora-stage__input button { background: rgba(41, 40, 68, .06); }
+:root:root[data-palette='3'] .mora-stage__input button.is-ready { color: #ffffff; }
+
+/* Konsolenbank unter den App-Symbolen und Knöpfe mit feiner Kante */
+:root:root[data-palette='3'] .bridge__body::after {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .7), rgba(252, 250, 247, .5)) !important;
+  border-color: rgba(255, 255, 255, .85) !important; box-shadow: 0 10px 30px rgba(41, 40, 68, .1), inset 0 1px 0 #ffffff !important;
+}
+:root:root[data-palette='3'] .os-button { box-shadow: inset 0 0 0 1px var(--ml-line-strong); }
+:root:root[data-palette='3'] :is(.os-tab[aria-selected='true'], [role='tablist'] [aria-selected='true'], .os-seg [aria-pressed='true']) {
+  background: rgba(81, 65, 172, .1) !important; border-color: rgba(81, 65, 172, .3) !important; color: var(--ml-ink) !important;
+}
+
+/* Schwebende Fenster (GlassPanel, z. B. Kalender): Porzellan-Glas, Tinte; Akzent Violett statt Grün */
+:root:root[data-palette='3'] .glass-panel-runtime {
+  background: radial-gradient(90% 65% at 12% -8%, rgba(255, 211, 160, .18), transparent 60%), rgba(252, 250, 247, .86) !important;
+  color: var(--ml-ink) !important; box-shadow: 0 24px 60px rgba(41, 40, 68, .18), inset 0 1px 0 #ffffff !important;
+}
+:root:root[data-palette='3'] .glass-panel-runtime > [class*='border-white'] { border-color: rgba(81, 65, 172, .14) !important; box-shadow: none !important; }
+:root:root[data-palette='3'] .glass-panel-runtime .pane-chrome { background: rgba(255, 255, 255, .55) !important; border-color: var(--ml-line) !important; }
+:root:root[data-palette='3'] .glass-panel-runtime .pane-app-mark { background: rgba(81, 65, 172, .08) !important; }
+:root:root[data-palette='3'] .glass-panel-runtime .pane-app-mark span, :root:root[data-palette='3'] .glass-panel-runtime [class*='bg-emerald'] { background-color: var(--ml-iris) !important; }
+:root:root[data-palette='3'] .glass-panel-runtime :is(.pane-titlebar, .pane-title-copy, .pane-title-copy *, .pane-control) { color: var(--ml-ink) !important; }
+:root:root[data-palette='3'] .glass-panel-runtime :is(.pane-context-line, .pane-context-line *, .pane-category) { color: var(--ml-muted) !important; }
+:root:root[data-palette='3'] .glass-panel-runtime :is([class*='text-emerald'], [class*='text-white'], [class*='text-slate'], [class*='text-zinc']) { color: var(--ml-ink) !important; }
+:root:root[data-palette='3'] .glass-panel-runtime :is([class*='text-emerald-500/'], [class*='text-white/'], [class*='text-emerald-400']) { color: var(--ml-iris) !important; }
+:root:root[data-palette='3'] .glass-panel-runtime [class*='bg-emerald-500/'] { background-color: rgba(81, 65, 172, .1) !important; border-color: rgba(81, 65, 172, .35) !important; }
+:root:root[data-palette='3'] .glass-panel-runtime [class*='border-white'] { border-color: var(--ml-line) !important; }
+:root:root[data-palette='3'] .glass-panel-runtime [class*='bg-white/'] { background-color: rgba(255, 255, 255, .6) !important; }
+:root:root[data-palette='3'] .glass-panel-runtime [class*='text-['] { color: var(--ml-ink); }
+:root:root[data-palette='3'] .glass-panel-runtime .bg-noise { display: none; }
+:root:root[data-palette='3'] .fixed.inset-0.bg-black.pointer-events-none { background: rgba(41, 40, 68, .6) !important; }
+:root:root[data-palette='3'] .glass-panel-runtime button.rounded-md { color: var(--ml-iris) !important; background-color: rgba(81, 65, 172, .08) !important; }
+:root:root[data-palette='3'] .ck-sys__core { color: var(--ml-muted) !important; text-shadow: var(--pal-name-shadow) !important; }

@@ -76,7 +76,8 @@ export function OsOnboarding({ live, navigate }: { live: boolean; navigate: (id:
               
               <div className="os-phase-row mt-3" role="group" aria-label="Farbwelt">
                 {([
-                  ['2', 'Polarlicht', 'Dunkel-Teal (Standard)'],
+                  ['3', 'Morgenlicht', 'Hell & warm (Standard)'],
+                  ['2', 'Polarlicht', 'Dunkel-Teal'],
                   ['1', 'Klare Nacht', 'Tiefes Schwarzblau'],
                   ['0', 'Warmer Kosmos', 'Bernstein & Kupfer'],
                 ] as const).map(([pId, label, sub]) => (

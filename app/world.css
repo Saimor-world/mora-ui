@@ -1610,13 +1610,13 @@ html[data-palette='2'] {
   --c-jade: 120,232,200; --c-jade-hi: 200,250,232; --c-warm: 255,142,112; --c-warm-hi: 255,200,140;
   --c-deep: 4,28,34; --c-raised: 18,66,74; --c-ink: 255,246,228;
 }
-html[data-palette='1'], html[data-palette='2'] {
+html[data-palette='1'], html:is([data-palette='2'], [data-palette='3']) {
   --hell-glass: var(--pal-glass); --hell-glass-strong: var(--pal-glass-strong);
   --hell-line: var(--pal-line); --hell-text: var(--pal-text); --hell-muted: var(--pal-muted);
   --wd-text-base: var(--pal-text);
 }
-html[data-palette='1'] .os-root, html[data-palette='2'] .os-root,
-html[data-palette='1'] body, html[data-palette='2'] body {
+html[data-palette='1'] .os-root, html:is([data-palette='2'], [data-palette='3']) .os-root,
+html[data-palette='1'] body, html:is([data-palette='2'], [data-palette='3']) body {
   --os-glass: var(--pal-glass) !important; --os-glass-strong: var(--pal-glass-strong) !important;
   --os-glass-hover: var(--pal-glass-strong) !important; --os-glass-edge: var(--pal-line) !important;
   --os-hairline: var(--pal-line) !important; --os-text: var(--pal-text) !important;
@@ -1625,10 +1625,10 @@ html[data-palette='1'] body, html[data-palette='2'] body {
   --os-accent-soft: rgba(var(--c-jade), .12) !important;
 }
 /* Raum: Foto wird über „color“-Blend in die Palette umgefärbt (Helligkeit/Sterne bleiben), Nebel als klarer Verlauf darüber. */
-html[data-palette='1'] body .os-atmo, html[data-palette='2'] body .os-atmo,
-html[data-palette='1'] .fv, html[data-palette='2'] .fv,
-html[data-palette='1'] .ck-space, html[data-palette='2'] .ck-space,
-html[data-palette='1'] .wd-interior, html[data-palette='2'] .wd-interior {
+html[data-palette='1'] body .os-atmo, html:is([data-palette='2'], [data-palette='3']) body .os-atmo,
+html[data-palette='1'] .fv, html:is([data-palette='2'], [data-palette='3']) .fv,
+html[data-palette='1'] .ck-space, html:is([data-palette='2'], [data-palette='3']) .ck-space,
+html[data-palette='1'] .wd-interior, html:is([data-palette='2'], [data-palette='3']) .wd-interior {
   background:
     radial-gradient(ellipse 55% 45% at 16% 10%, var(--pal-neb-a), transparent 70%),
     radial-gradient(ellipse 50% 42% at 84% 18%, var(--pal-neb-b), transparent 70%),
@@ -1636,31 +1636,31 @@ html[data-palette='1'] .wd-interior, html[data-palette='2'] .wd-interior {
     url('/universe/deep-space-warm.jpg') center / cover no-repeat var(--pal-sky-tint) !important;
   background-blend-mode: screen, screen, color, normal !important;
 }
-html[data-palette='1'] body .os-atmo, html[data-palette='2'] body .os-atmo,
-html[data-palette='1'] .ck-space, html[data-palette='2'] .ck-space { filter: var(--pal-sky-filter-calm) !important; }
-html[data-palette='1'] body:has(.wd-universe) .os-atmo, html[data-palette='2'] body:has(.wd-universe) .os-atmo,
-html[data-palette='1'] .fv, html[data-palette='2'] .fv { filter: var(--pal-sky-filter) !important; }
-html[data-palette='1'] .fv::before, html[data-palette='2'] .fv::before { background: var(--pal-veil) !important; }
-html[data-palette='1'] .glass-orb, html[data-palette='2'] .glass-orb { filter: var(--pal-orb-filter) !important; }
-html[data-palette='1'] .wd-planet .wd-name, html[data-palette='2'] .wd-planet .wd-name { color: var(--pal-text) !important; text-shadow: var(--pal-name-shadow) !important; }
+html[data-palette='1'] body .os-atmo, html:is([data-palette='2'], [data-palette='3']) body .os-atmo,
+html[data-palette='1'] .ck-space, html:is([data-palette='2'], [data-palette='3']) .ck-space { filter: var(--pal-sky-filter-calm) !important; }
+html[data-palette='1'] body:has(.wd-universe) .os-atmo, html:is([data-palette='2'], [data-palette='3']) body:has(.wd-universe) .os-atmo,
+html[data-palette='1'] .fv, html:is([data-palette='2'], [data-palette='3']) .fv { filter: var(--pal-sky-filter) !important; }
+html[data-palette='1'] .fv::before, html:is([data-palette='2'], [data-palette='3']) .fv::before { background: var(--pal-veil) !important; }
+html[data-palette='1'] .glass-orb, html:is([data-palette='2'], [data-palette='3']) .glass-orb { filter: var(--pal-orb-filter) !important; }
+html[data-palette='1'] .wd-planet .wd-name, html:is([data-palette='2'], [data-palette='3']) .wd-planet .wd-name { color: var(--pal-text) !important; text-shadow: var(--pal-name-shadow) !important; }
 html[data-palette='1'] :is(.fv-focus, .wd-focus, .fv-tile, .fv-action, .fv-hints, .os-wd),
-html[data-palette='2'] :is(.fv-focus, .wd-focus, .fv-tile, .fv-action, .fv-hints, .os-wd) {
+html:is([data-palette='2'], [data-palette='3']) :is(.fv-focus, .wd-focus, .fv-tile, .fv-action, .fv-hints, .os-wd) {
   background: var(--pal-glass) !important; border-color: var(--pal-line) !important; color: var(--pal-text) !important;
 }
-html[data-palette='1'] .os-wd__stage, html[data-palette='2'] .os-wd__stage {
+html[data-palette='1'] .os-wd__stage, html:is([data-palette='2'], [data-palette='3']) .os-wd__stage {
   background: radial-gradient(ellipse 70% 60% at 50% 40%, rgba(var(--c-raised), .9), rgba(var(--c-deep), .95)) !important;
 }
 /* Heute: Nachtwache-Karte aus derselben Palette (statt warmem Braun). */
-html:is([data-palette='1'], [data-palette='2']) .os-owl-card {
+html:is([data-palette='1'], [data-palette='2'], [data-palette='3']) .os-owl-card {
   background: linear-gradient(160deg, var(--pal-glass-strong), var(--pal-glass)) !important;
   border-color: var(--pal-line) !important; color: var(--pal-text) !important;
   box-shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 18px 40px -24px rgba(var(--c-deep), .8) !important;
 }
-html:is([data-palette='1'], [data-palette='2']) .os-owl-chip { background: rgba(var(--c-raised), .45) !important; border-color: var(--pal-line) !important; }
-html:is([data-palette='1'], [data-palette='2']) :is(.os-owl-chip__label, .os-owl-row__subject, .os-owl-row__time, .os-owl-eyebrow) { color: var(--pal-muted) !important; }
-html:is([data-palette='1'], [data-palette='2']) .os-owl-row__chev { color: var(--pal-line) !important; }
-html:is([data-palette='1'], [data-palette='2']) .os-owl-link { color: rgb(var(--c-warm-hi)) !important; }
-html:is([data-palette='1'], [data-palette='2']) .os-owl-needs { border-top-color: var(--pal-line) !important; }
+html:is([data-palette='1'], [data-palette='2'], [data-palette='3']) .os-owl-chip { background: rgba(var(--c-raised), .45) !important; border-color: var(--pal-line) !important; }
+html:is([data-palette='1'], [data-palette='2'], [data-palette='3']) :is(.os-owl-chip__label, .os-owl-row__subject, .os-owl-row__time, .os-owl-eyebrow) { color: var(--pal-muted) !important; }
+html:is([data-palette='1'], [data-palette='2'], [data-palette='3']) .os-owl-row__chev { color: var(--pal-line) !important; }
+html:is([data-palette='1'], [data-palette='2'], [data-palette='3']) .os-owl-link { color: rgb(var(--c-warm-hi)) !important; }
+html:is([data-palette='1'], [data-palette='2'], [data-palette='3']) .os-owl-needs { border-top-color: var(--pal-line) !important; }
 /* Polarlicht: hellerer Raum + sichtbares Aurora-Band. */
 html[data-palette='2'] body .os-atmo, html[data-palette='2'] .fv, html[data-palette='2'] .wd-interior {
   background:
@@ -1673,17 +1673,17 @@ html[data-palette='2'] { --pal-sky-top: #145060; --pal-sky-low: #1f6c74; --pal-s
 /* Kontrast-Nachschärfung (gemessen, WCAG AA). */
 html[data-palette='1'] { --pal-muted: rgba(226,232,255,.88); }
 html[data-palette='2'] { --pal-glass: rgba(6,36,44,.74); --pal-glass-strong: rgba(6,32,40,.86); --pal-muted: rgba(255,248,236,.92); }
-html:is([data-palette='1'], [data-palette='2']) { --wd-soft: var(--pal-muted); --wd-line: var(--pal-line); }
-html:is([data-palette='1'], [data-palette='2']) :is(.wd-view, .wd-roles, .os-shell__topbar .os-button) {
+html:is([data-palette='1'], [data-palette='2'], [data-palette='3']) { --wd-soft: var(--pal-muted); --wd-line: var(--pal-line); }
+html:is([data-palette='1'], [data-palette='2'], [data-palette='3']) :is(.wd-view, .wd-roles, .os-shell__topbar .os-button) {
   background: var(--pal-glass-strong) !important; color: var(--pal-text) !important; border-color: var(--pal-line) !important;
 }
-html:is([data-palette='1'], [data-palette='2']) { --wd-muted: var(--pal-muted); }
-html:is([data-palette='1'], [data-palette='2']) .os-root summary { color: var(--pal-text) !important; background-color: var(--pal-glass-strong) !important; }
-html:is([data-palette='1'], [data-palette='2']) .wd-tip__k { color: var(--pal-muted) !important; }
-html:is([data-palette='1'], [data-palette='2']) .wd-roles button { color: var(--pal-muted) !important; }
-html:is([data-palette='1'], [data-palette='2']) .wd-roles button[aria-pressed='true'] { color: var(--pal-text) !important; background: rgba(var(--c-jade), .22) !important; }
-html:is([data-palette='1'], [data-palette='2']) .pc-desk { color: var(--pal-text) !important; }
-html:is([data-palette='1'], [data-palette='2']) summary { color: var(--pal-text) !important; background-color: var(--pal-glass-strong) !important; }
+html:is([data-palette='1'], [data-palette='2'], [data-palette='3']) { --wd-muted: var(--pal-muted); }
+html:is([data-palette='1'], [data-palette='2'], [data-palette='3']) .os-root summary { color: var(--pal-text) !important; background-color: var(--pal-glass-strong) !important; }
+html:is([data-palette='1'], [data-palette='2'], [data-palette='3']) .wd-tip__k { color: var(--pal-muted) !important; }
+html:is([data-palette='1'], [data-palette='2'], [data-palette='3']) .wd-roles button { color: var(--pal-muted) !important; }
+html:is([data-palette='1'], [data-palette='2'], [data-palette='3']) .wd-roles button[aria-pressed='true'] { color: var(--pal-text) !important; background: rgba(var(--c-jade), .22) !important; }
+html:is([data-palette='1'], [data-palette='2'], [data-palette='3']) .pc-desk { color: var(--pal-text) !important; }
+html:is([data-palette='1'], [data-palette='2'], [data-palette='3']) summary { color: var(--pal-text) !important; background-color: var(--pal-glass-strong) !important; }
 html[data-palette='2'] :is(.wd-meta, .wd-planet .wd-name) { color: var(--pal-text) !important; text-shadow: 0 1px 2px rgba(2,22,28,.95), 0 0 10px rgba(2,22,28,.9), 0 0 22px rgba(2,22,28,.7) !important; }
 /* Visual refinement of #200. Presentation only: keep the existing pixel assets,
    palette, navigation, data states and hit targets. No orbit/state calculations. */
