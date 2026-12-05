@@ -6,7 +6,7 @@
 
 :root:root[data-palette='3'] {
   --ml-paper: #fcfaf7; --ml-lilac: #dedfff; --ml-peach: #ffd3a0; --ml-sage: #9fb8a3; --ml-iris: #5141ac; --ml-ink: #292844;
-  --ml-muted: #4d4763; --ml-faint: #6a6382; --ml-line: rgba(81, 65, 172, .16); --ml-line-strong: rgba(81, 65, 172, .28);
+  --ml-muted: #4a4964; --ml-faint: #4a4964; --ml-line: rgba(81, 65, 172, .16); --ml-line-strong: rgba(81, 65, 172, .28);
   --ml-glass: rgba(252, 250, 247, .74); --ml-glass-strong: rgba(252, 250, 247, .88); --ml-glass-soft: rgba(255, 255, 255, .42);
   --ml-shadow: 0 10px 28px rgba(41, 40, 68, .12), 0 1px 0 rgba(255, 255, 255, .8) inset;
   --ml-gold: #d9a95b;
@@ -208,3 +208,133 @@
 :root:root[data-palette='3'] .fixed.inset-0.bg-black.pointer-events-none { background: rgba(41, 40, 68, .6) !important; }
 :root:root[data-palette='3'] .glass-panel-runtime button.rounded-md { color: var(--ml-iris) !important; background-color: rgba(81, 65, 172, .08) !important; }
 :root:root[data-palette='3'] .ck-sys__core { color: var(--ml-muted) !important; text-shadow: var(--pal-name-shadow) !important; }
+
+/* ───────── Runde 2 „Morgenlicht farbig“: gesättigte Pastelltöne, klare Ränder, MÔRA zuerst ─────────
+   Bereiche: Flieder (Kommunikation), Apricot (Mitte/MÔRA), Salbei (Betrieb). Text Indigo #292844, Zweittext #4a4964. */
+:root:root[data-palette='3'] {
+  --ml-lilac-1: #dedfff; --ml-lilac-2: #c9c6f5; --ml-apricot-1: #ffd3a0; --ml-apricot-2: #f6be8a; --ml-sage-1: #d3e6d3; --ml-sage-2: #b3d1b8;
+  --ml-edge: rgba(81, 65, 172, .34); --ml-edge-sage: rgba(48, 98, 66, .4); --ml-ctl: rgba(81, 65, 172, .78);
+  --ml-shadow-c: 0 12px 30px rgba(60, 48, 130, .22), 0 2px 6px rgba(60, 48, 130, .14);
+  --ml-glass: rgba(222, 223, 255, .9); --ml-glass-strong: rgba(232, 232, 255, .96);
+  --os-surface: rgba(232, 230, 255, .9);
+  --dw-top: #d9cff5; --dw-mid: #cdbff0; --dw-bot: #bfaee6; --dw-rim: #5141ac; --dw-rim-hi: #5141ac;
+  --dw-plate: rgba(201, 198, 245, .5); --dw-plate-hi: rgba(255, 211, 160, .35);
+  --br-glass: rgba(222, 223, 255, .92); --br-line: var(--ml-edge);
+}
+:root:root[data-palette='3'] .os-root, :root:root[data-palette='3'] body {
+  --os-surface: rgba(232, 230, 255, .9) !important; --os-surface-strong: rgba(238, 236, 255, .96) !important; --os-surface-hover: #f1efff !important;
+  --os-hairline: rgba(81, 65, 172, .24) !important; --os-hairline-strong: rgba(81, 65, 172, .4) !important;
+  --os-glass: rgba(222, 223, 255, .9) !important; --os-glass-strong: rgba(232, 232, 255, .96) !important; --os-glass-edge: var(--ml-edge) !important;
+  --os-veil-calm-inner: rgba(150, 132, 224, .08) !important; --os-veil-calm-outer: rgba(246, 170, 140, .12) !important;
+}
+
+/* Himmel: Flieder oben, Rosé/Pfirsich am Horizont, satt statt milchig */
+:root:root[data-palette='3'] .os-root .ck-space:not(.ck-universe-unified[data-style='pixel'] .ck-space),
+:root:root[data-palette='3'] .os-root .ck-universe-unified[data-style='glas'] .ck-space {
+  background:
+    radial-gradient(95% 26% at 50% 61%, rgba(255, 150, 118, .42), transparent 72%),
+    linear-gradient(180deg, rgba(104, 84, 205, .34) 0%, rgba(176, 142, 228, .12) 38%, rgba(255, 170, 140, 0) 60%),
+    #d9c9ee url('/universe/universe-lake-morgen.jpg') center 58% / cover no-repeat !important;
+  filter: saturate(1.4) contrast(1.07) !important;
+}
+:root:root[data-palette='3'] body .os-atmo, :root:root[data-palette='3'] body:has(.wd-universe) .os-atmo,
+:root:root[data-palette='3'] .fv, :root:root[data-palette='3'] .wd-interior {
+  background: linear-gradient(180deg, rgba(150, 132, 224, .42), rgba(246, 170, 140, .3)), url('/universe/universe-lake-morgen.jpg') center 58% / cover no-repeat #cdbfee !important;
+  filter: saturate(1.35) contrast(1.05) !important;
+}
+:root:root[data-palette='3'] body { background: #cdbfee url('/universe/universe-lake-morgen.jpg') center 58% / cover no-repeat fixed !important; }
+
+/* Planet „General“: größer, farbig, klar vom Himmel abgesetzt */
+:root:root[data-palette='3'] .os-shell:is([data-place='home'], [data-place='universe']) .ck-planet { scale: 1.3; }
+:root:root[data-palette='3'] .os-shell:is([data-place='home'], [data-place='universe']) .ck-planet:not(.ck-planet--active) .glass-orb {
+  filter: saturate(1.25) contrast(1.08) brightness(.95) drop-shadow(0 10px 18px rgba(41, 40, 68, .45)) drop-shadow(0 0 2px rgba(41, 40, 68, .55)) !important;
+}
+:root:root[data-palette='3'] :is(.ck-planet, .wd-planet) :is(b, .wd-name, span) { color: var(--ml-ink) !important; font-weight: 600; text-shadow: 0 0 3px rgba(255, 255, 255, .95), 0 0 10px rgba(255, 255, 255, .8) !important; }
+:root:root[data-palette='3'] .ck-sys__core { color: var(--ml-ink) !important; }
+
+/* Brücke: erkennbare Form gegen den See */
+:root:root[data-palette='3'] .bridge__hull { filter: drop-shadow(0 -10px 22px rgba(60, 48, 130, .35)); }
+:root:root[data-palette='3'] .bridge__hull path:last-of-type { stroke: #5141ac !important; stroke-width: 2.5px !important; stroke-opacity: .85 !important; filter: none; }
+:root:root[data-palette='3'] .bridge__hull path:nth-last-of-type(2) { stroke: #ffd3a0 !important; stroke-opacity: .7 !important; stroke-width: 8px !important; }
+:root:root[data-palette='3'] .bridge__body::after {
+  background: linear-gradient(180deg, #e9e4ff, #d3cbf5) !important; border: 1.5px solid var(--ml-edge) !important;
+  box-shadow: 0 10px 26px rgba(60, 48, 130, .22), inset 0 1px 0 #fff !important;
+}
+:root:root[data-palette='3'] .bridge__pill { background: rgba(255, 244, 232, .85); border: 1.5px solid var(--ml-edge); box-shadow: 0 6px 18px rgba(60, 48, 130, .22); }
+:root:root[data-palette='3'] .bridge__app-icon { background: #fff7ee; border: 1.5px solid var(--ml-ctl); box-shadow: 0 3px 10px rgba(60, 48, 130, .22); color: var(--ml-ink); }
+:root:root[data-palette='3'] .bridge__app[data-active='true'] .bridge__app-icon { background: var(--ml-iris); color: #fff; }
+
+@media (min-width: 1000px) and (min-height: 640px) {
+  /* Flügel: links Flieder, rechts Salbei, je mit Kante und Schatten */
+  :root:root[data-palette='3'] .os-shell .cockpit-wing.cockpit-wing--port {
+    background: linear-gradient(160deg, var(--ml-lilac-1), var(--ml-lilac-2)); border: 1.5px solid var(--ml-edge); box-shadow: var(--ml-shadow-c);
+  }
+  :root:root[data-palette='3'] .os-shell .cockpit-wing.cockpit-wing--starboard {
+    background: linear-gradient(160deg, var(--ml-sage-1), var(--ml-sage-2)); border: 1.5px solid var(--ml-edge-sage); box-shadow: var(--ml-shadow-c);
+  }
+  :root:root[data-palette='3'] .os-shell .cockpit-wing h2 { color: var(--ml-ink); font-weight: 700; }
+  :root:root[data-palette='3'] .os-shell .cockpit-wing--port :is(button, .cockpit-wing__unavailable) { background: rgba(255, 255, 255, .55); border: 1.5px solid var(--ml-ctl); color: var(--ml-ink); box-shadow: none; }
+  :root:root[data-palette='3'] .os-shell .cockpit-wing--starboard :is(button, .cockpit-wing__unavailable) { background: rgba(255, 255, 255, .5); border: 1.5px solid rgba(48, 98, 66, .8); color: var(--ml-ink); box-shadow: none; }
+  :root:root[data-palette='3'] .os-shell .cockpit-wing--port button:is(:hover, :focus-visible, [aria-pressed='true']) { background: #fff; border-color: var(--ml-iris); }
+  :root:root[data-palette='3'] .os-shell .cockpit-wing--starboard button:is(:hover, :focus-visible, [aria-pressed='true']) { background: #fff; border-color: #2f6a45; }
+  /* Module: je Thema eine sichtbare Tönung */
+  :root:root[data-palette='3'] .os-shell .cockpit-module { border: 1.5px solid var(--ml-edge); box-shadow: 0 6px 16px rgba(60, 48, 130, .16); }
+  :root:root[data-palette='3'] .os-shell .cockpit-module--post { background: linear-gradient(160deg, #e6e4ff, #cfcaf7); }
+  :root:root[data-palette='3'] .os-shell .cockpit-module--today { background: linear-gradient(160deg, #ffe7cc, #fbcf9f); border-color: rgba(176, 100, 30, .45); }
+  :root:root[data-palette='3'] .os-shell .cockpit-module--work { background: linear-gradient(160deg, #ffe0cf, #f8c0a6); border-color: rgba(176, 80, 50, .45); }
+  :root:root[data-palette='3'] .os-shell .cockpit-module--finance { background: linear-gradient(160deg, #dcefdc, #bcd9c1); border-color: var(--ml-edge-sage); }
+  :root:root[data-palette='3'] .os-shell :is(.cockpit-wing small, .cockpit-module small, .cockpit-agent small, .cockpit-module > span) { color: var(--ml-muted); }
+  :root:root[data-palette='3'] .os-shell .cockpit-agents { background: linear-gradient(160deg, #e3f1e0, #cfe3d2); border: 1.5px solid var(--ml-edge-sage); box-shadow: var(--ml-shadow-c); }
+  :root:root[data-palette='3'] .os-shell .cockpit-agent { color: var(--ml-ink); }
+  /* Mitte: Apricot */
+  :root:root[data-palette='3'] .os-shell:is([data-place='home'], [data-place='universe']) .bridge__heart > .bridge__field {
+    background: linear-gradient(170deg, var(--ml-apricot-1), var(--ml-apricot-2)); border: 1.5px solid rgba(160, 90, 30, .55);
+    box-shadow: 0 12px 30px rgba(120, 60, 20, .28), inset 0 1px 0 rgba(255, 255, 255, .7);
+  }
+}
+:root:root[data-palette='3'] .bridge__field { background: linear-gradient(170deg, var(--ml-apricot-1), var(--ml-apricot-2)); border: 1.5px solid rgba(160, 90, 30, .55); }
+:root:root[data-palette='3'] .bridge__ask > button { background: #fff8f0; color: var(--ml-muted); border: 1.5px solid rgba(122, 62, 14, .92); }
+:root:root[data-palette='3'] :is(.bridge__inst-actions button, .bridge__field-card button, .bridge__chips button, .bridge__chip) { background: rgba(255, 248, 240, .85); color: var(--ml-ink); border: 1.5px solid rgba(122, 62, 14, .92); }
+:root:root[data-palette='3'] .bridge__mark-label { background: #fff3e4; border: 1.5px solid var(--ml-edge); color: var(--ml-ink); }
+:root:root[data-palette='3'] .bridge__clock b, :root:root[data-palette='3'] .bridge__status, :root:root[data-palette='3'] .bridge__status * { color: var(--ml-ink); }
+
+/* MÔRA: dunkler Indigo-Grund mit Pfirsich-Glow, Jade mit klarer Goldfassung */
+:root:root[data-palette='3'] .bridge__mora::before {
+  content: ''; position: absolute; z-index: -1; inset: -34px -42px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, #1f1d3d 0 36%, #3a2e86 50%, rgba(81, 65, 172, .55) 62%, rgba(255, 190, 120, .5) 70%, rgba(255, 190, 120, 0) 76%);
+  box-shadow: 0 0 40px 8px rgba(255, 170, 100, .45);
+}
+:root:root[data-palette='3'] .bridge__mora { filter: drop-shadow(0 0 18px rgba(127, 232, 178, .9)) drop-shadow(0 0 3px rgba(255, 210, 120, 1)); }
+:root:root[data-palette='3'] .bridge__mora [data-testid='mora-mark'] { box-shadow: 0 0 0 3px #e3a93f, 0 0 0 5px rgba(255, 240, 200, .9), 0 0 26px 6px rgba(255, 196, 96, .75); }
+:root:root[data-palette='3'] .bridge__mora[data-flying='true'] { filter: drop-shadow(0 12px 26px rgba(41, 40, 68, .5)) drop-shadow(0 0 14px rgba(127, 232, 178, .8)); }
+
+/* Fenster: Flieder-Flächen mit Kante; Post-Karten je eigene Tönung */
+:root:root[data-palette='3'] .os-surface { background: rgba(232, 230, 255, .92); border: 1.5px solid var(--ml-edge); box-shadow: var(--ml-shadow-c); }
+:root:root[data-palette='3'] .os-surface--quiet { background: transparent; border-color: transparent; box-shadow: none; }
+:root:root[data-palette='3'] .os-post-grid > .os-surface:nth-child(2) { background: linear-gradient(170deg, #ffe6c9, #fbd0a2); border-color: rgba(160, 90, 30, .5); }
+:root:root[data-palette='3'] #post-continuity { background: linear-gradient(170deg, #dcefdc, #c3dcc7); border-color: var(--ml-edge-sage); }
+:root:root[data-palette='3'] .os-continuity article { background: rgba(255, 255, 255, .6); border: 1.5px solid var(--ml-edge-sage); }
+:root:root[data-palette='3'] .os-button, :root:root[data-palette='3'] .os-continuity button { background: rgba(255, 255, 255, .7); border: 1.5px solid var(--ml-ctl); box-shadow: none; color: var(--ml-ink); }
+:root:root[data-palette='3'] .os-shell__topbar :is(.os-button, button) { background: rgba(255, 244, 232, .9); }
+:root:root[data-palette='3'] .glass-panel-runtime { background: linear-gradient(180deg, #e6e3ff, #d8d3fa) !important; border: 1.5px solid var(--ml-edge); box-shadow: 0 24px 60px rgba(41, 30, 110, .35), 0 2px 8px rgba(41, 30, 110, .2) !important; }
+:root:root[data-palette='3'] .glass-panel-runtime .pane-chrome { background: rgba(255, 255, 255, .45) !important; border-bottom: 1.5px solid var(--ml-edge) !important; }
+:root:root[data-palette='3'] .glass-panel-runtime [class*='bg-white/'] { background-color: rgba(255, 255, 255, .75) !important; border: 1px solid var(--ml-edge); }
+:root:root[data-palette='3'] .glass-panel-runtime .aspect-square { background-color: rgba(255, 255, 255, .7) !important; border: 1px solid var(--ml-edge); }
+:root:root[data-palette='3'] .glass-panel-runtime .aspect-square[class*='bg-emerald'] { background-color: rgba(255, 190, 120, .75) !important; border: 1.5px solid #b0641e; }
+
+/* MÔRA-Bühne: Flieder→Apricot statt Weiß */
+:root:root[data-palette='3'] .mora-stage__veil {
+  background: radial-gradient(55% 50% at 50% 50%, rgba(255, 190, 120, .55), transparent 72%), linear-gradient(180deg, rgba(190, 182, 245, .9), rgba(246, 190, 150, .86));
+}
+:root:root[data-palette='3'] :is(.mora-stage__tag, .mora-stage__close, .mora-stage__suggest button, .mora-stage__card button) { background: #fff6ea; border: 1.5px solid var(--ml-ctl); box-shadow: 0 6px 16px rgba(60, 48, 130, .22); color: var(--ml-ink); }
+:root:root[data-palette='3'] .mora-stage__card { background: linear-gradient(180deg, #fff1de, #ffdcb4); border: 1.5px solid rgba(160, 90, 30, .55); box-shadow: 0 12px 28px rgba(60, 48, 130, .25); }
+:root:root[data-palette='3'] .mora-stage__input { background: #fff8f0; border: 1.5px solid var(--ml-ctl); box-shadow: 0 0 0 5px rgba(255, 190, 120, .55), 0 12px 32px rgba(60, 48, 130, .3); }
+:root:root[data-palette='3'] .mora-stage__rings i { border-color: rgba(31, 29, 61, .55); box-shadow: 0 0 30px rgba(81, 65, 172, .35); }
+:root:root[data-palette='3'] .mora-stage__question { color: var(--ml-ink); font-weight: 400; }
+:root:root[data-palette='3'] .mora-stage { --ms-accent: #2f8a64; --ms-mute: #4a4964; }
+/* Zeit-Overlay hellt das Fenster-Hintergrundbild milchig auf, im Morgenlicht aus */
+:root:root[data-palette='3'] .os-atmo .os-atmo__temporal { display: none !important; }
+/* Universe: Planet nur leicht größer (oben ist weniger Platz als in der Brücke) */
+:root:root[data-palette='3'] .os-shell[data-place='universe'] .ck-planet { scale: 1.1; }
+:root:root[data-palette='3'] body .os-atmo, :root:root[data-palette='3'] body:has(.wd-universe) .os-atmo,
+:root:root[data-palette='3'] .fv, :root:root[data-palette='3'] .wd-interior { background-blend-mode: normal !important; }
