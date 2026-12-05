@@ -53,6 +53,20 @@ const PUBLIC_FILES = [
     "/begleiter-icon.svg",
 ];
 
+/**
+ * iPad-Konzept (statischer Klick-Prototyp mit Demo-Inhalten unter public/os-ipad/).
+ * Nur auf Vercel-Preview-Deployments frei – die sind selbst per Vercel Authentication
+ * geschützt. In Production (und überall sonst) bleibt der Pfad hinter dem Login.
+ */
+const IPAD_CONCEPT_PREFIX = "/os-ipad/";
+
+function isVercelPreviewHost(hostname: string): boolean {
+    const env = process.env.VERCEL_ENV || process.env.NEXT_PUBLIC_VERCEL_ENV;
+    if (env === "preview") return true;
+    if (env === "production") return false;
+    return hostname.endsWith(".vercel.app") && hostname.includes("-git-");
+}
+
 function isPublicPath(pathname: string): boolean {
     if (PUBLIC_PATHS.includes(pathname)) return true;
     if (process.env.NODE_ENV !== "production" && DEV_PUBLIC_PATHS.includes(pathname)) return true;
@@ -80,6 +94,10 @@ export async function middleware(request: NextRequest) {
     const isLocalhost = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
 
     if (isPublicPath(pathname)) {
+        return NextResponse.next();
+    }
+
+    if (pathname.startsWith(IPAD_CONCEPT_PREFIX) && isVercelPreviewHost(hostname)) {
         return NextResponse.next();
     }
 
