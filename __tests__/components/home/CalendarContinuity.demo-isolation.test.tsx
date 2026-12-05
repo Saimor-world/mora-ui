@@ -68,7 +68,7 @@ it('blocks the next scan step if demo begins during an existing calendar sync', 
   finishSync([]);
   await expect(scan).rejects.toThrow('in der Demo');
   expect(coreRequest).toHaveBeenCalledTimes(1);
-  expect(coreRequest.mock.calls[0][0]).toContain('/v1/calendar/fabric/sync');
+  expect(coreRequest.mock.calls[0][0]).toContain('/v3/calendar/fabric/sync');
 });
 
 it('invalidates the existing Today overview only after a valid CORE task receipt', async () => {

@@ -43,7 +43,7 @@ function makeRequest(tenant: string, userId: string, generation: number, demoGen
     if (operation === 'scan') {
       const start = new Date().toISOString().slice(0, 10);
       const end = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
-      await scopedCall(`/v1/calendar/fabric/sync?start_date=${start}&end_date=${end}`, {});
+      await scopedCall(`/v3/calendar/fabric/sync?start_date=${start}&end_date=${end}`, {});
       return scopedCall('/v3/continuity/calendar/scan', {});
     }
     if (!body) throw new Error('Vorschlag fehlt.');
