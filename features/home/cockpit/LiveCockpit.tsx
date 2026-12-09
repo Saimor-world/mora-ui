@@ -101,13 +101,14 @@ export function LiveCockpit({
     (user as { active_company_name?: string | null } | null)?.active_company_name ||
     'Dein Unternehmen';
   const companyName = stripFiktiv(rawCompanyName) || 'Dein Unternehmen';
-  const effectiveIsDemo =
+  // Presentation heuristics must never decide whether a task is saved to CORE.
+  const usesDemoTaskStorage =
     isDemo ||
     !!demoCompanyName(demoId) ||
-    hasFiktivMarker(rawCompanyName) ||
     user?.tenant_id === 'tenant-demo-morgenrot' ||
-    snapshot?.requested_scope?.tenant_id === 'tenant-demo-morgenrot' ||
-    /morgenrot/i.test(rawCompanyName);
+    snapshot?.requested_scope?.tenant_id === 'tenant-demo-morgenrot';
+  const effectiveIsDemo =
+    usesDemoTaskStorage || hasFiktivMarker(rawCompanyName) || /morgenrot/i.test(rawCompanyName);
 
   // Compute user first name for honest personalized greeting from session
   const cleanViewerName = propViewerName ? stripFiktiv(propViewerName) : null;
@@ -152,7 +153,7 @@ export function LiveCockpit({
       return true;
     };
     if (scopeCompanyId === 'demo-morgenrot' && isLocalPreview()) return task ? apply() : false;
-    if (effectiveIsDemo || scopeCompanyId === 'company-local-demo' || scopeCompanyId.startsWith('demo-') || isLocalDemoFallback()) {
+    if (usesDemoTaskStorage || scopeCompanyId === 'company-local-demo' || scopeCompanyId.startsWith('demo-') || isLocalDemoFallback()) {
       // Never acknowledge a synthetic write without a corresponding cache row.
       return task ? apply() : false;
     }
@@ -164,7 +165,7 @@ export function LiveCockpit({
         (updated.company_id && updated.company_id !== scopeCompanyId)) return false;
     void taskClient?.invalidateQueries({ queryKey: ['tasks'] });
     return apply();
-  }, [effectiveIsDemo, scopeCompanyId, taskClient, taskKey, taskScope]);
+  }, [usesDemoTaskStorage, scopeCompanyId, taskClient, taskKey, taskScope]);
 
   const planetSignals = useMemo(() => {
     const map = new Map<string, { isAlarm: boolean; reason: string }>();
