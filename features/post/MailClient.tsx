@@ -5,15 +5,30 @@ import { Button, Text } from '@/components/os-kit';
 import type { TodayTask } from '@/lib/api/todayClient';
 import { openLegacyApp } from '@/lib/os-prototype/legacyApps';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
+import { openMoraWorkspace } from '@/lib/os/openMoraWorkspace';
+import { currentMailDraftScope, mailDraftQuestion, replyTarget } from '@/lib/mail/mailDraft';
+import { capturePersonalSourceScope, usePersonalSourceKey } from '@/lib/demo/demoSourceGuard';
+import { useScopeCompanyId } from '@/lib/demo/demoStore';
+import { useNavStore } from '@/lib/store/navStore';
 import { useOriginalMail, type PostMessage } from './data/usePost';
 import { ORIGINAL_PROBLEM_TEXT, originalProblem, reconnectMailbox, returnFromOriginalMail } from './originalMail';
 import type { PostReturn } from '@/lib/os-prototype/shellStore';
 import { mailTime, senderAddress, senderName, unreadCount, visibleMail, type MailFilter, plainText } from './mailView';
 
-function askMora(m: PostMessage) {
-  const st = useOsShellStore.getState();
-  st.setMoraDraft(`Fasse diese Mail zusammen und schlage eine Antwort vor: „${m.subject || ''}“ von ${senderName(m)}`);
-  st.setMoraOpen(true);
+function askMora(m: PostMessage, companyId: string | null) {
+  // Reuse the native mail draft handoff: the initial question takes the
+  // read-only chat path, never the agentic action path or a mail send.
+  const mail = { ...m, from_addr: senderAddress(m), subject: m.subject || '', snippet: m.snippet || '' };
+  openMoraWorkspace({
+    source: 'mail',
+    sourcePaneId: 'os-post',
+    companyId,
+    label: `Antwort auf ${mail.subject}`,
+    references: [{ type: 'mail', id: m.id, scope: 'user' }],
+    draftQuestion: mailDraftQuestion(mail),
+    submitQuestion: true,
+    mailReply: replyTarget(mail),
+  });
 }
 
 /** Inbox list + reading pane. Only fields CORE delivers (/v3/mail/messages); nothing invented. */
@@ -22,6 +37,11 @@ export function MailClient({ items, live, relatedTasks = [], onOpenRelatedTask }
   const [navigationIssue, setNavigationIssue] = useState<{ mailId: string; taskId: string } | null>(null);
   const requestedId = useOsShellStore(s => s.postOpenId);
   const requestedBack = useOsShellStore(s => s.postReturn);
+  const companyId = useScopeCompanyId();
+  const navCompanyId = useNavStore(s => s.activeCompanyId);
+  const sourceKey = usePersonalSourceKey();
+  const sourceCurrent = capturePersonalSourceScope(sourceKey);
+  const draftScope = currentMailDraftScope();
   const [openId, setOpenId] = useState<string | null>(requestedId);
   const [originalId, setOriginalId] = useState<string | null>(requestedId);
   const [back, setBack] = useState<PostReturn | null>(requestedBack);
@@ -42,6 +62,14 @@ export function MailClient({ items, live, relatedTasks = [], onOpenRelatedTask }
   const summary = items.find(m => m.id === openId);
   const original = useOriginalMail(originalId === openId ? originalId : null, live);
   const open = (live && originalId === openId && original.data) || summary;
+  // A list summary or a stale result for a different mail is not the original.
+  const replyMail = live && originalId === openId && original.data && original.data.id === openId
+    && !original.isError && !original.isFetching && plainText(original.data.body_text)
+    && companyId === navCompanyId && sourceCurrent() ? original.data : null;
+  const prepareReply = () => {
+    if (!replyMail || !sourceCurrent() || draftScope !== currentMailDraftScope()) return;
+    askMora(replyMail, companyId);
+  };
   const problem = live && originalId === openId && original.isError ? originalProblem(original.error) : null;
   const linked = live && open && !problem ? relatedTasks.filter(t => t.source?.kind === 'mail' && t.source.mail_id === open.id) : [];
   const backToEntry = back ? (
@@ -117,7 +145,7 @@ export function MailClient({ items, live, relatedTasks = [], onOpenRelatedTask }
               </section>
             ) : null}
             <div className="os-mail__actions">
-              <Button size="sm" onClick={() => askMora(open)}><Sparkles size={14} aria-hidden /> Antwort mit MÔRA</Button>
+              <Button size="sm" disabled={!replyMail} onClick={prepareReply}><Sparkles size={14} aria-hidden /> Antwort mit MÔRA</Button>
               <Button size="sm" variant="ghost" onClick={() => openLegacyApp('mail')}><ExternalLink size={14} aria-hidden /> Zum Postfach</Button>
             </div>
             <Text variant="meta" className="mt-3">MÔRA entwirft, gesendet wird nur von dir.</Text>
