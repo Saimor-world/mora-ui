@@ -24,6 +24,7 @@ import { GLASS_SHEET_PRESENTATION } from '@/lib/os/glassSheet';
 import { usePaneStore } from '@/lib/store/paneStore';
 import { readMoraWorkspaceIntent, currentMoraIdentityKey } from '@/lib/os/openMoraWorkspace';
 import { currentMailDraftScope, useMailDraftStore, type MailReplyTarget } from '@/lib/mail/mailDraft';
+import { captureOpenPostOriginal } from './openPostOriginal';
 import { MoraFace } from '@/components/mora/MoraFace';
 import { isLikelyFileOperationIntent, shouldPreferAgenticLoop } from '@/lib/chat/intent';
 import { renderMarkdown, normalizeAgentResponse, extractPlanId } from '@/lib/chat/format';
@@ -240,7 +241,7 @@ export default function ChatApp({ paneId, initialData }: AppProps) {
     const messageScrollRef = useRef<HTMLDivElement>(null);
     const followConversationRef = useRef(true);
     const lastUserMessageRef = useRef<string | null>(null);
-    const [mailReplyRequest, setMailReplyRequest] = useState<{ target: MailReplyTarget; questionId: string; identity: string; companyId: string | null } | null>(null);
+    const [mailReplyRequest, setMailReplyRequest] = useState<{ target: MailReplyTarget; questionId: string; identity: string; companyId: string | null; openOriginal: (() => void) | null } | null>(null);
     const directRequest = useRef(0);
     useEffect(() => () => {
         ++directRequest.current;
@@ -1081,6 +1082,7 @@ export default function ChatApp({ paneId, initialData }: AppProps) {
                 setMailReplyRequest(launch?.source === 'mail' && launch.mailReply ? {
                     target: launch.mailReply, questionId: userMessage.id,
                     identity: launch.identityKey, companyId: launch.requestedCompanyId,
+                    openOriginal: captureOpenPostOriginal(launch, paneId),
                 } : null);
                 setMessages(prev => [...prev, userMessage]);
                 setInput('');
@@ -1370,7 +1372,12 @@ export default function ChatApp({ paneId, initialData }: AppProps) {
                                             {activeMailReply?.questionId === msg.id ? (
                                                 <div className="text-sm leading-relaxed">
                                                     <p>Bitte formuliere einen prüfbaren Antwortentwurf auf diese Mail.</p>
-                                                    <details className="mt-2 text-white/65"><summary className="cursor-pointer">Mail und Auftrag ansehen</summary><p className="mt-3 whitespace-pre-wrap break-words">{msg.content}</p></details>
+                                                    {activeMailReply.openOriginal && (
+                                                        <button type="button" className="mt-2 underline underline-offset-2" onClick={activeMailReply.openOriginal}>
+                                                            Originalmail öffnen
+                                                        </button>
+                                                    )}
+                                                    <details className="mt-2 text-white/65"><summary className="cursor-pointer">Zitat und Auftrag ansehen</summary><p className="mt-3 whitespace-pre-wrap break-words">{msg.content}</p></details>
                                                 </div>
                                             ) : <div
                                                 className={`${isFullscreen ? 'text-base' : 'text-sm'} leading-relaxed max-w-none`}

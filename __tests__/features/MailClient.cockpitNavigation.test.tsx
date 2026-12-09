@@ -4,6 +4,7 @@ import { MailClient } from '@/features/post/MailClient';
 import { useOriginalMail } from '@/features/post/data/usePost';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 import { readMoraWorkspaceIntent } from '@/lib/os/openMoraWorkspace';
+import { captureOpenPostOriginal } from '@/apps/chat/openPostOriginal';
 import { usePaneStore } from '@/lib/store/paneStore';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import { useNavStore } from '@/lib/store/navStore';
@@ -139,6 +140,23 @@ describe('Antwort mit MÔRA uses the native reply workflow', () => {
     expect(useMailDraftStore.getState().drafts).toBe(before);
     expect(useMailDraftStore.getState().drafts[scope]?.sending).toBe(false);
     expect(useOsShellStore.getState().moraDraft).toBeNull();
+  });
+
+  it('returns from a captured MÔRA source to the selected original in the Post reading pane', () => {
+    render(<MailClient items={twins} live />);
+    fireEvent.click(screen.getAllByTestId('post-mail-row')[1]);
+    fireEvent.click(screen.getByRole('button', { name: 'Antwort mit MÔRA' }));
+    const launch = readMoraWorkspaceIntent();
+    if (!launch) throw new Error('Missing MÔRA launch');
+    const goBack = captureOpenPostOriginal(launch, 'chat-main');
+    expect(goBack).not.toBeNull();
+    fireEvent.click(screen.getAllByTestId('post-mail-row')[0]);
+    expect(within(screen.getByTestId('post-mail-pane')).getByText(originals[0].body_text)).toBeInTheDocument();
+    act(() => { goBack?.(); });
+    const pane = within(screen.getByTestId('post-mail-pane'));
+    expect(pane.getByText(originals[1].body_text)).toBeInTheDocument();
+    expect(pane.queryByText(originals[0].body_text)).not.toBeInTheDocument();
+    expect(useMailDraftStore.getState().drafts).toEqual({});
   });
 
   it.each(['loading', 'error', 'wrong-id', 'preview-only', 'not-live'] as const)('does not prepare a reply from %s data', (state) => {
