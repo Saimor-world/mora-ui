@@ -75,12 +75,25 @@ jwt="$(openssl rand -hex 32)"
   -e "POSTGRES_USER=ci_admin" -e "POSTGRES_PASSWORD=$admin_pw" -e POSTGRES_DB=postgres \
   -p 127.0.0.1:55435:5432 postgres:15-alpine > /dev/null
 container_created=1
+phase='wait for authenticated PostgreSQL TCP readiness'
+# The image entrypoint starts a temporary Unix-socket-only server during initdb.
+# Wait for the final TCP server AND a successful authenticated query, not that socket.
+admin_psql=("${docker_local[@]}" exec -i -e "PGPASSWORD=$admin_pw" -e PGCONNECT_TIMEOUT=2 "$container" psql -X -w -h 127.0.0.1 -U ci_admin -d postgres)
+db_ready=0
 for i in {1..60}; do
-  if "${docker_local[@]}" exec "$container" pg_isready -U ci_admin -d postgres >/dev/null 2>&1; then break; fi
+  if "${admin_psql[@]}" -Atqc 'SELECT 1' > "$run/postgres-ready.log" 2>&1; then
+    db_ready=1
+    break
+  fi
   sleep 1
 done
-"${docker_local[@]}" exec "$container" pg_isready -U ci_admin -d postgres >/dev/null
-"${docker_local[@]}" exec -i "$container" psql -v ON_ERROR_STOP=1 -U ci_admin -d postgres >/dev/null <<SQL
+if [[ "$db_ready" != 1 ]]; then
+  echo 'Disposable PostgreSQL did not reach authenticated TCP readiness.' >&2
+  exit 1
+fi
+phase='create disposable database and restricted application role'
+# Keep SQL diagnostics (which can include synthetic credentials) private.
+"${admin_psql[@]}" -v ON_ERROR_STOP=1 > "$run/postgres-setup.log" 2>&1 <<SQL
 CREATE ROLE cafe_app LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB PASSWORD '$app_pw';
 CREATE DATABASE saimor_cafe_e2e OWNER cafe_app;
 SQL
