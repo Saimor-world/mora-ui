@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from 'react';
+import { JADE_MORA_SRC } from '@/components/world/JadeMora';
 import s from './StarCentral.module.css';
 import { startSky } from './starCentralSky';
 
@@ -103,8 +104,8 @@ export function StarCentral({ mode = 'login', firm, className, showMora = true, 
             <div className={`${s.L} ${s.haze}`} />
             {focus && <div className={`${s.L} ${s.focus}`} />}
             {showMora && <div className={`${s.L} ${s.glow}`} />}
-            {showMora && <>{/* eslint-disable-next-line @next/next/no-img-element -- Pixel-Sprite, bewusst ohne Next-Optimierung */}
-            <img ref={mora} className={s.mora} src="/star-central/mora.png" alt="" width={92} height={92} draggable={false} /></>}
+            {showMora && <>{/* eslint-disable-next-line @next/next/no-img-element -- Jade-Licht, statisches Marken-Asset */}
+            <img ref={mora} className={s.mora} src={JADE_MORA_SRC} alt="" width={92} height={92} draggable={false} /></>}
             {firm && !calm && <div className={s.firm}><i>{initials}</i>{firm}</div>}
             {calm && <div className={s.time}>{time}</div>}
         </div>
