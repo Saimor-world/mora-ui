@@ -768,3 +768,311 @@ html[data-os-work] .bridge__body::after {
 .bridge__glow small { font:600 10px/1 var(--br-font); letter-spacing:.12em; text-transform:uppercase; color:rgba(238,246,241,.62); }
 /* See bleibt frei: keine Kachelwand mehr im Deck. */
 .bridge__deck .bridge__inst { display:none; }
+
+.cockpit-wing, .cockpit-module, .cockpit-mora-tools, .cockpit-agents { display: none; }
+@media (min-width: 1000px) and (min-height: 640px) {
+  .os-shell:is([data-place="home"],[data-place="universe"]) .cockpit-wing {
+    display: grid; position: absolute; bottom: 70px; z-index: 8;
+    width: clamp(112px, 11vw, 170px); grid-template-columns: minmax(0, 1fr); gap: 3px; pointer-events: auto;
+    color: #e1ebe8;
+  }
+  .cockpit-wing--port { left: 12px; }
+  .cockpit-wing--starboard { right: 12px; }
+  .cockpit-wing h2 { margin: 0 6px 3px; font: 600 10px/1.4 var(--br-font);
+    letter-spacing: .13em; text-transform: uppercase; color: #c4d6d1; }
+  .cockpit-wing button, .cockpit-wing__unavailable { display: flex; align-items: center; gap: 10px; padding: 5px 12px;
+    text-align: left; min-height: 44px; border-radius: 5px; color: inherit;
+    border: 1px solid #54706f; background: linear-gradient(155deg,#20353c,#0b1a22 80%);
+    box-shadow: inset 0 1px rgba(225,250,240,.09); font: 550 13px/1.25 var(--br-font); }
+  .cockpit-wing button:is(:hover,:focus-visible,[aria-pressed="true"]) { border-color: #b4dfcc; }
+  .cockpit-wing button span { min-width: 0; }
+  .cockpit-wing small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    color: #acc4ba; font-size: 11px; font-weight: 400; }
+  .os-shell:is([data-place="home"],[data-place="universe"]) .bridge__deck {
+    left: calc(clamp(112px, 11vw, 170px) + 20px); right: calc(clamp(112px, 11vw, 170px) + 20px);
+    grid-template-columns: repeat(2,minmax(0,1fr)) minmax(250px,3fr) repeat(2,minmax(0,1fr));
+  }
+  .os-shell:is([data-place="home"],[data-place="universe"]) .bridge__heart { grid-column: 3; grid-row: 1; align-self: end; }
+  .os-shell:is([data-place="home"],[data-place="universe"]) .bridge__deck { top: -64px; bottom: 148px; gap: 7px; grid-template-rows: minmax(0, 1fr); }
+  .os-shell:is([data-place="home"],[data-place="universe"]) .bridge__light { display: none; }
+  .os-shell:is([data-place="home"],[data-place="universe"]) .bridge__deck::before { display: none; }
+  .os-shell:is([data-place="home"],[data-place="universe"]) .cockpit-module {
+    display: flex; flex-direction: column; justify-content: center; gap: 5px;
+    align-self: end; grid-row: 1; pointer-events: auto;
+    min-width: 0; min-height: 84px; padding: 8px; text-align: left;
+  }
+  .cockpit-module--post { grid-column: 1; }
+  .cockpit-module--today { grid-column: 2; }
+  .cockpit-module--work { grid-column: 4; }
+  .cockpit-module--finance { grid-column: 5; }
+  .cockpit-module, .cockpit-agent {
+    color: #ebf4f3; border: 1px solid #486368; border-radius: 10px;
+    background: linear-gradient(160deg, #21383f, #07151e 85%);
+    box-shadow: inset 0 1px rgba(225, 250, 240, .08);
+    font: 500 13px/1.3 var(--br-font);
+  }
+  .cockpit-module > span { display: flex; align-items: center; gap: 5px; color: #bdd2d2; }
+  .cockpit-module small, .cockpit-agent small { color: #a9c2c2; }
+  .cockpit-module strong, .cockpit-module small, .cockpit-agent small {
+    display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+  }
+  .os-shell:is([data-place="home"],[data-place="universe"]) .cockpit-agents {
+    position: absolute; z-index: 8; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    left: calc(clamp(112px, 11vw, 170px) + 20px);
+    right: calc(clamp(112px, 11vw, 170px) + 20px);
+    bottom: 70px; gap: 7px; pointer-events: auto;
+  }
+  .cockpit-agent { display: flex; gap: 7px; padding: 8px; align-items: center; min-height: 60px; text-align: left; }
+  .cockpit-agent span { min-width: 0; }
+  .cockpit-agent small { margin-top: 3px; font-size: 10px; }
+  .cockpit-agent i {
+    width: 18px; height: 18px; flex: none; border: 1px solid #587b80; border-radius: 50%;
+    background: radial-gradient(circle, #587b80 0 18%, transparent 20%);
+  }
+  .cockpit-module:is(:hover, :focus-visible), button.cockpit-agent:is(:hover, :focus-visible) { border-color: #b4dfcc; }
+  .os-shell:is([data-place="home"],[data-place="universe"]) .cockpit-mora-tools {
+    display: flex; flex-wrap: wrap; gap: 5px; justify-content: center;
+  }
+  .cockpit-mora-tools button {
+    border: 1px solid #486368; border-radius: 6px; padding: 5px 8px; color: #d6e8e4;
+    font: 500 11px/1.3 var(--br-font);
+  }
+}
+
+.bridge__mora-reflect img { object-fit: contain; }
+
+/* Cockpit M: a quiet glass console with one illuminated focal point. */
+@media (min-width: 1000px) and (min-height: 640px) {
+  .os-shell:is([data-place='home'], [data-place='universe']):has(.bridge[data-variant='c']) .ck-myc {
+    filter: none;
+  }
+
+  .os-shell:is([data-place='home'], [data-place='universe']):has(.bridge[data-variant='c']) .ck-myc path {
+    stroke: #9abfc4;
+    stroke-width: .8;
+    opacity: .20;
+    animation: none;
+  }
+
+  .os-shell:is([data-place='home'], [data-place='universe']):has(.bridge[data-variant='c']) .ck-myc__pulse {
+    display: none;
+  }
+
+  .os-shell:is([data-place='home'], [data-place='universe']):has(.bridge[data-variant='c']) .ck-planet:not(.ck-planet--active) .glass-orb {
+    filter: saturate(.62) brightness(.77);
+  }
+
+  .os-shell:is([data-place='home'], [data-place='universe']) .bridge__mora:has(.jade-mora):not([data-flying='true']) .jade-mora {
+    scale: 1.24;
+  }
+
+  .os-shell:is([data-place='home'], [data-place='universe']) .bridge__heart > .bridge__field {
+    /* Preserve the desktop heart layout contract in the Cockpit M skin. */
+    margin-top: auto;
+    border: 1px solid #547677;
+    border-radius: 14px;
+    background: linear-gradient(160deg, #193139, #0b1c25 88%);
+    box-shadow: 0 0 24px rgba(100, 208, 169, .09);
+  }
+
+  .cockpit-wing, .cockpit-agents {
+    border-radius: 10px;
+    background: #0b1922;
+    box-shadow: inset 0 0 0 1px #30464d;
+  }
+
+  .cockpit-wing { padding: 5px; }
+  .cockpit-wing button, .cockpit-wing__unavailable, .cockpit-module, .cockpit-agent {
+    background: #11242d;
+    border-color: #395157;
+    box-shadow: none;
+  }
+
+  .cockpit-agent { background: transparent; border-color: transparent; }
+  .cockpit-agent + .cockpit-agent { border-inline-start: 1px solid #314950; border-radius: 0; }
+
+  .os-shell:is([data-place='home'], [data-place='universe']) .bridge__app:is([data-feature='post'], [data-feature='today']) {
+    display: none;
+  }
+}
+
+.cockpit-agent--quiet { opacity: .8; justify-content: center; }
+
+
+/* Visual QA (1440x900 + 1180x820): keep the console readable without expanding its footprint. */
+@media (min-width: 1000px) and (min-height: 640px) {
+  .os-shell:is([data-place='home'], [data-place='universe']) .cockpit-wing {
+    box-sizing: border-box;
+    width: clamp(150px, 12.2vw, 184px);
+  }
+  .os-shell:is([data-place='home'], [data-place='universe']) :is(.bridge__deck, .cockpit-agents) {
+    left: calc(clamp(150px, 12.2vw, 184px) + 20px);
+    right: calc(clamp(150px, 12.2vw, 184px) + 20px);
+  }
+  .os-shell:is([data-place='home'], [data-place='universe']) .bridge__deck {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(220px, 2.45fr) repeat(2, minmax(0, 1fr));
+  }
+  .cockpit-wing button, .cockpit-wing__unavailable {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 5px 7px;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .cockpit-wing :is(button, .cockpit-wing__unavailable) > svg { flex: 0 0 15px; width: 15px; height: 15px; }
+  .cockpit-wing :is(button, .cockpit-wing__unavailable) > span { min-width: 0; flex: 1 1 0; overflow-wrap: anywhere; }
+  .cockpit-wing small { white-space: normal; overflow-wrap: anywhere; line-height: 1.15; font-size: 10px; }
+  .cockpit-wing h2 { font-size: 9px; letter-spacing: .08em; }
+  .cockpit-module { padding: 7px; }
+  .cockpit-module strong { white-space: normal; overflow-wrap: anywhere; font-size: 12px; line-height: 1.2; }
+  .cockpit-module > span { font-size: 12px; overflow-wrap: anywhere; }
+  .cockpit-module > span > svg { flex-shrink: 0; }
+}
+
+
+/* Quiet bridge: one instrument surface, not a collection of competing cards. */
+@media (min-width: 1000px) and (min-height: 640px) {
+  .os-shell:is([data-place='home'], [data-place='universe']) .bridge {
+    --console-surface: color-mix(in srgb, var(--dw-mid) 82%, #0c171c);
+    --console-line: color-mix(in srgb, var(--dw-rim) 20%, transparent);
+  }
+  .os-shell:is([data-place='home'], [data-place='universe']) .cockpit-wing {
+    gap: 1px;
+    bottom: 76px;
+    padding: 8px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--console-surface) 85%, transparent);
+    box-shadow: inset 0 0 0 1px var(--console-line);
+  }
+  .cockpit-wing h2 {
+    margin: 0 3px 5px;
+    letter-spacing: .10em;
+    font-size: 10px;
+    font-weight: 500;
+  }
+  .cockpit-wing :is(button, .cockpit-wing__unavailable) {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    box-shadow: none;
+    min-height: 42px;
+    padding: 5px 5px;
+    font-weight: 500;
+  }
+  .cockpit-wing :is(button, .cockpit-wing__unavailable) + :is(button, .cockpit-wing__unavailable) {
+    border-top-color: color-mix(in srgb, var(--dw-rim) 11%, transparent);
+  }
+  .cockpit-wing button:not(:disabled):is(:hover, :focus-visible, [aria-pressed='true']) {
+    background: color-mix(in srgb, var(--br-accent) 9%, transparent);
+    border-color: var(--console-line);
+  }
+  .cockpit-wing__unavailable, .cockpit-wing button:disabled {
+    color: #afc2c2;
+  }
+  .cockpit-wing small { color: #9fb6b5; font-weight: 400; }
+
+  .os-shell:is([data-place='home'], [data-place='universe']) .bridge__deck {
+    bottom: 122px;
+    gap: 5px;
+  }
+  .os-shell:is([data-place='home'], [data-place='universe']) .bridge__deck::before {
+    display: block;
+    inset: auto -3px -4px;
+    height: 75px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--console-surface) 82%, transparent);
+    box-shadow: inset 0 0 0 1px var(--console-line);
+    mask: none;
+    -webkit-mask: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .os-shell:is([data-place='home'], [data-place='universe']) .cockpit-module {
+    min-height: 67px;
+    padding: 8px 9px;
+    border-radius: 10px;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+  }
+  .cockpit-module > span {
+    font-size: 12px;
+    font-weight: 500;
+    color: #d7e6df;
+  }
+  .cockpit-module strong {
+    color: #e7f2e9;
+    font-size: 14px;
+    font-weight: 550;
+  }
+  .cockpit-module small { font-size: 11px; font-weight: 400; }
+  .cockpit-module:is(:hover, :focus-visible) {
+    background: color-mix(in srgb, var(--br-accent) 9%, transparent);
+    border-color: var(--console-line);
+  }
+  .os-shell:is([data-place='home'], [data-place='universe']) .bridge__heart > .bridge__field {
+    margin-top: auto;
+    box-sizing: border-box;
+    padding: 12px 14px 10px;
+    gap: 6px;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--dw-mid) 70%, #16292b), var(--console-surface));
+    border-color: color-mix(in srgb, var(--br-accent) 27%, transparent);
+    border-radius: 16px;
+    box-shadow: 0 -12px 44px color-mix(in srgb, var(--br-accent) 6%, transparent);
+  }
+  .bridge__heart .bridge__field[data-urgent='true'] {
+    border-color: color-mix(in srgb, var(--br-amber) 38%, transparent);
+  }
+  .bridge__heart .bridge__voice {
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.35;
+  }
+  .bridge__field-card button { min-height: 32px; }
+  .bridge__heart .bridge__ask > button { height: 36px; border-radius: 9px; }
+  .cockpit-mora-tools button {
+    border-color: transparent;
+    padding: 5px 7px;
+    color: #b7cdc8;
+    font-size: 11px;
+  }
+  .cockpit-mora-tools button:hover { color: #fff; background: var(--br-glass); }
+  .os-shell:is([data-place='home'], [data-place='universe']) .cockpit-agents {
+    bottom: 76px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    gap: 0;
+    border-radius: 9px;
+    box-shadow: none;
+    border-top: 1px solid var(--console-line);
+    background: transparent;
+  }
+  .cockpit-agent {
+    min-height: 38px;
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+  .cockpit-agent small { margin-top: 1px; }
+  .cockpit-agent--quiet { justify-content: flex-end; opacity: 1; }
+  .cockpit-agent + .cockpit-agent { border-inline-start: 0; }
+  .os-shell:is([data-place='home'], [data-place='universe']) .bridge__status {
+    bottom: 10px;
+    min-height: 50px;
+  }
+  .os-shell:is([data-place='home'], [data-place='universe']) .bridge__clock {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 9px;
+  }
+  .os-shell:is([data-place='home'], [data-place='universe']) .bridge__clock b {
+    font-size: 23px;
+    line-height: 1.25;
+  }
+  .os-shell:is([data-place='home'], [data-place='universe']) .bridge__clock-source,
+  .os-shell:is([data-place='home'], [data-place='universe']) .bridge__status .bridge__duplicate-control {
+    display: none;
+  }
+  /* The current time lives in the footer; the arc retains the actual time position. */
+  .os-shell:is([data-place='home'], [data-place='universe']) .bridge__now i { opacity: 0; }
+  .os-shell:is([data-place='home'], [data-place='universe']) .bridge__now:hover i { opacity: 1; }
+}

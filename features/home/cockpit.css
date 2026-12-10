@@ -379,3 +379,28 @@ html[data-dock="c"] .os-root .ck-scene--system .ck-sys.ck-sys--big:not(.ck-sys--
 /* Home (Brücke): die unsichtbare Textfläche oben fängt keine Klicks mehr ab – die größeren Planeten liegen darunter. */
 html[data-dock='c'] .ck[data-view='home'] .ck-panel{pointer-events:none}
 html[data-dock='c'] .ck[data-view='home'] .ck-panel :is(button,a,input,textarea,select,[role='button']){pointer-events:auto}
+
+
+/* Daily life: a readable, steady indication rather than an alarm for every object. */
+.ck-planet__activity {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  color: #c1d9d1; font: 500 10px/1.3 var(--br-font, inherit);
+  letter-spacing: .03em; margin-top: 3px; white-space: nowrap;
+}
+.ck-planet__activity i { width: 5px; height: 5px; border-radius: 50%; background: #81b9a2; flex: none; }
+.ck-planet[data-activity='today'] .ck-planet__activity i { background: #b6e4d1; box-shadow: 0 0 7px #b6e4d170; }
+.ck-planet[data-activity='overdue'] .ck-planet__activity { color: #e8c58a; }
+.ck-planet[data-activity='overdue'] .ck-planet__activity i { background: #e8c58a; }
+.ck-sys--strip .ck-planet__activity { display: none; }
+.ck-planet[data-watch='true'] .ck-planet__activity { display: none; }
+.ck[data-dive] .ck-planet__activity { opacity: 0; }
+/* Make actual objects visible as small quiet satellites. Their cards only open on request. */
+.ck-daymoons { opacity: .8; visibility: visible; transition: opacity .2s ease; }
+.ck-daymoons:hover, .ck-daymoons:focus-within { opacity: 1; }
+.ck-daymoon { animation: none; }
+.ck-daymoon__orb { position: relative; }
+.ck-daymoon__orb::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; }
+.ck-daymoon[data-urgency='overdue'] .ck-daymoon__orb { background: radial-gradient(circle at 35% 30%, #fff0c8, #d0a35f 55%, #78562a); box-shadow: 0 0 8px #d0a35f55; }
+.ck-daymoon__card { flex-wrap: wrap; }
+.ck-daymoon__card b { white-space: normal; overflow-wrap: anywhere; min-width: 90px; }
+.ck-daymoon__act { width: 32px; height: 32px; flex: none; }

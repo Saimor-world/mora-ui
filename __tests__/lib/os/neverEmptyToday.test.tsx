@@ -44,13 +44,24 @@ describe('Kacheln werden nie leer', () => {
     expect(b.result.current.snapshot).toBeNull();
   });
 
-  it('Demo-Firma: fiktiver Tag statt leerer Kacheln', async () => {
+  it('Server-Demo: fehlender CORE-Stand bleibt als nicht verfügbar gekennzeichnet', async () => {
     useDemoStore.getState().setDemoCompany('demo-morgenrot');
     fetchTodaySnapshot.mockResolvedValue(null);
     const r = renderHook(() => useScopedToday());
-    await waitFor(() => expect(r.result.current.snapshot).not.toBeNull());
-    expect(r.result.current.snapshot!.mail.items.length).toBeGreaterThan(0);
-    expect(r.result.current.snapshot!.calendar.events.length).toBeGreaterThan(0);
+    await waitFor(() => expect(r.result.current.loading).toBe(false));
+    expect(r.result.current.snapshot).toBeNull();
+    expect(r.result.current.loadError).toBe('unavailable');
+    expect(fetchTodaySnapshot).toHaveBeenCalledWith('demo-morgenrot', 'u-marius');
     expect(demoCompanyName('demo-morgenrot')).toBe('Café Morgenrot');
+  });
+
+  it('Server-Demo: echter bestätigter CORE-Stand bleibt nutzbar', async () => {
+    useDemoStore.getState().setDemoCompany('demo-morgenrot');
+    const confirmed = { ...demoTodaySnapshot('demo-morgenrot', 'u-marius', 'tenant-saimor-hq'), marker: 'server-confirmed' };
+    fetchTodaySnapshot.mockResolvedValue(confirmed);
+    const r = renderHook(() => useScopedToday());
+    await waitFor(() => expect(r.result.current.loading).toBe(false));
+    expect(r.result.current.snapshot).toEqual(confirmed);
+    expect(r.result.current.loadError).toBeNull();
   });
 });

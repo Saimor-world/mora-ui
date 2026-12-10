@@ -2,24 +2,46 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ExternalLink, Inbox, Plug, RotateCw, Sparkles } from 'lucide-react';
 import { Button, Text } from '@/components/os-kit';
+import type { TodayTask } from '@/lib/api/todayClient';
 import { openLegacyApp } from '@/lib/os-prototype/legacyApps';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
+import { openMoraWorkspace } from '@/lib/os/openMoraWorkspace';
+import { currentMailDraftScope, mailDraftQuestion, replyTarget } from '@/lib/mail/mailDraft';
+import { capturePersonalSourceScope, usePersonalSourceKey } from '@/lib/demo/demoSourceGuard';
+import { useScopeCompanyId } from '@/lib/demo/demoStore';
+import { useNavStore } from '@/lib/store/navStore';
 import { useOriginalMail, type PostMessage } from './data/usePost';
 import { ORIGINAL_PROBLEM_TEXT, originalProblem, reconnectMailbox, returnFromOriginalMail } from './originalMail';
 import type { PostReturn } from '@/lib/os-prototype/shellStore';
 import { mailTime, senderAddress, senderName, unreadCount, visibleMail, type MailFilter, plainText } from './mailView';
 
-function askMora(m: PostMessage) {
-  const st = useOsShellStore.getState();
-  st.setMoraDraft(`Fasse diese Mail zusammen und schlage eine Antwort vor: „${m.subject || ''}“ von ${senderName(m)}`);
-  st.setMoraOpen(true);
+function askMora(m: PostMessage, companyId: string | null) {
+  // Reuse the native mail draft handoff: the initial question takes the
+  // read-only chat path, never the agentic action path or a mail send.
+  const mail = { ...m, from_addr: senderAddress(m), subject: m.subject || '', snippet: m.snippet || '' };
+  openMoraWorkspace({
+    source: 'mail',
+    sourcePaneId: 'os-post',
+    companyId,
+    label: `Antwort auf ${mail.subject}`,
+    references: [{ type: 'mail', id: m.id, scope: 'user' }],
+    draftQuestion: mailDraftQuestion(mail),
+    submitQuestion: true,
+    mailReply: replyTarget(mail),
+  });
 }
 
 /** Inbox list + reading pane. Only fields CORE delivers (/v3/mail/messages); nothing invented. */
-export function MailClient({ items, live }: { items: PostMessage[]; live: boolean }) {
+export function MailClient({ items, live, relatedTasks = [], onOpenRelatedTask }: { items: PostMessage[]; live: boolean; relatedTasks?: TodayTask[]; onOpenRelatedTask?: (task: TodayTask, mailId: string) => boolean }) {
   const [filter, setFilter] = useState<MailFilter>('all');
+  const [navigationIssue, setNavigationIssue] = useState<{ mailId: string; taskId: string } | null>(null);
   const requestedId = useOsShellStore(s => s.postOpenId);
   const requestedBack = useOsShellStore(s => s.postReturn);
+  const companyId = useScopeCompanyId();
+  const navCompanyId = useNavStore(s => s.activeCompanyId);
+  const sourceKey = usePersonalSourceKey();
+  const sourceCurrent = capturePersonalSourceScope(sourceKey);
+  const draftScope = currentMailDraftScope();
   const [openId, setOpenId] = useState<string | null>(requestedId);
   const [originalId, setOriginalId] = useState<string | null>(requestedId);
   const [back, setBack] = useState<PostReturn | null>(requestedBack);
@@ -27,6 +49,7 @@ export function MailClient({ items, live }: { items: PostMessage[]; live: boolea
     if (!requestedId) return;
     setOpenId(requestedId);
     setOriginalId(requestedId);
+    setFilter('all');
     useOsShellStore.getState().setPostOpenId(null);
   }, [requestedId]);
   useEffect(() => {
@@ -39,7 +62,16 @@ export function MailClient({ items, live }: { items: PostMessage[]; live: boolea
   const summary = items.find(m => m.id === openId);
   const original = useOriginalMail(originalId === openId ? originalId : null, live);
   const open = (live && originalId === openId && original.data) || summary;
+  // A list summary or a stale result for a different mail is not the original.
+  const replyMail = live && originalId === openId && original.data && original.data.id === openId
+    && !original.isError && !original.isFetching && plainText(original.data.body_text)
+    && companyId === navCompanyId && sourceCurrent() ? original.data : null;
+  const prepareReply = () => {
+    if (!replyMail || !sourceCurrent() || draftScope !== currentMailDraftScope()) return;
+    askMora(replyMail, companyId);
+  };
   const problem = live && originalId === openId && original.isError ? originalProblem(original.error) : null;
+  const linked = live && open && !problem ? relatedTasks.filter(t => t.source?.kind === 'mail' && t.source.mail_id === open.id) : [];
   const backToEntry = back ? (
     <button type="button" className="os-mail__back os-mail__back--entry" onClick={() => returnFromOriginalMail(back)} aria-label="Zurück zum Eintrag" data-testid="post-back-entry"><ArrowLeft size={14} aria-hidden /> Eintrag</button>
   ) : null;
@@ -54,7 +86,9 @@ export function MailClient({ items, live }: { items: PostMessage[]; live: boolea
   // Desktop: die erste ungelesene (sonst neueste) Mail gleich lesen statt leerer Fläche. Phone bleibt bei der Liste.
   useEffect(() => {
     if (openId || !list.length || typeof window === 'undefined' || !window.matchMedia?.('(min-width: 900px)').matches) return;
-    setOpenId((list.find((m) => !m.read) ?? list[0]).id);
+    const firstId = (list.find((m) => !m.read) ?? list[0]).id;
+    setOpenId(firstId);
+    setOriginalId(firstId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [list.length]);
 
@@ -97,8 +131,21 @@ export function MailClient({ items, live }: { items: PostMessage[]; live: boolea
             {!open.body_text && open.snippet ? <Text variant="meta">Vorschau</Text> : null}
             <p className="os-mail__pane-body">{plainText(open.body_text) || plainText(open.snippet) || 'Kein Nachrichtentext verfügbar.'}</p>
             {problemNote}
+            {linked.length > 0 ? (
+              <section className="mt-3 mb-3" aria-label="Verknüpfte offene Arbeit" data-testid="post-linked-work">
+                <Text variant="meta">Verknüpfte offene Arbeit · aktueller Überblick</Text>
+                <ul className="mt-2 space-y-1">
+                  {linked.slice(0, 3).map(task => <li key={task.id} className="flex flex-wrap items-baseline gap-x-2">
+                    {onOpenRelatedTask ? <button type="button" className="text-left underline underline-offset-2" onClick={() => { const opened = onOpenRelatedTask(task, open.id); setNavigationIssue(opened ? null : { mailId: open.id, taskId: task.id }); }}>{task.title}</button> : <Text tone="default">{task.title}</Text>}
+                    <Text variant="meta">{task.status === 'in_progress' ? 'In Arbeit' : 'Offen'}</Text>
+                  </li>)}
+                </ul>
+                {navigationIssue?.mailId === open.id && linked.some(t => t.id === navigationIssue.taskId) ? <p role="status" className="mt-2 text-sm">Der Arbeitsort ist derzeit nicht eindeutig verfügbar. Die Nachricht bleibt geöffnet.</p> : null}
+                {linked.length > 3 ? <Text variant="meta">Weitere {linked.length - 3} im aktuellen Überblick.</Text> : null}
+              </section>
+            ) : null}
             <div className="os-mail__actions">
-              <Button size="sm" onClick={() => askMora(open)}><Sparkles size={14} aria-hidden /> Antwort mit MÔRA</Button>
+              <Button size="sm" disabled={!replyMail} onClick={prepareReply}><Sparkles size={14} aria-hidden /> Antwort mit MÔRA</Button>
               <Button size="sm" variant="ghost" onClick={() => openLegacyApp('mail')}><ExternalLink size={14} aria-hidden /> Zum Postfach</Button>
             </div>
             <Text variant="meta" className="mt-3">MÔRA entwirft, gesendet wird nur von dir.</Text>

@@ -1,4 +1,6 @@
-import type { TodaySnapshot } from '@/lib/api/todayClient';
+import type { WorldTask } from '@/lib/lea/world';
+import { CANONICAL_MORGENROT_DEPARTMENTS } from '@/lib/universe/shipDepartments';
+import type { TodayTask, TodaySnapshot } from '@/lib/api/todayClient';
 
 /** Fiktiver Café-Morgenrot-Tag. Nur für Demo-Scopes (`demo-*`), nie mit echten Quellen gemischt. */
 export function demoTodaySnapshot(companyId: string, userId: string, tenantId: string, now = new Date()): TodaySnapshot {
@@ -37,4 +39,27 @@ export function demoTodaySnapshot(companyId: string, userId: string, tenantId: s
       items: [task('demo-t4', 'Instagram: Herbstkarte posten', 'd-mkt', null)] },
     nightwatch: { ...meta('demo'), open_incidents: 0, health_score: 100, incidents: [] },
   } as unknown as TodaySnapshot;
+}
+
+/** Local preview only: project the shared world task cache into the daily snapshot. */
+export function projectMorgenrotTasks(snapshot: TodaySnapshot, tasks: WorldTask[]): TodaySnapshot {
+  const deptByTask = new Map<string, string>();
+  const deptByFolder = new Map<string, string>();
+  for (const dept of CANONICAL_MORGENROT_DEPARTMENTS) {
+    for (const task of dept.tasks) deptByTask.set(task.id, dept.id);
+    for (const folder of dept.folders) deptByFolder.set(folder.id, dept.id);
+  }
+  const open = tasks.flatMap((task): TodayTask[] => {
+    if (/^(done|erledigt|closed|completed)$/i.test(task.status)) return [];
+    return [{ id: task.id, title: task.title, status: task.status === 'in_progress' ? 'in_progress' : 'backlog',
+      due_date: task.due_date, folder_id: task.folder_id,
+      department_id: (task as WorldTask & { department_id?: string | null }).department_id ??
+        deptByFolder.get(task.folder_id ?? '') ?? deptByTask.get(task.id) ?? null }];
+  });
+  const dueToday = open.filter(t => t.due_date?.slice(0, 10) === snapshot.date);
+  const overdue = open.filter(t => t.due_date && t.due_date.slice(0, 10) < snapshot.date);
+  return { ...snapshot, tasks: { ...snapshot.tasks,
+    counts: { open: open.length, in_progress: open.filter(t => t.status === 'in_progress').length, due_today: dueToday.length, overdue: overdue.length },
+    due_today: dueToday, overdue, items: open.filter(t => !t.due_date || t.due_date.slice(0, 10) > snapshot.date),
+  } };
 }

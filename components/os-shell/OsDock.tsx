@@ -8,7 +8,7 @@ import { useOsUnread } from '@/components/os-shell/NotificationTray';
 import { useWorld } from '@/lib/lea/useWorld';
 import { navStage, useNavPos } from '@/lib/mora/navPos';
 import { CapsuleDockIcon } from '@/components/mora/Dock';
-import { PixelMoraMark } from '@/components/world/PixelMora';
+import { JadeMoraMark } from '@/components/world/JadeMora';
 import { DOCK_ASK_SLOT, useHubMood } from '@/lib/mora/hubMood';
 import type { FeatureManifest } from '@/features/types';
 import { BridgeConcept } from './BridgeConcept';
@@ -189,7 +189,7 @@ export function OsDock({ items, mobileItems, activeId, moraOpen, moreActive, unr
           </span>
           {showLegacy ? <Link href="/home?classic=1" className="os-dock__legacy" aria-label="Klassische Oberfläche" title="Klassische Oberfläche (Universe)" data-testid="legacy-shell-link"><LayoutGrid size={16} strokeWidth={1.45} /></Link> : null}
           <button type="button" className="os-dock__stone" aria-pressed={moraOpen} aria-label="MÔRA" title="MÔRA · M" onClick={onMora} onDoubleClick={() => onNavigate('mora')} data-testid="dock-mora">
-            <PixelMoraMark size={34} active={moraOpen} />
+            <JadeMoraMark size={34} active={moraOpen} />
           </button>
         </div>
       </div>

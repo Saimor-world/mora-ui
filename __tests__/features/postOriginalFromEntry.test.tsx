@@ -14,10 +14,16 @@ jest.mock('@/lib/api/http', () => ({ ...jest.requireActual('@/lib/api/http'), co
 jest.mock('@/lib/lea/useDayActions', () => ({ useDayActions: () => ({ setDone, update }) }));
 jest.mock('@/lib/queries/useTeamMembers', () => ({ useTeamMembers: () => ({ data: [] }) }));
 jest.mock('@/lib/os/useScopedToday', () => ({ invalidateToday: jest.fn() }));
-jest.mock('@/lib/store/sessionStore', () => ({
-  useSessionStore: (select: (s: unknown) => unknown) => select({ user: { id: 'mira', tenant_id: 'test' } }),
-}));
-jest.mock('@/lib/demo/demoStore', () => ({ useScopeCompanyId: () => 'test' }));
+jest.mock('@/lib/store/sessionStore', () => {
+  const state = { user: { id: 'mira', tenant_id: 'test' }, sessionGeneration: 1 };
+  // Use a real isolated Zustand store: mailDraft subscribes to session changes at import time.
+  const { create } = jest.requireActual<typeof import('zustand')>('zustand');
+  return { useSessionStore: create(() => state) };
+});
+jest.mock('@/lib/demo/demoStore', () => {
+  const state = { demoCompanyId: null, scopeGeneration: 0 };
+  return { useScopeCompanyId: () => 'test', useDemoStore: Object.assign((select: (s: unknown) => unknown) => select(state), { getState: () => state }) };
+});
 jest.mock('@/lib/os-prototype/legacyApps', () => ({ openLegacyApp: jest.fn() }));
 
 import { CoreError, coreGet } from '@/lib/api/http';

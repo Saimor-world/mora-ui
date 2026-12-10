@@ -149,6 +149,8 @@ function writeLocal<T>(key: string, val: T) {
 
 export interface DeskWorkstationProps {
   stationKind: StationKind;
+  companyId?: string | null;
+  workScope?: 'hq' | 'demo' | 'customer';
   planetId: string;
   planetTitle: string;
   crew: DeptMember[];
@@ -172,6 +174,8 @@ export interface DeskWorkstationProps {
 
 export function DeskWorkstation({
   stationKind,
+  companyId,
+  workScope,
   planetId,
   planetTitle,
   crew,
@@ -334,7 +338,7 @@ export function DeskWorkstation({
   // ORIGIN // 001 Licht-Inspektor im Atelier
 
   // PRIORITÄT 0, 1 & 3: Strikte Scope-Isolation, Idempotente Dokumentenspur & 4-Raum-Vorgang Kanzlei Weber
-  const scopeKey = useMemo(() => resolveScopeKey(undefined, planetId), [planetId]);
+  const scopeKey = useMemo(() => workScope === 'customer' ? 'saimor-hq' : resolveScopeKey(companyId, planetId), [workScope, companyId, planetId]);
   const { state: opLedger, record: recordOp } = useOperationalLedger(scopeKey);
   const [supplierGateArmed, setSupplierGateArmed] = useState(false);
   const [auditFeedback, setAuditFeedback] = useState<string | null>(null);
@@ -392,9 +396,9 @@ export function DeskWorkstation({
           <span
             className="wk-truth-badge"
             data-testid="wk-scope-truth-badge"
-            aria-label={scopeKey === 'demo-morgenrot' ? 'Café Morgenrot, Demo' : 'SAIMÔR'}
+            aria-label="Café Morgenrot, lokale Simulation"
           >
-            {scopeKey === 'demo-morgenrot' ? 'Café Morgenrot' : 'SAIMÔR'}
+            Café Morgenrot · Simulation
           </span>
           {auditFeedback ? (
             <span className="wk-audit-feedback" data-testid="wk-audit-feedback">{auditFeedback}</span>
@@ -445,12 +449,17 @@ export function DeskWorkstation({
               </button>
             ) : null}
 
+            {stationKind === 'kueche-station' && !kw.step1Confirmed ? <small role="status">Wartet auf Bestätigung im Gastraum.</small> : null}
+            {stationKind === 'theke-station' && !kw.step2Baked ? <small role="status">Wartet auf die Übergabe aus der Backstube.</small> : null}
+            {stationKind === 'verwaltung-station' && !kw.step3Served ? <small role="status">Wartet auf die Übergabe der Theke.</small> : null}
             {stationKind === 'kueche-station' ? (
               <button
                 type="button"
                 className={`wk-ws-chip${kw.step2Baked ? ' is-done' : ' is-active'}`}
                 data-testid="wk-weber-step-cta"
+                disabled={!kw.step1Confirmed}
                 onClick={() => {
+                  if (!kw.step1Confirmed) return;
                   commitAction({
                     idempotencyKey: 'kanzlei-weber-step-2-backstube',
                     actor: 'Tarek B.',
@@ -458,7 +467,6 @@ export function DeskWorkstation({
                     result: 'Bestand an Theken-Vitrine gemeldet · Hafermilch-Vorrat auf 16 L gesunken (unter Meldegrenze 24 L)',
                     safetyLevel: 'buchung',
                     mutate: (d) => {
-                      d.kanzleiWeber.step1Confirmed = true;
                       d.kanzleiWeber.step2Baked = true;
                       d.vitrineTrays = 2;
                       d.oatMilkLiters = 16;
@@ -477,7 +485,9 @@ export function DeskWorkstation({
                 type="button"
                 className={`wk-ws-chip${kw.step3Served ? ' is-done' : ' is-active'}`}
                 data-testid="wk-weber-step-cta"
+                disabled={!kw.step2Baked}
                 onClick={() => {
+                  if (!kw.step2Baked) return;
                   commitAction({
                     idempotencyKey: 'kanzlei-weber-step-3-theke',
                     actor: 'Jonas M.',
@@ -485,8 +495,6 @@ export function DeskWorkstation({
                     result: '12× Spezialgetränke & Gebäck Tafel 4–6 zugeordnet · Bereit zur Abrechnung (142,00 €)',
                     safetyLevel: 'buchung',
                     mutate: (d) => {
-                      d.kanzleiWeber.step1Confirmed = true;
-                      d.kanzleiWeber.step2Baked = true;
                       d.kanzleiWeber.step3Served = true;
                     },
                   });
@@ -503,7 +511,9 @@ export function DeskWorkstation({
                 type="button"
                 className={`wk-ws-chip${kw.step4Booked ? ' is-done' : ' is-active'}`}
                 data-testid="wk-weber-step-cta"
+                disabled={!kw.step3Served}
                 onClick={() => {
+                  if (!kw.step3Served) return;
                   commitAction({
                     idempotencyKey: 'kanzlei-weber-step-4-kasse',
                     actor: 'Clara D.',
@@ -512,9 +522,6 @@ export function DeskWorkstation({
                     safetyLevel: 'freigabe',
                     amountDelta: 142.0,
                     mutate: (d) => {
-                      d.kanzleiWeber.step1Confirmed = true;
-                      d.kanzleiWeber.step2Baked = true;
-                      d.kanzleiWeber.step3Served = true;
                       d.kanzleiWeber.step4Booked = true;
                       d.tillClosed = true;
                     },
@@ -726,7 +733,9 @@ export function DeskWorkstation({
                           type="button"
                           className={`wk-ws-chip${isPaid ? ' is-done' : tb.state === 'besetzt' ? ' is-active' : ''}`}
                           data-testid={`wk-floor-pay-${tb.id}`}
+                          disabled={isPaid || (tb.id === 't46' && tb.state !== 'reserviert' && !kw.step3Served)}
                           onClick={() => {
+                            if (isPaid || (tb.id === 't46' && tb.state !== 'reserviert' && !kw.step3Served)) return;
                             if (tb.state === 'reserviert' && !isPaid) {
                               setFloorTables((l) => l.map((x) => (x.id === tb.id ? { ...x, state: 'besetzt' } : x)));
                               if (tb.id === 't46') {
@@ -752,7 +761,6 @@ export function DeskWorkstation({
                                 amountDelta: tb.bill,
                                 mutate: (d) => {
                                   if (tb.id === 't46') {
-                                    d.kanzleiWeber.step1Confirmed = true;
                                     d.kanzleiWeber.step4Booked = true;
                                   }
                                 },
@@ -991,7 +999,9 @@ export function DeskWorkstation({
                 type="button"
                 className={`wk-ws-chip${kw.step4Booked ? ' is-done' : ' is-active'}`}
                 data-testid="wk-verwaltung-close-till-btn"
+                disabled={!kw.step3Served}
                 onClick={() => {
+                  if (!kw.step3Served) return;
                   commitAction({
                     idempotencyKey: 'kanzlei-weber-step-4-kasse',
                     actor: 'Clara D.',
@@ -1000,9 +1010,6 @@ export function DeskWorkstation({
                     safetyLevel: 'freigabe',
                     amountDelta: 142.0,
                     mutate: (d) => {
-                      d.kanzleiWeber.step1Confirmed = true;
-                      d.kanzleiWeber.step2Baked = true;
-                      d.kanzleiWeber.step3Served = true;
                       d.kanzleiWeber.step4Booked = true;
                       d.tillClosed = true;
                     },
@@ -1263,12 +1270,13 @@ export function DeskWorkstation({
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
                   <span className="wk-ws-eyebrow">Abteilungs-Funk</span>
-                  <h3>Post & Termine ({mails.length + events.length})</h3>
+                  <h3>Post & Termine</h3>
                 </div>
                 <button type="button" className="wk-ws-chip" data-testid="wk-bar-open-post" onClick={() => useOsShellStore.getState().setActiveFeature('post')}>
                   Post & Kalender →
                 </button>
               </div>
+              {!mails.length && !events.length ? <p className="wk-ws-eyebrow">Keine zugeordneten Einträge im aktuellen Überblick. Fehlende Quellen werden nicht als leer bestätigt.</p> : null}
               {activeMail ? (
                 <div className="wk-ws-signal-box" data-testid="wk-bar-signal-detail">
                   <b>{activeMail.subject}</b>
@@ -1278,7 +1286,7 @@ export function DeskWorkstation({
               ) : activeEvent ? (
                 <div className="wk-ws-signal-box" data-testid="wk-bar-signal-detail">
                   <b>{activeEvent.title}</b>
-                  <small>{activeEvent.time || 'Heute'} Uhr</small>
+                  <small>{activeEvent.time ? activeEvent.time + ' Uhr' : 'Heute'}</small>
                 </div>
               ) : null}
               <div className="wk-ws-list">
@@ -1294,7 +1302,7 @@ export function DeskWorkstation({
                   <button key={ev.id} type="button" className="wk-ws-row wk-bar-signal-card" onClick={() => setSelectedSignalId((p) => (p === ev.id ? null : ev.id))}>
                     <div className="wk-ws-row__main" style={{ textAlign: 'left' }}>
                       <b>{ev.title}</b>
-                      <small>{ev.time || 'Heute'} Uhr</small>
+                      <small>{ev.time ? ev.time + ' Uhr' : 'Heute'}</small>
                     </div>
                   </button>
                 ))}

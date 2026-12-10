@@ -1,11 +1,11 @@
 'use client';
 import { demoCompanyName, useDemoStore } from '@/lib/demo/demoStore';
 import '../cockpit.css';
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CockpitWindow } from './Window';
 import { OPEN_PLANET_SIZE, PlanetSystem } from './Scene';
 import { homeMycelium } from '@/lib/universe/homeMycelium';
-import { dayMoonsFor } from '@/lib/universe/dayMoons';
+import { dayMoonsFor, readableDaySource } from '@/lib/universe/dayMoons';
 import { corePost, isLocalDemoFallback } from '@/lib/api/http';
 import { useScopeCompanyId } from '@/lib/demo/demoStore';
 import { HomeOverview } from '../widgets/HomeOverview';
@@ -22,11 +22,15 @@ import type { FPlanet } from '@/lib/lea/finder';
 import { coreTreeToPlanets, deriveLiveAttention, finderToCockpitPlanets } from './coreAdapter';
 import type { DemoPlanet } from '@/lib/demo/morgenrot/structure';
 import { hasFiktivMarker, stripFiktiv } from '@/lib/demo/morgenrot/stripFiktiv';
-import { useUniverseFocus } from '@/lib/lea/universeFocus';
+import { universeNavigationScope, useUniverseFocus } from '@/lib/lea/universeFocus';
 import { unassignedHomeId } from '@/lib/universe/deptWork';
 import { focusCards, type FocusCard } from '@/lib/mora/bridgeData';
 import { openLegacyApp } from '@/lib/os-prototype/legacyApps';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
+import { isLocalPreview } from '@/lib/os-prototype/flags';
+import { QueryClientContext } from '@tanstack/react-query';
+import { useWorldTaskQueryKey } from '@/lib/lea/worldTaskKey';
+import type { WorldTask } from '@/lib/lea/world';
 import { useOperationalLedger } from '@/lib/universe/operationalLedger';
 
 /** „Mi., 4. Nov.“ aus dem Snapshot-Datum, sonst heute. Keine erfundene Uhrzeit. */
@@ -80,7 +84,11 @@ export function LiveCockpit({
   const demoId = useDemoStore((s) => s.demoCompanyId);
   const setDemoCompany = useDemoStore((s) => s.setDemoCompany);
   const isCafeScope = demoId === 'demo-morgenrot';
-  const showsDemoChrome = useShowsDemoChrome();
+  const hqDemoChrome = useShowsDemoChrome();
+  // The explicitly local synthetic preview must offer a real scope switch after boot.
+  // Never grant this UI to a customer session or a deployed build.
+  const localDemoChrome = isLocalPreview() && user?.tenant_id === 'tenant-demo' && user?.active_company_id === 'company-local-demo';
+  const showsDemoChrome = hqDemoChrome || localDemoChrome;
   const { state: opLedger, record: recordOp } = useOperationalLedger(isCafeScope ? 'demo-morgenrot' : 'saimor-hq');
   const { snapshot: liveSnapshot, loading: liveLoading, loadError } = useScopedToday();
   const snapshot = propSnapshot !== undefined ? propSnapshot : liveSnapshot;
@@ -93,13 +101,14 @@ export function LiveCockpit({
     (user as { active_company_name?: string | null } | null)?.active_company_name ||
     'Dein Unternehmen';
   const companyName = stripFiktiv(rawCompanyName) || 'Dein Unternehmen';
-  const effectiveIsDemo =
+  // Presentation heuristics must never decide whether a task is saved to CORE.
+  const usesDemoTaskStorage =
     isDemo ||
     !!demoCompanyName(demoId) ||
-    hasFiktivMarker(rawCompanyName) ||
     user?.tenant_id === 'tenant-demo-morgenrot' ||
-    snapshot?.requested_scope?.tenant_id === 'tenant-demo-morgenrot' ||
-    /morgenrot/i.test(rawCompanyName);
+    snapshot?.requested_scope?.tenant_id === 'tenant-demo-morgenrot';
+  const effectiveIsDemo =
+    usesDemoTaskStorage || hasFiktivMarker(rawCompanyName) || /morgenrot/i.test(rawCompanyName);
 
   // Compute user first name for honest personalized greeting from session
   const cleanViewerName = propViewerName ? stripFiktiv(propViewerName) : null;
@@ -127,21 +136,41 @@ export function LiveCockpit({
   );
 
   const scopeCompanyId = useScopeCompanyId();
+  const taskClient = useContext(QueryClientContext);
+  const taskKey = useWorldTaskQueryKey(scopeCompanyId);
   const dayMoons = useMemo(() => dayMoonsFor(snapshot), [snapshot]);
   const threads = useMemo(() => homeMycelium(planets, snapshot), [planets, snapshot]);
-  // Demo: abhaken bleibt lokal, nie ein CORE-Schreibzugriff.
+  // A stale bridge card cannot write into another active company.
+  const taskScope = universeNavigationScope();
   const onTaskDone = useCallback(async (id: string) => {
-    if (effectiveIsDemo || scopeCompanyId === 'company-local-demo' || scopeCompanyId?.startsWith('demo-') || isLocalDemoFallback()) return true;
-    const updated = await corePost(`/v3/tasks/${encodeURIComponent(id)}`, { status: 'done' }, { throwAuthErrors: true });
-    if (updated?.id !== id || updated.status !== 'done') return false;
-    invalidateToday();
-    return true;
-  }, [effectiveIsDemo, scopeCompanyId]);
+    if (!scopeCompanyId || taskScope !== universeNavigationScope()) return false;
+    const tasks = taskClient?.getQueryData<WorldTask[]>(taskKey);
+    const task = tasks?.find(t => t.id === id);
+    if (task?.company_id && task.company_id !== scopeCompanyId) return false;
+    const apply = () => {
+      taskClient?.setQueryData<WorldTask[]>(taskKey, current => current?.map(t => t.id === id ? { ...t, status: 'done' } : t));
+      invalidateToday();
+      return true;
+    };
+    if (scopeCompanyId === 'demo-morgenrot' && isLocalPreview()) return task ? apply() : false;
+    if (usesDemoTaskStorage || scopeCompanyId === 'company-local-demo' || scopeCompanyId.startsWith('demo-') || isLocalDemoFallback()) {
+      // Never acknowledge a synthetic write without a corresponding cache row.
+      return task ? apply() : false;
+    }
+    // A real write must originate in the current scoped task list.
+    if (!task) return false;
+    const response = await corePost(`/v3/tasks/${encodeURIComponent(id)}`, { status: 'done' }, { throwAuthErrors: true });
+    const updated = (response?.data ?? response) as WorldTask | null;
+    if (taskScope !== universeNavigationScope() || updated?.id !== id || updated.status !== 'done' ||
+        (updated.company_id && updated.company_id !== scopeCompanyId)) return false;
+    void taskClient?.invalidateQueries({ queryKey: ['tasks'] });
+    return apply();
+  }, [usesDemoTaskStorage, scopeCompanyId, taskClient, taskKey, taskScope]);
 
   const planetSignals = useMemo(() => {
     const map = new Map<string, { isAlarm: boolean; reason: string }>();
     planets.forEach((p) => {
-      const incs = nightwatchIncidents.filter((i) => i.department_id === p.id);
+      const incs = nightwatchIncidents.filter((i) => i.department_id === p.id && i.status !== 'resolved' && !(i as { acked?: boolean }).acked);
       const crit = incs.find((i) => i.severity === 'critical' || i.severity === 'fatal');
       if (crit) {
         map.set(p.id, { isAlarm: true, reason: crit.title || 'Kritischer Vorfall' });
@@ -151,12 +180,12 @@ export function LiveCockpit({
         map.set(p.id, { isAlarm: false, reason: incs[0].title || 'Vorfall in Prüfung' });
         return;
       }
-      const overdue = (snapshot?.tasks?.overdue ?? []).filter((t) => t.department_id === p.id);
+      const overdue = (readableDaySource(snapshot?.tasks) ? snapshot?.tasks?.overdue ?? [] : []).filter((t) => t.department_id === p.id && t.status !== 'done');
       if (overdue.length > 0) {
         map.set(p.id, { isAlarm: false, reason: overdue[0].title || `${overdue.length} überfälliger Eintrag` });
         return;
       }
-      const due = (snapshot?.tasks?.due_today ?? []).filter((t) => t.department_id === p.id);
+      const due = (readableDaySource(snapshot?.tasks) ? snapshot?.tasks?.due_today ?? [] : []).filter((t) => t.department_id === p.id && t.status !== 'done');
       if (due.length > 0) {
         map.set(p.id, { isAlarm: false, reason: due[0].title || `${due.length} heute fällig` });
         return;
@@ -165,8 +194,7 @@ export function LiveCockpit({
         map.set(p.id, { isAlarm: false, reason: 'Braucht dich' });
       }
       if (map.has(p.id)) return;
-      const open = (snapshot?.tasks?.items ?? []).filter((t) => t.department_id === p.id && t.status !== 'done');
-      if (open.length > 0) map.set(p.id, { isAlarm: false, reason: `${open.length} offen` });
+      // Routine objects are represented by their moons, not a second warning.
     });
     return map;
   }, [planets, nightwatchIncidents, snapshot?.tasks, attention]);
@@ -178,8 +206,8 @@ export function LiveCockpit({
   const planetMarks = useMemo(() => {
     const map = new Map<string, { overdue: number; watch: boolean }>();
     planets.forEach((p) => {
-      const overdue = (snapshot?.tasks?.overdue ?? []).filter((t) => t.department_id === p.id).length;
-      const watch = nightwatchIncidents.some((i) => i.department_id === p.id && !(i as { acked?: boolean }).acked);
+      const overdue = new Set((readableDaySource(snapshot?.tasks) ? snapshot?.tasks?.overdue ?? [] : []).filter(t => t.department_id === p.id && t.status !== 'done').map(t => t.id)).size;
+      const watch = nightwatchIncidents.some((i) => i.department_id === p.id && i.status !== 'resolved' && !(i as { acked?: boolean }).acked);
       if (overdue || watch) map.set(p.id, { overdue, watch });
     });
     return map;
@@ -362,7 +390,7 @@ export function LiveCockpit({
             onTaskDone={onTaskDone}
             onOpenTask={(taskId) => {
               const t = [...(snapshot?.tasks?.overdue ?? []), ...(snapshot?.tasks?.due_today ?? []), ...(snapshot?.tasks?.items ?? [])].find((x) => x.id === taskId);
-              const planetId = resolveTaskPlanetId(t) || planets[0]?.id || null;
+              const planetId = t ? resolveTaskPlanetId(t) : null;
               if (planetId) openTaskMoon(planetId, taskId);
             }}
             onOpen={openDepartment}

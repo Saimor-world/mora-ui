@@ -5,10 +5,12 @@ import { corePost, isLocalDemoFallback } from '@/lib/api/http';
 import { isDemoScopeActive } from '@/lib/demo/demoSourceGuard';
 import { invalidateToday } from '@/lib/os/useScopedToday';
 import { localISO, type WorldTask } from './world';
+import { useWorldTaskQueryKey } from './worldTaskKey';
+import { universeNavigationScope } from './universeFocus';
 
 /**
  * Aufgaben abhaken, zurücknehmen und für morgen anlegen – über die bestehenden
- * CORE-Endpunkte POST /v3/tasks/{id} und POST /v3/tasks. Optimistisch, bei Fehler zurück.
+ * CORE-Endpunkte POST /v3/tasks/{id} und POST /v3/tasks. Erledigt erst nach passender Bestätigung.
  * Im Demo- oder lokalen Fallback-Modus (`isLocalDemoFallback()`) bleiben Änderungen lokal im Cache bestehen.
  * Nach jeder Änderung wird auch der Heute-Schnappschuss (Dock: Heute-Zahl) neu geladen.
  */
@@ -24,7 +26,8 @@ function isDemoOrLocalCompany(companyId: string | null) {
 
 export function useDayActions(companyId: string | null) {
   const qc = useQueryClient();
-  const key = ['lea-world', 'tasks', companyId];
+  const key = useWorldTaskQueryKey(companyId);
+  const scope = universeNavigationScope();
 
   const patch = (fn: (list: WorldTask[]) => WorldTask[]) => {
     const prev = qc.getQueryData<WorldTask[]>(key);
@@ -33,32 +36,35 @@ export function useDayActions(companyId: string | null) {
   };
 
   const setDone = useCallback(async (task: WorldTask, done: boolean) => {
-    let status: string;
-    if (done) {
-      const cur = (task.status && !/^(done|erledigt|closed|completed)$/i.test(task.status)) ? task.status : 'backlog';
-      priorStatus.set(task.id, cur);
-      status = 'done';
-    } else {
-      status = priorStatus.get(task.id) || 'backlog';
-      priorStatus.delete(task.id);
-    }
-    const prev = patch((l) => l.map((t) => (t.id === task.id ? { ...t, status } : t)));
-    if (isDemoOrLocalCompany(companyId)) {
+    if (!companyId || scope !== universeNavigationScope() || (task.company_id && task.company_id !== companyId)) return false;
+    if (!qc.getQueryData<WorldTask[]>(key)?.some(t => t.id === task.id)) return false;
+    const historyKey = JSON.stringify([key, task.id]);
+    const status = done ? 'done' : priorStatus.get(historyKey) || 'backlog';
+    const previous = task.status && !/^(done|erledigt|closed|completed)$/i.test(task.status) ? task.status : 'backlog';
+    const apply = () => {
+      if (done) priorStatus.set(historyKey, previous);
+      else priorStatus.delete(historyKey);
+      patch(list => list.map(t => t.id === task.id ? { ...t, status } : t));
       invalidateToday();
       return true;
+    };
+    if (isDemoOrLocalCompany(companyId)) {
+      if (!qc.getQueryData<WorldTask[]>(key)?.some(t => t.id === task.id)) return false;
+      return apply();
     }
     try {
       const res = await corePost(`/v3/tasks/${encodeURIComponent(task.id)}`, { status });
-      if (!res) throw new Error('no response');
-      qc.invalidateQueries({ queryKey: ['tasks'] });
-      invalidateToday();
-      return true;
+      if (scope !== universeNavigationScope()) return false;
+      const confirmed = (res && (res.data ?? res)) as WorldTask | null;
+      if (confirmed?.id !== task.id || confirmed.status !== status ||
+        (confirmed.company_id && confirmed.company_id !== companyId)) return false;
+      void qc.invalidateQueries({ queryKey: ['tasks'] });
+      return apply();
     } catch {
-      qc.setQueryData(key, prev);
       return false;
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [qc, companyId]);
+  }, [qc, companyId, key, scope]);
 
   const addForTomorrow = useCallback(async (title: string) => {
     const t = new Date();
@@ -83,10 +89,11 @@ export function useDayActions(companyId: string | null) {
     invalidateToday();
     return true;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [qc, companyId]);
+  }, [qc, companyId, key, scope]);
 
-  /** Neue Aufgabe mit Bereich (Ordner = Mond) und Abteilung. CORE nimmt folder_id und department_id beim Anlegen an. */
+  /** CORE v3 persists the folder; a department-only assignment is not yet supported. */
   const addTask = useCallback(async (title: string, folderId?: string | null, due?: string | null, departmentId?: string | null, assignee?: string | null) => {
+    if (!companyId || scope !== universeNavigationScope()) return false;
     if (isDemoOrLocalCompany(companyId)) {
       const localTask: WorldTask = {
         id: `task-local-${Date.now().toString(36)}`,
@@ -101,27 +108,25 @@ export function useDayActions(companyId: string | null) {
       invalidateToday();
       return true;
     }
+    // Do not create an orphan task when the requested placement cannot be persisted.
+    if (departmentId && !folderId) return false;
     const payload: Record<string, unknown> = {
       title,
       due_date: due || undefined,
       folder_id: folderId || undefined,
       company_id: companyId ?? undefined,
     };
-    if (departmentId) payload.department_id = departmentId;
     const res = await corePost('/v3/tasks', payload).catch(() => null);
     const created = (res && (res.data ?? res)) as WorldTask | null;
-    if (!created?.id) return false;
-    const nextTask: WorldTask = {
-      ...created,
-      ...(folderId && !created.folder_id ? { folder_id: folderId } : {}),
-      ...(departmentId && !(created as { department_id?: string | null }).department_id ? ({ department_id: departmentId } as Partial<WorldTask>) : {}),
-    };
-    patch((l) => [...l, nextTask]);
+    if (scope !== universeNavigationScope() || !created?.id ||
+        (created.company_id && created.company_id !== companyId) ||
+        (folderId && created.folder_id !== folderId)) return false;
+    patch((l) => [...l, created]);
     qc.invalidateQueries({ queryKey: ['tasks'] });
     invalidateToday();
     return true;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [qc, companyId]);
+  }, [qc, companyId, key, scope]);
 
   /** Bestehende Aufgabe einem Ordner zuordnen. Nur wahr, wenn CORE die folder_id wirklich zurückgibt –
    *  heute kennt TaskUpdate das Feld noch nicht, dann bleibt die Aufgabe ehrlich „noch nicht zugeordnet“. */
@@ -139,27 +144,31 @@ export function useDayActions(companyId: string | null) {
     invalidateToday();
     return true;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [qc, companyId]);
+  }, [qc, companyId, key, scope]);
 
   /** Titel oder Fälligkeit ändern – derselbe Endpunkt POST /v3/tasks/{id} (TaskUpdate: title, status, priority, due_date). */
   const update = useCallback(async (task: WorldTask, change: { title?: string; due_date?: string; status?: string }) => {
-    const prev = patch((l) => l.map((t) => (t.id === task.id ? { ...t, ...change } : t)));
-    if (isDemoOrLocalCompany(companyId)) {
+    if (!companyId || scope !== universeNavigationScope() || (task.company_id && task.company_id !== companyId) ||
+        !qc.getQueryData<WorldTask[]>(key)?.some(t => t.id === task.id)) return false;
+    const apply = () => {
+      patch(l => l.map(t => t.id === task.id ? { ...t, ...change } : t));
       invalidateToday();
       return true;
-    }
+    };
+    if (isDemoOrLocalCompany(companyId)) return apply();
     try {
       const res = await corePost(`/v3/tasks/${encodeURIComponent(task.id)}`, change);
-      if (!res) throw new Error('no response');
-      qc.invalidateQueries({ queryKey: ['tasks'] });
-      invalidateToday();
-      return true;
+      const confirmed = (res?.data ?? res) as WorldTask | null;
+      if (scope !== universeNavigationScope() || confirmed?.id !== task.id ||
+          (confirmed.company_id && confirmed.company_id !== companyId) ||
+          Object.entries(change).some(([field, value]) => confirmed[field as keyof WorldTask] !== value)) return false;
+      void qc.invalidateQueries({ queryKey: ['tasks'] });
+      return apply();
     } catch {
-      qc.setQueryData(key, prev);
       return false;
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [qc, companyId]);
+  }, [qc, companyId, key, scope]);
 
   return { setDone, addForTomorrow, addTask, assignFolder, update };
 }

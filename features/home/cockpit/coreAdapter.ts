@@ -267,16 +267,10 @@ export function deriveLiveAttention(
     return { attention, items };
   }
 
-  // Attention badge mappings for departments based on task or alert sources
-  if (snapshot.tasks?.due_today?.length) {
-    for (const t of snapshot.tasks.due_today) {
-      const lower = `${t.title} ${t.id}`.toLowerCase();
-      if (lower.includes('küche') || lower.includes('kueche') || lower.includes('bestand') || lower.includes('gericht')) {
-        attention.add('kueche');
-      }
-      if (lower.includes('service') || lower.includes('tisch') || lower.includes('schicht') || lower.includes('reservier')) {
-        attention.add('service');
-      }
+  // Only an explicit department relationship from the source can light a planet.
+  if (snapshot.tasks?.status === 'ok' && snapshot.tasks.complete) {
+    for (const t of [...(snapshot.tasks.overdue ?? []), ...(snapshot.tasks.due_today ?? [])]) {
+      if (t.department_id && t.status !== 'done') attention.add(t.department_id);
     }
   }
 

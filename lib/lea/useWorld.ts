@@ -2,12 +2,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { coreGet } from '@/lib/api/http';
+import { isLocalPreview } from '@/lib/os-prototype/flags';
 import { calendarReadWindow, calendarSnapshotIsCurrent, fetchCalendarReadSnapshot } from '@/lib/api/calendarReadClient';
 import { listCompanyFiles } from '@/lib/api/filesClient';
 import { useDemoStore, resolveScopeCompany } from '@/lib/demo/demoStore';
 import { useNavStore } from '@/lib/store/navStore';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import { useDayStore } from './dayStore';
+import { worldTaskQueryKey } from './worldTaskKey';
 import { buildLiveDay, calendarMeta } from './live';
 import { isCalendarDept, planetTraits, plural, upcomingEvents, type WorldDepartment, type WorldEvent, type WorldPlanet, type WorldTask } from './world';
 import { buildFinder, COLLECT_PLANET, planetCounts, TASKS_PLANET, type FFolder, type FNode, type FPlanet, type FSpace } from './finder';
@@ -25,15 +27,12 @@ export function useWorld() {
   const demoCompany = useDemoStore((s) => s.demoCompanyId);
   const navCompany = useNavStore((s) => s.activeCompanyId);
   const sessionCompany = useSessionStore((s) => (s.user as { active_company_id?: string | null } | null)?.active_company_id ?? null);
-  const isLocalhost =
-    typeof window !== 'undefined' &&
-    process.env.NODE_ENV !== 'test' &&
-    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+  const localPreview = process.env.NODE_ENV !== 'test' && isLocalPreview();
   // Die Firma der Sitzung zuerst: navStore kann noch eine alte Firma aus localStorage halten.
   const rawCompanyId = resolveScopeCompany(demoCompany, sessionCompany, navCompany);
-  const companyId = rawCompanyId || (isLocalhost ? 'company-local-demo' : null);
-  const tenantId = useSessionStore((s) => s.user?.tenant_id) || (isLocalhost ? 'tenant-demo' : undefined);
-  const userId = useSessionStore((s) => s.user?.id) || (isLocalhost ? 'user-demo-local' : undefined);
+  const companyId = rawCompanyId || (localPreview ? 'company-local-demo' : null);
+  const tenantId = useSessionStore((s) => s.user?.tenant_id) || (localPreview ? 'tenant-demo' : undefined);
+  const userId = useSessionStore((s) => s.user?.id) || (localPreview ? 'user-demo-local' : undefined);
   const generation = useSessionStore((s) => s.sessionGeneration);
   const hasSession = Boolean(tenantId && userId);
   const enabled = hasSession && Boolean(companyId);
@@ -44,24 +43,24 @@ export function useWorld() {
     return () => clearInterval(timer);
   }, []);
   const isLocalShipCompany = companyId === 'company-local-demo';
-  const isLocalMorgenrot = isLocalhost && companyId === 'demo-morgenrot';
-  const useShipFallback = isLocalShipCompany || isLocalMorgenrot || (isLocalhost && !String(companyId ?? '').startsWith('demo-'));
+  const isLocalMorgenrot = localPreview && companyId === 'demo-morgenrot';
+  const useShipFallback = isLocalShipCompany || isLocalMorgenrot;
   const shipFallback = useMemo(
     () => (useShipFallback ? (isLocalMorgenrot ? buildCanonicalMorgenrotWorld(now) : buildCanonicalShipWorld(now)) : null),
     [useShipFallback, isLocalMorgenrot, now]
   );
   const loadDayStatus = useDayStore((s) => s.loadCompany);
   useEffect(() => {
-    const activeDayCompany = enabled && !isLocalShipCompany && !isLocalMorgenrot && !isLocalhost ? companyId : null;
+    const activeDayCompany = enabled && !isLocalShipCompany && !isLocalMorgenrot && !localPreview ? companyId : null;
     const refresh = () => { if (document.visibilityState !== 'hidden') void loadDayStatus(activeDayCompany); };
     void loadDayStatus(activeDayCompany);
     if (!activeDayCompany) return;
     const timer = setInterval(refresh, 30_000);
     window.addEventListener('focus', refresh);
     return () => { clearInterval(timer); window.removeEventListener('focus', refresh); };
-  }, [enabled, isLocalShipCompany, isLocalMorgenrot, isLocalhost, companyId, loadDayStatus, generation]);
+  }, [enabled, isLocalShipCompany, isLocalMorgenrot, localPreview, companyId, loadDayStatus, generation]);
   const tree = useQuery({
-    queryKey: ['lea-world', 'tree', companyId],
+    queryKey: ['lea-world', 'tree', companyId, tenantId, userId, generation],
     enabled,
     staleTime: 30_000,
     initialData: useShipFallback && shipFallback ? { departments: shipFallback.departments, unassigned: [] } : undefined,
@@ -77,7 +76,7 @@ export function useWorld() {
     },
   });
   const folders = useQuery({
-    queryKey: ['lea-world', 'folders', companyId],
+    queryKey: ['lea-world', 'folders', companyId, tenantId, userId, generation],
     enabled,
     staleTime: 30_000,
     initialData: useShipFallback && shipFallback ? shipFallback.folders : undefined,
@@ -88,7 +87,7 @@ export function useWorld() {
     },
   });
   const nodes = useQuery({
-    queryKey: ['lea-world', 'nodes', companyId],
+    queryKey: ['lea-world', 'nodes', companyId, tenantId, userId, generation],
     enabled,
     staleTime: 30_000,
     initialData: useShipFallback && shipFallback ? shipFallback.nodes : undefined,
@@ -100,11 +99,11 @@ export function useWorld() {
   });
   // Hochgeladene Dateien (GET /v3/files) sind ebenfalls Sterne ihres Ordners; mit Knoten verknüpfte zählen dort.
   const files = useQuery({
-    queryKey: ['lea-world', 'files', companyId],
+    queryKey: ['lea-world', 'files', companyId, tenantId, userId, generation],
     enabled,
     staleTime: 30_000,
     queryFn: async () => {
-      if (isLocalShipCompany || isLocalMorgenrot || isLocalhost) return [];
+      if (isLocalShipCompany || isLocalMorgenrot || localPreview) return [];
       return (await listCompanyFiles(companyId!).catch(() => []))
         .filter((f) => f.folder_id && !f.linked_node_id)
         .map((f): FNode => ({ id: f.id, name: f.filename, type: 'file', folder_id: f.folder_id, created_at: (f as { created_at?: string }).created_at ?? null, metadata: { companyFile: true } }));
@@ -113,16 +112,18 @@ export function useWorld() {
   const events = useQuery({
     queryKey: ['lea-world', 'calendar-read', tenantId, userId, generation, companyId, readWindow.startDate, readWindow.endDate],
     // Demo-Bühne: nie einen echten Kalender lesen.
-    enabled: enabled && !String(companyId ?? '').startsWith('demo-') && !isLocalShipCompany && !isLocalhost,
+    enabled: enabled && !demoCompany && !String(companyId ?? '').startsWith('demo-') && !isLocalShipCompany && !localPreview,
     staleTime: 30_000,
     refetchInterval: 30_000,
     retry: false,
     queryFn: () => fetchCalendarReadSnapshot({ tenantId: tenantId!, userId: userId!, companyId: companyId!, ...readWindow }),
   });
   const tasks = useQuery({
-    queryKey: ['lea-world', 'tasks', companyId],
+    queryKey: worldTaskQueryKey(companyId, tenantId, userId, generation),
     enabled,
-    staleTime: 30_000,
+    // Synthetic café tasks are mutable session data, not a repeatedly fetched seed.
+    staleTime: isLocalMorgenrot ? Infinity : 30_000,
+    gcTime: isLocalMorgenrot ? Infinity : 5 * 60_000,
     initialData: useShipFallback && shipFallback ? shipFallback.tasks : undefined,
     queryFn: async () => {
       if ((isLocalShipCompany || isLocalMorgenrot) && shipFallback) return shipFallback.tasks;

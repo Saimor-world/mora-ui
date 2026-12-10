@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { PlanetSystem } from '@/features/home/cockpit/Scene';
-import { dayMoonsFor } from '@/lib/universe/dayMoons';
+import { dayMoonsFor, planetDayActivity } from '@/lib/universe/dayMoons';
 import { demoTodaySnapshot } from '@/lib/demo/morgenrot/demoToday';
 
 const planets = [{ id: 'd-theke', title: 'Theke', moons: [] }, { id: 'd-einkauf', title: 'Einkauf', moons: [] }] as never;
@@ -39,4 +39,47 @@ it('leaves a refused change open and accepts a confirmed retry', async () => {
   fireEvent.click(button);
   await waitFor(() => expect(button).toHaveAttribute('aria-pressed', 'true'));
   expect(screen.queryByRole('alert')).toBeNull();
+});
+
+
+it('projects only readable, explicitly attributed open objects in priority order', () => {
+  const snapshot = demoTodaySnapshot('demo-morgenrot', 'u', 't');
+  const due = snapshot.tasks.due_today[0];
+  snapshot.tasks.overdue = [{ ...due, id: 'late', status: 'backlog', department_id: 'd-theke' }];
+  snapshot.tasks.due_today = [
+    { ...due, id: 'today', status: 'backlog', department_id: 'd-theke' },
+    { ...due, id: 'late', status: 'backlog', department_id: 'd-theke' },
+    { ...due, id: 'done', status: 'done', department_id: 'd-theke' },
+    { ...due, id: 'unassigned', department_id: null },
+  ];
+  snapshot.tasks.items = [];
+  snapshot.mail.items = [
+    { id: 'read', subject: 'Already read', read: true, department_id: 'd-theke' },
+    { id: 'unknown', subject: 'Unknown read state', department_id: 'd-theke' },
+    { id: 'unread', subject: 'Unread', read: false, department_id: 'd-theke' },
+  ];
+  snapshot.calendar.events = [
+    { id: 'cancelled', title: 'Cancelled', date: snapshot.date, status: 'cancelled', department_id: 'd-theke' },
+    { id: 'other-day', title: 'Other day', date: '1900-01-01', department_id: 'd-theke' },
+  ];
+  const entries = dayMoonsFor(snapshot).get('d-theke');
+  expect(entries?.map(m => m.id)).toEqual(['t-late', 't-today', 'm-unread']);
+  expect(planetDayActivity(entries)).toBe('overdue');
+  snapshot.tasks.status = 'stale';
+  expect(dayMoonsFor(snapshot).get('d-theke')?.map(m => m.id)).toEqual(['m-unread']);
+  expect(planetDayActivity(dayMoonsFor(snapshot).get('d-theke'))).toBe('routine');
+  snapshot.mail.complete = false;
+  expect(dayMoonsFor(snapshot).get('d-theke')).toBeUndefined();
+});
+
+it('shows activity without moving the department when urgency changes', () => {
+  const moons = new Map([['d-theke', [{ id: 't-1', kind: 'task' as const, title: 'Test task', taskId: '1', urgency: 'routine' as const }]]]);
+  const { rerender } = render(<PlanetSystem planets={planets} attention={new Set()} company="Test" compact moons={moons} onOpen={() => {}} />);
+  const button = screen.getByTestId('open-d-theke');
+  const position = [button.style.left, button.style.top];
+  expect(screen.getByTestId('planet-activity-d-theke')).toHaveTextContent('Offen');
+  const urgent = new Map([['d-theke', [{ ...moons.get('d-theke')![0], urgency: 'overdue' as const }]]]);
+  rerender(<PlanetSystem planets={planets} attention={new Set(['d-theke'])} company="Test" compact moons={urgent} onOpen={() => {}} />);
+  expect(screen.getByTestId('planet-activity-d-theke')).toHaveTextContent('Überfällig');
+  expect([button.style.left, button.style.top]).toEqual(position);
 });

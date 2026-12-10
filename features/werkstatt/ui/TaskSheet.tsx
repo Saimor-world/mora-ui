@@ -30,9 +30,9 @@ export async function assignTask(task: WorkTask, name: string): Promise<boolean>
 const plusDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return localISO(d); };
 const nextMonday = () => { const d = new Date(); d.setDate(d.getDate() + (((8 - d.getDay()) % 7) || 7)); return localISO(d); };
 
-export function TaskSheet({ task, crumb, companyId, planetId, docs, onOpenDoc, onNext, back }: {
+export function TaskSheet({ task, crumb, companyId, planetId, docs, onOpenDoc, onNext, back, onOpenOperationalBook }: {
   task: WorkTask; crumb: string; companyId: string | null; planetId?: string | null; docs: { id: string; name: string }[];
-  onOpenDoc: (id: string) => void; onNext?: () => void; back: { label: string; run: () => void } | null;
+  onOpenDoc: (id: string) => void; onNext?: () => void; back: { label: string; run: () => void } | null; onOpenOperationalBook?: () => void;
 }) {
   const qc = useQueryClient();
   const { setDone, update } = useDayActions(companyId);
@@ -109,6 +109,7 @@ export function TaskSheet({ task, crumb, companyId, planetId, docs, onOpenDoc, o
           </button>
         </div>
       ) : null}
+      {onOpenOperationalBook ? <div className="wk-sheet__links"><button type="button" className="wk-ink wk-link" onClick={onOpenOperationalBook} data-testid="wk-task-operational-book">Betriebsbuch zur Aufgabe</button></div> : null}
       {docs.length ? (
         <div className="wk-sheet__links">
           <span>Im selben Ordner</span>

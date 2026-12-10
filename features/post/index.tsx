@@ -3,6 +3,12 @@ import { localISO, shortDate } from '@/lib/lea/world';
 import React, { useMemo } from 'react';
 import { CalendarDays, Inbox } from 'lucide-react';
 import { MailClient } from './MailClient';
+import { linkedWork } from './data/linkedWork';
+import { linkedTaskTarget } from './data/linkedTaskTarget';
+import { useWorld } from '@/lib/lea/useWorld';
+import { universeNavigationScope, useUniverseFocus } from '@/lib/lea/universeFocus';
+import { useOsShellStore } from '@/lib/os-prototype/shellStore';
+import type { TodayTask } from '@/lib/api/todayClient';
 import { Button, SampleTag, FailureState, Loading, Stack, StateView, Status, Surface, Text } from '@/components/os-kit';
 import { classifyCoreFailure } from '@/lib/os-prototype/coreFailure';
 import { openLegacyApp } from '@/lib/os-prototype/legacyApps';
@@ -36,12 +42,27 @@ function QueryBody<T>({ q, empty, render, subject, allowEmpty = false }: { q: { 
 }
 
 
-export default function PostSurface({ preview }: FeatureSurfaceProps) {
+export default function PostSurface({ preview, navigate }: FeatureSurfaceProps) {
   const hasSession = useSessionStore((s) => Boolean(s.user?.tenant_id));
   const demo = useDemoScopeActive();
   const localFallback = isLocalDemoFallback();
   const sample = Boolean(preview) && !hasSession;
-  const { snapshot } = useScopedToday();
+  const { snapshot, loading, loadError, tenantId, userId, activeCompanyId } = useScopedToday();
+  const live = hasSession && !demo && !localFallback && !sample;
+  const rolePreview = useOsShellStore(s => s.rolePreview);
+  const world = useWorld();
+  const navigationScope = universeNavigationScope();
+  const relatedTasks = useMemo(() => live && rolePreview === 'owner' && loading === false && !loadError
+    ? linkedWork(snapshot, { tenantId, userId, companyId: activeCompanyId }) : [],
+    [live, rolePreview, loading, loadError, snapshot, tenantId, userId, activeCompanyId]);
+  const openRelatedTask = (task: TodayTask, mailId: string): boolean => {
+    if (!live || navigationScope !== universeNavigationScope() || !relatedTasks.some(t => t.id === task.id && t.source?.mail_id === mailId)) return false;
+    const target = linkedTaskTarget(task, mailId, activeCompanyId, world, navigationScope);
+    if (!target) return false;
+    useUniverseFocus.getState().show(target);
+    navigate('universe');
+    return true;
+  };
   const liveInbox = usePostInbox();
   const liveCalendar = usePostCalendar();
   const today = localISO(new Date());
@@ -95,7 +116,7 @@ export default function PostSurface({ preview }: FeatureSurfaceProps) {
       </header>
       <div className="os-post-grid">
         <Column icon={<Inbox size={16} />} title="Posteingang" action={<Button size="sm" variant="ghost" onClick={() => openLegacyApp('mail')}>Im Postfach öffnen</Button>}>
-          <QueryBody allowEmpty q={inbox} subject="/v3/mail/messages" empty="Posteingang leer" render={(items) => <MailClient items={items} live={hasSession && !demo && !localFallback && !sample} />} />
+          <QueryBody allowEmpty q={inbox} subject="/v3/mail/messages" empty="Posteingang leer" render={(items) => <MailClient items={items} live={live} relatedTasks={relatedTasks} onOpenRelatedTask={openRelatedTask} />} />
         </Column>
         <Column icon={<CalendarDays size={16} />} title="Termine" action={<Button size="sm" onClick={() => openLegacyApp('calendar')}>Kalender öffnen</Button>}>
           <QueryBody q={calendar} subject="/v3/calendar/events" empty="Keine anstehenden Termine im Kalender." render={(items) => (

@@ -1,18 +1,23 @@
 'use client';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flightOffset, useMoraPresence } from '@/lib/mora/moraPresence';
+import { openOriginalMail } from '@/features/post/originalMail';
 import { useScopedToday } from '@/lib/os/useScopedToday';
 import { openLegacyApp } from '@/lib/os-prototype/legacyApps';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 import { DOCK_ASK_SLOT } from '@/lib/mora/hubMood';
-import { JadeMora } from '@/components/world/JadeMora';
+import { JadeMora, JADE_MORA_SRC } from '@/components/world/JadeMora';
 import type { SpiritMood } from '@/components/world/MoraSpirit';
 import type { TodaySnapshot, TodaySourceMeta } from '@/lib/api/todayClient';
 import type { FeatureManifest } from '@/features/types';
-import { AlarmClock, Bell, CalendarClock, CalendarDays, ChevronRight, ListChecks, Mail, Users, Grid2X2, Keyboard, RefreshCw, Search, Sparkles, SunMoon, Timer } from 'lucide-react';
+import { AlarmClock, Bell, CalendarClock, CalendarDays, ChevronRight, Hammer, Wallet, Phone, Server, HardDrive, ListChecks, Mail, Users, Grid2X2, Keyboard, RefreshCw, Search, Sparkles, SunMoon, Timer } from 'lucide-react';
 import { SCENES, sceneFor, type SceneId } from '@/lib/os-prototype/scene';
-import { DAY_END, DAY_START, dayMarks, hhmm, instrumentLines, mailCounts, moraLine, stageCard, stations, untilText, upcomingEvents, countLabel, type InstrumentLine, type Station } from '@/lib/mora/bridgeData';
+import { DAY_END, DAY_START, dayMarks, hhmm, instrumentLines, mailCounts, moraLine, stageCard, operationalStageCard, stations, untilText, upcomingEvents, countLabel, type InstrumentLine, type Station } from '@/lib/mora/bridgeData';
+import { useSessionStore } from '@/lib/store/sessionStore';
 import { useDailyBriefing } from '@/lib/queries/useDailyBriefing';
+import { useOperationalBook } from '@/lib/queries/useOperationalBook';
+import { OperationalBook } from '@/features/werkstatt/ui/OperationalBook';
+import { BookOpen } from 'lucide-react';
 import Link from 'next/link';
 import './bridge-concept.css';
 
@@ -95,6 +100,11 @@ const DISMISS_KEY='mora.bridge.dismissed';
 export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotifications,onSearch,onControl,mood,moraOpen,attention,phone,showLegacy}:Props) {
   const { snapshot, refresh, refreshing }=useScopedToday({backgroundRefresh:true});
   const { data: briefing } = useDailyBriefing();
+  const operations = useOperationalBook(undefined, !phone && (activeId === 'home' || activeId === 'universe'));
+  const [bookScope, setBookScope] = useState<string | null>(null);
+  const bookOpen = bookScope !== null && bookScope === operations.scope && operations.valid;
+  const bookStatus = !operations.valid ? 'Kein Live-Kontext' : operations.query.isError ? 'Nicht verfügbar' : operations.query.isFetching ? 'Wird geladen' : operations.data ? (operations.data.ledger_entries.length ? `${operations.data.ledger_entries.length} im Überblick` : 'Keine Einträge im Überblick') : 'Kein Live-Stand';
+  useEffect(() => { setBookScope(null); }, [operations.scope]);
   const briefingUnread = briefing?.metrics?.unread_mails ?? null;
   const mail = mailCounts(snapshot, briefingUnread);
   const nightwatchReady = available(snapshot?.nightwatch);
@@ -104,7 +114,13 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
   const marks=useMemo(()=>dayMarks(snapshot, now, 8),[snapshot, now]);
   const line=useMemo(()=>moraLine(snapshot, now, briefingUnread),[snapshot, now, briefingUnread]);
   const gauges=useMemo(()=>stations(snapshot, briefingUnread),[snapshot, briefingUnread]);
-  const card=useMemo(()=>stageCard(snapshot, now, briefingUnread),[snapshot, now, briefingUnread]);
+  const role = useSessionStore(s => s.user?.role);
+  const dayCard = useMemo(() => stageCard(snapshot, now, briefingUnread), [snapshot, now, briefingUnread]);
+  const processCard = useMemo(() => operations.valid && !operations.query.isError && !operations.query.isFetching
+    ? operationalStageCard(operations.data, operations.companyId, role) : null,
+    [operations.valid, operations.query.isError, operations.query.isFetching, operations.data, operations.companyId, role]);
+  // One calm hint at a time; critical incidents and today's urgent work retain priority.
+  const card = dayCard?.urgent ? dayCard : processCard ?? dayCard;
   const [dismissed,setDismissed]=useState<string|null>(null);
   useEffect(()=>{try{setDismissed(sessionStorage.getItem(DISMISS_KEY));}catch{/* privat */}},[]);
   const [asking,setAsking]=useState(false);
@@ -139,7 +155,13 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
   // Im Gespräch fliegt MÔRA in die Mitte über dem See und wird größer, sonst (Flug zu einem Planeten) kleiner.
   const flightScale=target.kind==='anchor'&&target.reason==='stage'?(phone?1.1:1.3):.7;
   const openNightwatch=()=>useOsShellStore.getState().setNightwatchOpen(true);
-  const openTarget=(t:'calendar'|'post'|'nightwatch')=>t==='calendar'?openLegacyApp('calendar'):t==='post'?onNavigate('post'):openNightwatch();
+  const openTarget=(t:'calendar'|'post'|'nightwatch'|'today'|'operational-book')=>{
+    if (t === 'operational-book') {
+      if (operations.valid && operations.current() && processCard) setBookScope(operations.scope);
+      return;
+    }
+    return t==='calendar'?openLegacyApp('calendar'):t==='post'||t==='today'?onNavigate(t):openNightwatch();
+  };
   const later=()=>{if(!card)return;setDismissed(card.id);setAsking(false);try{sessionStorage.setItem(DISMISS_KEY,card.id);}catch{/* privat */}};
   // Cockpit: 4 Hauptinstrumente (Universe, Post, Heute, Mehr). MÔRA sitzt in der Mitte des Sees.
   // Suche, Kalender, Mitteilungen und Kontrollzentrum liegen unter Mehr bzw. als ruhige Leiste.
@@ -158,6 +180,8 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
     return <button type="button" key={control.id} className="bridge__app" data-feature={control.id} data-tip={tip} data-active={control.id===activeId?'true':undefined} onClick={control.action} aria-label={tip} aria-current={control.id===activeId?'page':undefined}><span className="bridge__app-icon"><Icon size={22} strokeWidth={1.5} /></span>{typeof count==='number' && count>0 ? <b className="bridge__badge" data-alert={control.id==='notifications' && incidents>0 ? 'true' : undefined}>{count>99?'99+':count}</b> : null}</button>;
   };
 
+  const inbox = snapshot && available(snapshot.mail) ? snapshot.mail.items : [];
+  const featuredMail = inbox.find(message => !message.read) ?? inbox[0];
   const [post,today,team]=gauges;
   const tasks=snapshot&&available(snapshot.tasks)?snapshot.tasks:null;
   const cal=snapshot&&available(snapshot.calendar)?snapshot.calendar:null;
@@ -218,35 +242,83 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
         {arc.map(m=><button key={m.id} type="button" className="bridge__mark" data-problem={m.problem?'true':undefined} data-past={m.minute<now?'true':undefined} data-edge={m.x<16?'start':m.x>84?'end':undefined} style={{left:`${m.x}%`,top:`${hullY(m.x*14.4)/3}%`}} onClick={()=>openLegacyApp('calendar')} aria-label={`${m.time} ${m.label}`}><span className="bridge__mark-label"><b>{m.time}</b> {m.label}</span></button>)}
         {now>=DAY_START && now<=DAY_END ? <span className="bridge__now" data-center={Math.abs(nowX-50)<12?'true':undefined} style={{left:`${nowX}%`,top:`${hullY(nowX*14.4)/3}%`}} aria-label={`Jetzt ${hhmm(now)}`} title={`Jetzt ${hhmm(now)}`}><i>{hhmm(now)}</i></span> : null}
       </section>
+      <section className="cockpit-wing cockpit-wing--port" aria-label="Kommunikation">
+        <h2>Kommunikation</h2>
+        {byId.has('post') && <button type="button" onClick={() => featuredMail?.id ? openOriginalMail(featuredMail.id) : onNavigate('post')}>
+          <Mail aria-hidden size={18}/><span>Postfach</span>
+        </button>}
+        <button type="button" onClick={() => openLegacyApp('calendar')}><CalendarDays aria-hidden size={18}/>Kalender</button>
+        <div className="cockpit-wing__unavailable"><Phone aria-hidden size={18}/><span>Anruf<small>Nicht verbunden</small></span></div>
+        <button type="button" aria-pressed={!!focusUntil} onClick={toggleFocus}><Timer aria-hidden size={18}/>{focusUntil ? `Fokus · ${focusLeft} min` : 'Nicht stören'}</button>
+      </section>
+      <section className="cockpit-wing cockpit-wing--starboard" aria-label="Betrieb und System">
+        <h2>Betrieb · System</h2>
+        <div className="cockpit-wing__unavailable"><Server aria-hidden size={18}/><span>Build<small>Keine Quelle verbunden</small></span></div>
+        <button type="button" onClick={() => setBookScope(operations.scope)} disabled={!operations.valid} data-testid="bridge-operational-book" aria-label="Betriebsbuch öffnen"><BookOpen aria-hidden size={18}/><span>Betriebsbuch<small>{bookStatus}</small></span></button>
+        <button type="button" onClick={() => void refresh()} disabled={refreshing}><RefreshCw aria-hidden size={18}/><span>Daten<small>{refreshing ? 'Wird geladen' : stand ? `Stand ${stand}` : 'Neu laden'}</small></span></button>
+        <div className="cockpit-wing__unavailable"><HardDrive aria-hidden size={18}/><span>Backup<small>Kein Status verfügbar</small></span></div>
+      </section>
       <section className="bridge__deck" aria-label="Lage">
         {lakeLights.slice(0,2).map(light)}
+        {byId.has('post') && <button className="cockpit-module cockpit-module--post" type="button" onClick={() => featuredMail?.id ? openOriginalMail(featuredMail.id) : onNavigate('post')}>
+          <span><Mail size={15} aria-hidden /> Post</span>
+          <strong>{mail.unread === null ? 'Quelle offen' : mail.unread === 0 ? 'Gelesen' : countLabel(mail.unread, 'ungelesen', 'ungelesen')}</strong>
+          {featuredMail?.subject && <small>{featuredMail.subject}</small>}
+        </button>}
+        {byId.has('today') && <button className="cockpit-module cockpit-module--today" type="button" onClick={() => onNavigate('today')}>
+          <span><ListChecks size={15} aria-hidden /> Heute</span>
+          <strong>{today.count === 0 ? 'Frei' : today.value}</strong>
+          {tileSub('today', snapshot) && <small>{tileSub('today', snapshot)}</small>}
+        </button>}
         <div className="bridge__heart" data-mood={mood} data-attention={attention>0?'true':undefined}>
           <span className="bridge__beam" aria-hidden="true" />
           <span className="bridge__aura" aria-hidden="true"><i /><i /><i /><i /></span>
-          <button ref={moraRef} type="button" className="bridge__mora" data-flying={flight?'true':undefined} style={flight?{transform:`translate(${flight.x}px, ${flight.y}px) scale(${flightScale})`}:undefined} aria-pressed={moraOpen} aria-label="MÔRA" onClick={onMora} data-testid="dock-mora"><span data-testid="mora-mark"><JadeMora size={phone?84:130} mood={mood} /></span>{phone?null:<span className="bridge__mora-reflect" data-testid="mora-reflection" aria-hidden="true">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/mora/jade-01.png" alt="" width={100} height={130} draggable={false} /></span>}</button>
+          <button ref={moraRef} type="button" className="bridge__mora" data-flying={flight?'true':undefined} style={flight?{transform:`translate(${flight.x}px, ${flight.y}px) scale(${flightScale})`}:undefined} aria-pressed={moraOpen} aria-label="MÔRA" onClick={onMora} data-testid="dock-mora"><span data-testid="mora-mark"><JadeMora size={phone?84:130} mood={mood} /></span>{phone?null:<span className="bridge__mora-reflect" data-testid="mora-reflection" aria-hidden="true">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={JADE_MORA_SRC} alt="" width={100} height={100} draggable={false} /></span>}</button>
           <div className="bridge__field" data-field="mora" data-kind={shownCard?.kind} data-urgent={shownCard?.urgent?'true':undefined}>
             
             <p className="bridge__voice" aria-live="polite">{shownCard ? shownCard.title : line}</p>
             {shownCard ? <>{shownCard.facts?.length ? <ul className="bridge__facts" data-testid="stage-facts">{shownCard.facts.map(f=><li key={f}>{f}</li>)}</ul> : null}<div className="bridge__field-card"><button type="button" data-primary="true" onClick={()=>openTarget(shownCard.primary.target)}>{shownCard.primary.label}</button>{shownCard.urgent?<button type="button" onClick={later}>Später</button>:null}</div></> : null}
             <div id={DOCK_ASK_SLOT} className="bridge__ask" onFocus={()=>setAsking(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setAsking(false);}}><button type="button" onClick={onMora} data-testid="dock-ask-open"><Search size={15} strokeWidth={1.75} aria-hidden="true" /><span>MÔRA</span><kbd>M</kbd></button></div>
-            
+            <div className="cockpit-mora-tools">
+              {byId.has('knowledge') && <button type="button" onClick={() => onNavigate('knowledge')}>Wissen</button>}
+              <button type="button" onClick={onSearch}>Suchen</button>
+              {byId.has('settings') && <button type="button" onClick={() => onNavigate('settings')}>Einstellungen</button>}
+            </div>
           </div>
         </div>
+        <button className="cockpit-module cockpit-module--work" type="button" onClick={() => openLegacyApp('work')} title="Werkstatt öffnen">
+          <span><Hammer size={17} aria-hidden /> Werkstatt</span><small>Zum Arbeitsplatz</small>
+        </button>
+        {byId.has('finance') && <button className="cockpit-module cockpit-module--finance" type="button" onClick={() => onNavigate('finance')}>
+          <span><Wallet size={17} aria-hidden /> Finanzen</span><small>Zur Finanzübersicht</small>
+        </button>}
         {lakeLights.slice(2,3).map(light)}
       </section>
+      <section className="cockpit-agents" aria-label="Agenten">
+        <button type="button" className="cockpit-agent" onClick={openNightwatch}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/nightwatch/eule.png" alt="" width={24} height={30} />
+          <span>Nachtwache<small>{nightwatchReady ? nightwatch.value : 'Kein Status verfügbar'}</small></span>
+        </button>
+        <div className="cockpit-agent cockpit-agent--quiet" aria-label="Post-, Termin-, Build- und Finanz-Agent: keine bestätigten Laufdaten">
+          <span>Weitere Agenten<small>Keine bestätigten Laufdaten</small></span>
+        </div>
+      </section>
       <div className="bridge__status" data-side="left">
-        <span className="bridge__clock"><b>{hhmm(now)}</b><small>{dateText}</small>{stand?<small>{`Stand ${stand}`}</small>:null}</span>
-        <button type="button" className="bridge__chip" data-quiet="true" onClick={()=>{void refresh();}} disabled={refreshing} aria-label="Lage neu laden" title={stand?`Stand ${stand} · neu laden`:'Lage laden'}><RefreshCw size={14} strokeWidth={1.75} aria-hidden="true" data-spin={refreshing?'true':undefined} /></button>
+        <span className="bridge__clock"><b>{hhmm(now)}</b><small>{dateText}</small>{stand?<small className="bridge__clock-source">{`Stand ${stand}`}</small>:null}</span>
+        <button type="button" className="bridge__chip bridge__duplicate-control" data-quiet="true" onClick={()=>{void refresh();}} disabled={refreshing} aria-label="Lage neu laden" title={stand?`Stand ${stand} · neu laden`:'Lage laden'}><RefreshCw size={14} strokeWidth={1.75} aria-hidden="true" data-spin={refreshing?'true':undefined} /></button>
         {scene ? <button type="button" className="bridge__chip" onClick={onControl??onMore} title={`Zeit-Theme ${scene.label} · ${scene.range} – Farbwelt und Themes im Kontrollzentrum`}><SunMoon size={14} strokeWidth={1.75} aria-hidden="true" /><span>{scene.label}</span></button> : null}
       </div>
       <div className="bridge__pill" role="toolbar" aria-label="Apps">{controls.map(renderControl)}</div>
       <div className="bridge__status" data-side="right">
-        {nightwatchReady ? <button type="button" className="bridge__chip" data-tone={nightwatch.tone} onClick={openNightwatch} title={`Nachtwache: ${nightwatch.value}${tileSub('nightwatch',snapshot)?` · ${tileSub('nightwatch',snapshot)}`:''}`} aria-label={`Nachtwache: ${nightwatch.value}`}>
+        {nightwatchReady ? <button type="button" className="bridge__chip bridge__duplicate-control" data-tone={nightwatch.tone} onClick={openNightwatch} title={`Nachtwache: ${nightwatch.value}${tileSub('nightwatch',snapshot)?` · ${tileSub('nightwatch',snapshot)}`:''}`} aria-label={`Nachtwache: ${nightwatch.value}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/nightwatch/eule.png" alt="" width={13} height={16} /><span>{nightwatch.value}</span></button> : null}
-        <button type="button" className="bridge__chip" data-on={focusUntil?'true':undefined} onClick={toggleFocus} aria-pressed={!!focusUntil} title="Fokus: 25 Minuten ohne Unterbrechung (⌘⇧F)"><Timer size={14} strokeWidth={1.75} aria-hidden="true" /><span>{focusUntil?`Fokus · noch ${focusLeft} min`:'Fokus 25 min'}</span></button>
+        <button type="button" className="bridge__chip bridge__duplicate-control" data-on={focusUntil?'true':undefined} onClick={toggleFocus} aria-pressed={!!focusUntil} title="Fokus: 25 Minuten ohne Unterbrechung (⌘⇧F)"><Timer size={14} strokeWidth={1.75} aria-hidden="true" /><span>{focusUntil?`Fokus · noch ${focusLeft} min`:'Fokus 25 min'}</span></button>
         <button type="button" className="bridge__chip" data-quiet="true" onClick={()=>useOsShellStore.getState().setShortcutsOpen(true)} aria-label="Tastenkürzel" title="Tastenkürzel (?)"><Keyboard size={14} strokeWidth={1.75} aria-hidden="true" /></button>
         {showLegacy ? <Link href="/home?classic=1" className="bridge__legacy" data-testid="legacy-shell-link">Klassisch</Link> : null}
       </div>
-    </div></nav>;
+    </div>
+    {bookOpen ? <OperationalBook companyId={operations.companyId} departmentId="" folderIds={[]} task={null} onClose={() => setBookScope(null)} /> : null}
+    </nav>;
 }
