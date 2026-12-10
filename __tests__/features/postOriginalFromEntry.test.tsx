@@ -16,7 +16,9 @@ jest.mock('@/lib/queries/useTeamMembers', () => ({ useTeamMembers: () => ({ data
 jest.mock('@/lib/os/useScopedToday', () => ({ invalidateToday: jest.fn() }));
 jest.mock('@/lib/store/sessionStore', () => {
   const state = { user: { id: 'mira', tenant_id: 'test' }, sessionGeneration: 1 };
-  return { useSessionStore: Object.assign((select: (s: unknown) => unknown) => select(state), { getState: () => state }) };
+  // Use a real isolated Zustand store: mailDraft subscribes to session changes at import time.
+  const { create } = jest.requireActual<typeof import('zustand')>('zustand');
+  return { useSessionStore: create(() => state) };
 });
 jest.mock('@/lib/demo/demoStore', () => {
   const state = { demoCompanyId: null, scopeGeneration: 0 };
