@@ -867,3 +867,16 @@ html .ws-surface summary{background:transparent!important;color:var(--ink-muted)
 /* Keep the folder view state and scroll rail mounted while reading a file. */
 .ws-retained-moon:not([hidden]){display:contents}
 .ws-retained-moon[hidden]{display:none}
+
+.ws-file-tools { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin:0 0 9px; }
+.ws-file-tools input,.ws-file-tools select {
+  min-height:36px; min-width:0; max-width:100%; padding:6px 9px; border-radius:8px;
+  border:1px solid #516e6355; background:#e8ede7; color:#243b33; font-size:13px;
+}
+.ws-file-tools input { flex:1 1 124px; }
+.ws-file-tools .ws-map-switch { margin:0; }
+.ws-file-tools small,.ws-file-empty { width:100%; font-size:12px; }
+.ws-file-empty p { margin:0 0 7px; }
+.ws-file-tools :is(input, select, button):focus-visible {
+  outline:2px solid #3c7263; outline-offset:2px;
+}

@@ -31,11 +31,11 @@ const work: DeptWork = {
   loose: [], open: 0, overdue: 0,
 };
 
-const renderSurface = () => {
+const renderSurface = (data = work) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <WorkSurface planet={planet} moon={moon} work={work} origin={null} companyId="c" owner="Marius" onClose={() => {}} />
+      <WorkSurface planet={planet} moon={moon} work={data} origin={null} companyId="c" owner="Marius" onClose={() => {}} />
     </QueryClientProvider>,
   );
 };
@@ -114,4 +114,43 @@ it('kehrt mit Orbit, Entwurf und Fokus zum selben Ordner zurück', async () => {
   expect(screen.getByRole('button', { name: 'Zur Dateiliste' })).toBeVisible();
   expect(draft).toHaveValue('Nur ein Entwurf');
   expect(file).toHaveFocus();
+});
+
+it('behält Suche und Typ beim Wechsel von Liste zu Orbit und zurück zur geöffneten Datei', async () => {
+  renderSurface();
+  const search = screen.getByRole('textbox', { name: 'Datei in diesem Ordner finden' });
+  const type = screen.getByRole('combobox', { name: 'Dateityp filtern' });
+  fireEvent.change(search, { target: { value: 'November' } });
+  fireEvent.change(type, { target: { value: 'PDF' } });
+  expect(screen.queryByTestId('work-doc-n-plan')).not.toBeInTheDocument();
+  expect(screen.getByTestId('work-doc-n-pdf')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Dateien im Orbit ansehen' }));
+  const file = screen.getByTestId('orbit-doc-n-pdf');
+  expect(screen.queryByTestId('orbit-doc-n-plan')).not.toBeInTheDocument();
+  fireEvent.click(file);
+  await screen.findByTestId('work-doc-meta');
+  fireEvent.click(screen.getByRole('button', { name: 'Zurück zu Planung' }));
+  expect(file).toHaveFocus();
+  expect(search).toHaveValue('November');
+  expect(type).toHaveValue('PDF');
+  fireEvent.click(screen.getByRole('button', { name: 'Zur Dateiliste' }));
+  expect(screen.getByTestId('work-doc-n-pdf')).toBeVisible();
+  expect(screen.queryByTestId('work-doc-n-plan')).not.toBeInTheDocument();
+});
+
+it('begrenzt die Dateiliste bei 100 Dokumenten und sucht über alle Seiten', () => {
+  const data: DeptWork = {
+    ...work,
+    moons: new Map([['f-plan', {
+      docs: Array.from({ length: 100 }, (_, i) => ({ id: 'bulk-' + i, name: 'Quartalsdokument ' + i, meta: 'document' })),
+      open: [], done: [], overdue: 0,
+    }]]),
+  };
+  renderSurface(data);
+  expect(screen.getAllByTestId(/^work-doc-bulk-/)).toHaveLength(12);
+  fireEvent.click(screen.getByRole('button', { name: 'Weitere Dateien' }));
+  expect(screen.getByTestId('work-doc-bulk-12')).toBeVisible();
+  fireEvent.change(screen.getByRole('textbox', { name: 'Datei in diesem Ordner finden' }), { target: { value: '99' } });
+  expect(screen.getByTestId('work-doc-bulk-99')).toBeVisible();
+  expect(screen.getByText('1 von 100 Dateien')).toBeVisible();
 });

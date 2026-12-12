@@ -656,6 +656,17 @@ function MoonDesk({ planet, moon, w, companyId, owner, expanded, onBack, onDoc, 
   const [due, setDue] = useState('');
   const [busy, setBusy] = useState(false);
   const docs = w?.docs ?? [];
+  const [fileSearch, setFileSearch] = useState('');
+  const [fileKind, setFileKind] = useState('');
+  const [listPageRequested, setListPage] = useState(0);
+  const filterNeedle = fileSearch.trim().toLocaleLowerCase('de');
+  const fileKinds = [...new Set(docs.map((doc) => docKind(doc.meta, doc.name)))];
+  const visibleDocs = docs.filter((doc) => (!filterNeedle || clean(doc.name).toLocaleLowerCase('de').includes(filterNeedle)) &&
+    (!fileKind || docKind(doc.meta, doc.name) === fileKind));
+  const listPages = Math.ceil(visibleDocs.length / 12);
+  const listPage = Math.max(0, Math.min(listPageRequested, listPages - 1));
+  const resetList = () => setListPage(0);
+
   const open = w?.open ?? [];
   const done = (w?.done ?? []).filter((t) => recent.includes(t.id));
   const toggle = async (t: WorkTask) => {
@@ -696,10 +707,34 @@ function MoonDesk({ planet, moon, w, companyId, owner, expanded, onBack, onDoc, 
         </div>
         <div className="ws-col ws-col--docs" data-testid="work-docs">
           <h3>Dokumente <span>{docs.length}</span></h3>
-          {docs.length > 0 ? <button type="button" className="ws-map-switch" aria-pressed={showFileMap} onClick={() => setShowFileMap((v) => !v)}>{showFileMap ? 'Zur Dateiliste' : 'Dateien im Orbit ansehen'}</button> : null}
-          {showFileMap && docs.length > 0 ? <FolderFileOrbit folder={clean(moon.title)} docs={docs} onOpen={onDoc} /> : (
-            <div className="ws-list">{docs.map((d) => <ShelfDoc key={d.id} doc={d} onOpen={onDoc} />)}</div>
-          )}
+          {docs.length > 0 ? (
+            <div className="ws-file-tools">
+              <input aria-label="Datei in diesem Ordner finden" placeholder="Datei finden" data-clear-on-esc="1" value={fileSearch}
+                onChange={(event) => { setFileSearch(event.currentTarget.value); resetList(); }}
+                onKeyDown={(event) => { if (event.key === 'Escape' && fileSearch) { event.preventDefault(); setFileSearch(''); resetList(); } }} />
+              {fileKinds.length > 1 ? <select aria-label="Dateityp filtern" value={fileKind} onChange={(event) => { setFileKind(event.currentTarget.value); resetList(); }}>
+                <option value="">Alle Dateitypen</option>
+                {fileKinds.map((kind) => <option key={kind} value={kind}>{kind}</option>)}
+              </select> : null}
+              <button type="button" className="ws-map-switch" aria-pressed={showFileMap} onClick={() => setShowFileMap((v) => !v)}>{showFileMap ? 'Zur Dateiliste' : 'Dateien im Orbit ansehen'}</button>
+              {(filterNeedle || fileKind) && visibleDocs.length > 0 ? <small role="status">{visibleDocs.length} von {docs.length} Dateien</small> : null}
+            </div>
+          ) : null}
+          {docs.length === 0 ? <p className="ws-file-empty">Keine Dokumente im Ordner</p> :
+            visibleDocs.length === 0 ? <div className="ws-file-empty"><p role="status">Keine passende Datei</p>
+              <button className="ws-map-switch" type="button" onClick={() => { setFileSearch(''); setFileKind(''); resetList(); }}>Filter zurücksetzen</button>
+            </div> : showFileMap ? (
+              <FolderFileOrbit key={JSON.stringify([filterNeedle, fileKind])} folder={clean(moon.title)} docs={visibleDocs} onOpen={onDoc} sharedFilter />
+            ) : (
+              <>
+                <div className="ws-list">{visibleDocs.slice(listPage * 12, (listPage + 1) * 12).map((d) => <ShelfDoc key={d.id} doc={d} onOpen={onDoc} />)}</div>
+                {listPages > 1 && <div className="ws-file-map__pager">
+                  <button type="button" disabled={listPage === 0} onClick={() => setListPage(listPage - 1)}>Vorherige Dateien</button>
+                  <span aria-live="polite">{listPage + 1} / {listPages}</span>
+                  <button type="button" disabled={listPage >= listPages - 1} onClick={() => setListPage(listPage + 1)}>Weitere Dateien</button>
+                </div>}
+              </>
+            )}
         </div>
       </div>
     </>
@@ -707,7 +742,7 @@ function MoonDesk({ planet, moon, w, companyId, owner, expanded, onBack, onDoc, 
 }
 
 /** Nur die vorhandene Ordnerzuordnung, keine zusätzlichen Zugriffe oder behaupteten Verknüpfungen. */
-export function FolderFileOrbit({ folder, docs, onOpen }: { folder: string; docs: { id: string; name: string }[]; onOpen: (id: string) => void }) {
+export function FolderFileOrbit({ folder, docs, onOpen, sharedFilter }: { folder: string; docs: { id: string; name: string }[]; onOpen: (id: string) => void; sharedFilter?: boolean }) {
   const pageSize = 4;
   const [requested, setRequested] = useState(0);
   const [search, setSearch] = useState('');
@@ -717,7 +752,7 @@ export function FolderFileOrbit({ folder, docs, onOpen }: { folder: string; docs
   const page = Math.max(0, Math.min(requested, pages - 1));
   return (
     <div className="ws-file-map" aria-label={'Dateien in ' + folder}>
-      {docs.length > pageSize ? (
+      {!sharedFilter && docs.length > pageSize ? (
         <input aria-label="Datei in diesem Ordner finden" placeholder="Datei finden" data-clear-on-esc="1" value={search}
           onKeyDown={(event) => { if (event.key === 'Escape' && search) { event.preventDefault(); setSearch(''); setRequested(0); } }}
           onChange={(event) => { setSearch(event.currentTarget.value); setRequested(0); }} />

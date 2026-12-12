@@ -1,6 +1,7 @@
 'use client';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flightOffset, useMoraPresence } from '@/lib/mora/moraPresence';
+import { universeNavigationScope, useUniverseFocus } from '@/lib/lea/universeFocus';
 import { openOriginalMail } from '@/features/post/originalMail';
 import { dockFeed, dockFeedLabel } from '@/lib/mora/dockFeed';
 import { useScopedToday } from '@/lib/os/useScopedToday';
@@ -9,7 +10,7 @@ import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 import { DOCK_ASK_SLOT } from '@/lib/mora/hubMood';
 import { JadeMora, JADE_MORA_SRC } from '@/components/world/JadeMora';
 import type { SpiritMood } from '@/components/world/MoraSpirit';
-import type { TodaySnapshot, TodaySourceMeta } from '@/lib/api/todayClient';
+import type { TodaySnapshot, TodaySourceMeta, TodayTask } from '@/lib/api/todayClient';
 import type { FeatureManifest } from '@/features/types';
 import { AlarmClock, Bell, CalendarClock, CalendarDays, ChevronRight, Hammer, Wallet, Phone, Server, HardDrive, ListChecks, Mail, Users, Grid2X2, Keyboard, RefreshCw, Search, Sparkles, SunMoon, Timer } from 'lucide-react';
 import { SCENES, sceneFor, type SceneId } from '@/lib/os-prototype/scene';
@@ -39,7 +40,7 @@ function berlinNow():number {
 /** y (viewBox 1440×300) der Rumpfkante bei x – die Tagesleiste liegt genau auf dieser Kurve. */
 function hullY(x:number):number {
   const half=x<=720; const X=half?x:1440-x; let best=0, d=1e9;
-  for(let i=0;i<=200;i++){const t=i/200,u=1-t;const bx=3*u*u*t*220+3*u*t*t*300+t*t*t*720;const by=3*u*u*t*5+3*u*t*t*82+t*t*t*82;if(Math.abs(bx-X)<d){d=Math.abs(bx-X);best=by;}}
+  for(let i=0;i<=200;i++){const t=i/200,u=1-t;const bx=3*u*u*t*220+3*u*t*t*300+t*t*t*720;const by=3*u*u*t*5+3*u*t*t*64+t*t*t*64;if(Math.abs(bx-X)<d){d=Math.abs(bx-X);best=by;}}
   return best;
 }
 const dayX=(minute:number)=>5+(Math.min(DAY_END,Math.max(DAY_START,minute))-DAY_START)/(DAY_END-DAY_START)*90;
@@ -134,6 +135,19 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
   const [phase,setPhase]=useState<SceneId|null>(null);
   useEffect(()=>{const p=phaseOverride??sceneFor(new Date()).id;setPhase(p);document.documentElement.dataset.phase=p;},[phaseOverride,now]);
   const scene=phase?SCENES.find(x=>x.id===phase)??null:null;
+  const deckRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const deck = deckRef.current;
+    const body = deck?.parentElement;
+    if (!deck || !body) return;
+    const measure = () => {
+      if (deck.offsetHeight) body.style.setProperty('--measured-deck-height', `${deck.offsetHeight}px`);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(deck);
+    return () => { observer.disconnect(); body.style.removeProperty('--measured-deck-height'); };
+  }, []);
   const waterRef=useRef<HTMLDivElement>(null);
   const orbs=useOrbReflections(waterRef);
   const target=useMoraPresence(s=>s.target);
@@ -185,10 +199,20 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
   const postFeed = dockFeed(snapshot, snapshot?.mail, Boolean(loading || loadError));
   const todayFeed = dockFeed(snapshot, snapshot?.tasks, Boolean(loading || loadError));
   const inbox = snapshot && available(snapshot.mail) ? snapshot.mail.items : [];
-  const featuredMail = inbox.find(message => !message.read) ?? inbox[0];
   const [post,today,team]=gauges;
   const tasks=snapshot&&available(snapshot.tasks)?snapshot.tasks:null;
   const cal=snapshot&&available(snapshot.calendar)?snapshot.calendar:null;
+  const mailRows = [...inbox.filter((entry) => !entry.read), ...inbox.filter((entry) => entry.read)]
+    .filter((entry, index, list) => Boolean(entry.id && entry.subject) && list.findIndex((other) => other.id === entry.id) === index)
+    .slice(0, 3);
+  const dueRows: TodayTask[] = [...(tasks?.overdue ?? []), ...(tasks?.due_today ?? [])]
+    .filter((entry, index, list) => entry.status !== 'done' && Boolean(entry.id && entry.title) && list.findIndex((other) => other.id === entry.id) === index)
+    .slice(0, 3);
+  const openDueRow = (entry: TodayTask) => {
+    if (!entry.department_id) { onNavigate('today'); return; }
+    useUniverseFocus.getState().show({ planetId: entry.department_id, taskId: entry.id, scopeKey: universeNavigationScope() });
+    onNavigate('universe');
+  };
   const nextMark=marks.find(m=>m.minute>=now)??null;
   const upcoming=upcomingEvents(snapshot,now);
   const until=untilText(snapshot,now);
@@ -231,8 +255,8 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
     <div className="bridge__body" data-testid="dock" data-active={active?'true':undefined} data-stage={moraOpen?'true':undefined}>
       <svg className="bridge__hull" viewBox="0 0 1440 300" preserveAspectRatio="none" aria-hidden="true">
         <defs><linearGradient id="bridge-glass" x1="0" y1="0" x2="0" y2="1"><stop style={{stopColor:'var(--dw-top)'}} stopOpacity=".38" /><stop offset=".35" style={{stopColor:'var(--dw-mid)'}} stopOpacity=".7" /><stop offset="1" style={{stopColor:'var(--dw-bot)'}} stopOpacity=".95" /></linearGradient><linearGradient id="bridge-edge" x1="0" y1="0" x2="1" y2="0"><stop style={{stopColor:'var(--dw-rim)'}} stopOpacity=".12" /><stop offset=".3" style={{stopColor:'var(--dw-rim-hi)'}} stopOpacity=".6" /><stop offset=".5" style={{stopColor:'var(--dw-rim-hi)'}} stopOpacity="0" /><stop offset=".7" style={{stopColor:'var(--dw-rim-hi)'}} stopOpacity=".6" /><stop offset="1" style={{stopColor:'var(--dw-rim)'}} stopOpacity=".12" /></linearGradient></defs>
-        <path d="M0 0 C220 5 300 82 720 82 C1140 82 1220 5 1440 0 L1440 300 L0 300 Z" fill="url(#bridge-glass)" />
-        <path d="M0 0 C220 5 300 82 720 82 C1140 82 1220 5 1440 0" fill="none" stroke="url(#bridge-edge)" strokeWidth="6" strokeOpacity=".18" vectorEffect="non-scaling-stroke" /><path d="M0 0 C220 5 300 82 720 82 C1140 82 1220 5 1440 0" fill="none" stroke="url(#bridge-edge)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+        <path d="M0 0 C220 5 300 64 720 64 C1140 64 1220 5 1440 0 L1440 300 L0 300 Z" fill="url(#bridge-glass)" />
+        <path d="M0 0 C220 5 300 64 720 64 C1140 64 1220 5 1440 0" fill="none" stroke="url(#bridge-edge)" strokeWidth="6" strokeOpacity=".18" vectorEffect="non-scaling-stroke" /><path d="M0 0 C220 5 300 64 720 64 C1140 64 1220 5 1440 0" fill="none" stroke="url(#bridge-edge)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
       </svg>
       <div ref={waterRef} className="bridge__water" aria-hidden="true">
         <span className="bridge__reflect">{orbs.map(o=>(
@@ -245,37 +269,71 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
       <section className="bridge__day" aria-label="Tagesverlauf 6 bis 22 Uhr">
         {arc.map(m=><button key={m.id} type="button" className="bridge__mark" data-problem={m.problem?'true':undefined} data-past={m.minute<now?'true':undefined} data-edge={m.x<16?'start':m.x>84?'end':undefined} style={{left:`${m.x}%`,top:`${hullY(m.x*14.4)/3}%`}} onClick={()=>openLegacyApp('calendar')} aria-label={`${m.time} ${m.label}`}><span className="bridge__mark-label"><b>{m.time}</b> {m.label}</span></button>)}
         {now>=DAY_START && now<=DAY_END ? <span className="bridge__now" data-center={Math.abs(nowX-50)<12?'true':undefined} style={{left:`${nowX}%`,top:`${hullY(nowX*14.4)/3}%`}} aria-label={`Jetzt ${hhmm(now)}`} title={`Jetzt ${hhmm(now)}`}><i>{hhmm(now)}</i></span> : null}
+        <div className="bridge__curve-controls" aria-label="Bedienung am Displayrand"
+          style={{ ['--curve-control-y' as string]: `${hullY(1440 * .21) / 3}%` }}>
+          <button type="button" className="bridge__curve-control bridge__curve-control--schedule" data-testid="bridge-curve-calendar"
+            onClick={() => openLegacyApp('calendar')} aria-label="Kalender öffnen">
+            <CalendarDays size={18} aria-hidden />
+            <span><small>{upcoming[0] ? 'Als Nächstes' : 'Kalender'}</small>
+              <strong>{upcoming[0] ? [upcoming[0].when, upcoming[0].label].filter(Boolean).join(' · ') :
+                cal ? 'Keine weiteren Termine' : 'Terminstand nicht verfügbar'}</strong></span>
+            <ChevronRight size={14} aria-hidden />
+          </button>
+          <button type="button" className="bridge__curve-control bridge__curve-control--focus" data-testid="bridge-curve-focus"
+            aria-label="Nicht stören" aria-pressed={!!focusUntil} onClick={toggleFocus}>
+            <Timer size={18} aria-hidden />
+            <span><small>Fokus</small><strong>{focusUntil ? `${focusLeft} min · Nicht stören aktiv` : '25 min · Nicht stören'}</strong></span>
+            <ChevronRight size={14} aria-hidden />
+          </button>
+        </div>
       </section>
       <section className="cockpit-wing cockpit-wing--port" aria-label="Kommunikation">
         <h2>Kommunikation</h2>
-        {byId.has('post') && <button type="button" onClick={() => featuredMail?.id ? openOriginalMail(featuredMail.id) : onNavigate('post')}>
+        {byId.has('post') && <button type="button" onClick={() => onNavigate('post')}>
           <Mail aria-hidden size={18}/><span>Postfach</span>
         </button>}
-        <button type="button" onClick={() => openLegacyApp('calendar')}><CalendarDays aria-hidden size={18}/>Kalender</button>
-        <div className="cockpit-wing__unavailable"><Phone aria-hidden size={18}/><span>Anruf<small>Nicht verbunden</small></span></div>
-        <button type="button" aria-pressed={!!focusUntil} onClick={toggleFocus}><Timer aria-hidden size={18}/>{focusUntil ? `Fokus · ${focusLeft} min` : 'Nicht stören'}</button>
+        <button type="button" className="cockpit-wing__calendar" onClick={() => openLegacyApp('calendar')}><CalendarDays aria-hidden size={18}/>Kalender</button>
+        <button type="button" className="cockpit-wing__focus" aria-pressed={!!focusUntil} onClick={toggleFocus}><Timer aria-hidden size={18}/>{focusUntil ? `Fokus · ${focusLeft} min` : 'Nicht stören'}</button>
       </section>
       <section className="cockpit-wing cockpit-wing--starboard" aria-label="Betrieb und System">
         <h2>Betrieb · System</h2>
-        <div className="cockpit-wing__unavailable"><Server aria-hidden size={18}/><span>Build<small>Keine Quelle verbunden</small></span></div>
         <button type="button" onClick={() => setBookScope(operations.scope)} disabled={!operations.valid} data-testid="bridge-operational-book" aria-label="Betriebsbuch öffnen"><BookOpen aria-hidden size={18}/><span>Betriebsbuch<small>{bookStatus}</small></span></button>
         <button type="button" onClick={() => void refresh()} disabled={refreshing}><RefreshCw aria-hidden size={18}/><span>Daten<small>{refreshing ? 'Wird geladen' : stand ? `Stand ${stand}` : 'Neu laden'}</small></span></button>
-        <div className="cockpit-wing__unavailable"><HardDrive aria-hidden size={18}/><span>Backup<small>Kein Status verfügbar</small></span></div>
+        <details className="cockpit-wing__connections">
+          <summary>Verbindungsdetails</summary>
+          <div className="cockpit-wing__unavailable"><Phone aria-hidden size={16}/><span>Anruf<small>Nicht verbunden</small></span></div>
+          <div className="cockpit-wing__unavailable"><Server aria-hidden size={16}/><span>Build<small>Keine Quelle verbunden</small></span></div>
+          <div className="cockpit-wing__unavailable"><HardDrive aria-hidden size={16}/><span>Backup<small>Kein Status verfügbar</small></span></div>
+        </details>
       </section>
-      <section className="bridge__deck" aria-label="Lage">
+      <section ref={deckRef} className="bridge__deck" aria-label="Lage">
         {lakeLights.slice(0,2).map(light)}
-        {byId.has('post') && <button className="cockpit-module cockpit-module--post" data-testid="bridge-post" data-feed={postFeed} type="button" onClick={() => featuredMail?.id ? openOriginalMail(featuredMail.id) : onNavigate('post')}>
-          <span><Mail size={15} aria-hidden /> Post</span>
-          <strong>{mail.unread === null ? 'Quelle offen' : mail.unread === 0 ? 'Gelesen' : countLabel(mail.unread, 'ungelesen', 'ungelesen')}</strong>
-          {featuredMail?.subject && <small>{featuredMail.subject}</small>}
+        {byId.has('post') && <section className="cockpit-module cockpit-module--post cockpit-module--queue" data-testid="bridge-post" data-feed={postFeed} aria-label="Post auf der Brücke">
+          <h2><Mail size={15} aria-hidden /> Post</h2>
+          <strong>{mail.unread === null ? 'Quelle offen' : mail.unread === 0 ? 'Keine ungelesenen Mails' : countLabel(mail.unread, 'ungelesen', 'ungelesen')}</strong>
+          {mailRows.length > 0 && <ul className="cockpit-queue">
+            {mailRows.map((entry) => <li key={entry.id}>
+              <button type="button" onClick={() => openOriginalMail(entry.id)} data-testid={`bridge-mail-${entry.id}`} title={clean(entry.subject)}>
+                <span>{clean(entry.subject)}</span><ChevronRight size={13} aria-hidden />
+              </button>
+            </li>)}
+          </ul>}
+          <button type="button" className="cockpit-queue__all" onClick={() => onNavigate('post')}>Postfach öffnen <ChevronRight size={13} aria-hidden /></button>
           {postFeed && <em className="cockpit-module__feed">{dockFeedLabel(postFeed)}</em>}
-        </button>}
-        {byId.has('today') && <button className="cockpit-module cockpit-module--today" data-testid="bridge-today" data-feed={todayFeed} type="button" onClick={() => onNavigate('today')}>
-          <span><ListChecks size={15} aria-hidden /> Heute</span>
-          <strong>{today.count === 0 ? 'Frei' : today.value}</strong>
-          {tileSub('today', snapshot) && <small>{tileSub('today', snapshot)}</small>}
+        </section>}
+        {byId.has('today') && <section className="cockpit-module cockpit-module--today cockpit-module--queue" data-testid="bridge-today" data-feed={todayFeed} aria-label="Heute auf der Brücke">
+          <h2><ListChecks size={15} aria-hidden /> Heute</h2>
+          <strong>{tasks ? (today.count === 0 ? 'Nichts fällig' : today.value) : 'Einträge nicht verfügbar'}</strong>
+          {dueRows.length > 0 && <ul className="cockpit-queue">
+            {dueRows.map((entry) => <li key={entry.id}>
+              <button type="button" onClick={() => openDueRow(entry)} data-testid={`bridge-entry-${entry.id}`} title={clean(entry.title)}>
+                <span>{clean(entry.title)}</span><ChevronRight size={13} aria-hidden />
+              </button>
+            </li>)}
+          </ul>}
+          <button type="button" className="cockpit-queue__all" onClick={() => onNavigate('today')}>Tagesplan öffnen <ChevronRight size={13} aria-hidden /></button>
           {todayFeed && <em className="cockpit-module__feed">{dockFeedLabel(todayFeed)}</em>}
-        </button>}
+        </section>}
         <div className="bridge__heart" data-mood={mood} data-attention={attention>0?'true':undefined}>
           <span className="bridge__beam" aria-hidden="true" />
           <span className="bridge__aura" aria-hidden="true"><i /><i /><i /><i /></span>
@@ -301,9 +359,13 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
         {lakeLights.slice(2,3).map(light)}
       </section>
       <section className="cockpit-agents" aria-label="Agenten">
-        <button type="button" className="cockpit-agent" onClick={openNightwatch}>
+        <button type="button" className="cockpit-agent cockpit-agent--nightwatch" data-testid="bridge-nightwatch" onClick={openNightwatch}>
+          <svg className="cockpit-agent__perch" viewBox="0 0 110 38" aria-hidden="true">
+            <path d="M1 34 C31 34 43 23 62 22 S92 22 109 10 M37 28 Q27 17 20 17 M75 22 Q83 14 84 7" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+            <path d="M83 11 Q88 1 98 3 Q96 11 83 11 M25 19 Q14 19 10 13 Q20 10 25 19" fill="currentColor" />
+          </svg>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/nightwatch/eule.png" alt="" width={24} height={30} />
+          <img src="/nightwatch/eule.png" alt="" width={30} height={37} />
           <span>Nachtwache<small>{nightwatchReady ? nightwatch.value : 'Kein Status verfügbar'}</small></span>
         </button>
         <div className="cockpit-agent cockpit-agent--quiet" aria-label="Post-, Termin-, Build- und Finanz-Agent: keine bestätigten Laufdaten">

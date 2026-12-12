@@ -6,7 +6,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { ArrowLeft } from 'lucide-react';
 import { OpenPlanet, PlanetSystem } from '@/features/home/cockpit/Scene';
-import { useUniverseFocus } from '@/lib/lea/universeFocus';
+import { universeNavigationScope, useUniverseFocus } from '@/lib/lea/universeFocus';
 import { DepartmentSheet } from '@/features/home/cockpit/Sheets';
 import { StationPlanet, WorkSurface, type DeptMember, type Origin, type RoomKind } from '@/features/universe/ui/Workbench';
 import { dayMoonsFor } from '@/lib/universe/dayMoons';
@@ -502,14 +502,16 @@ export function UnifiedUniverse({
   // Von Home kommend: der angeflogene Planet öffnet zuerst die Abteilungsansicht (Captain, Crew, Ordner, Räume);
   // nur bei Klick auf eine konkrete Aufgabe geht es direkt zu ihr in den Raum.
   const [fromHome, setFromHome] = useState(false);
+  const navigationTarget = useUniverseFocus((state) => state.target);
   useEffect(() => {
+    if (!navigationTarget) return;
     const t = useUniverseFocus.getState().take();
-    if (!t?.planetId) return;
+    if (!t?.planetId || (t.scopeKey && t.scopeKey !== universeNavigationScope())) return;
     setPlanetId(t.planetId); setFromHome(t.from === 'home');
     if (t.from === 'home' && t.taskId) { setRoom({ kind: 'werkstatt', place: { kind: 'task', id: t.taskId }, fromSpace: true }); return; }
     setRoom(null);
     setMoonId(t.taskId ? null : (t.moonId ?? null)); setTaskId(t.taskId ?? null);
-  }, []);
+  }, [navigationTarget]);
 
   // Leise Zeichen auf den Monden: überfällige Aufgaben dieses Ordners (folder_id), offene Nachtwache an einem seiner Einträge (node_id).
   const moonMarks = useMemo(() => {
