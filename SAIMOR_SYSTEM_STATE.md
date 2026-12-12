@@ -1,3 +1,20 @@
+# SAIMÔR HQ · Arbeitsraum · 12. Dezember 2026
+
+Lokale Prüfung auf work/arbeitsraum. PR #234 beim Abruf 0d21bd81b914c0a905cf13ed227686842f45f3bd. Gesicherter Ausgangspunkt ceec5a85d6e87e9586506d416a6aceff965de852 aus dem Git-Bundle des ersten Versuchs. Die Quellübergabe und der Folgepatch sind darin bereits enthalten. Der ausgelieferte Browser-Build qIphXGc9xD3DpHYgMgQM- stammt aus fdb5960e5dd50b19077b892f8a00a4d90d36204a mit NEXT_PUBLIC_OS_PREVIEW=local. Danach folgten nur das Prüfszenario und dieses Protokoll. Kein Push, Merge oder Deploy. Live-HQ und CORE wurden dabei weder verändert noch abgenommen.
+
+Die Living-Bridge-HTML wurde lokal geöffnet und ihre Navigation und Bewegung geprüft. Die Werkzeugleiste steht links. Die Eule bleibt rechts. Im lokalen Beispiel verbinden auswählbare Wege den zuständigen Planeten mit Nachricht, Aufgabe und gegebenenfalls Dokument. MÔRA richtet sich am Mailknopf aus. Post und Heute sind direkt benutzbar. Die rechts liegende Aktion richtet sich nach dem ausgewählten Vorgang. Die Brücke nutzt in den gemessenen Browsergrößen rund 33 bis 35 Prozent der Bildschirmhöhe an der höchsten Stelle.
+
+CaseDesk in der vorhandenen WorkSurface verarbeitet Sommerjournal, Reklamation und Rückruf. caseSamples enthält ausdrücklich vorgegebene Beziehungen und synthetische Nachrichten für den lokalen Test. Reale persönliche Entwürfe bleiben im vorhandenen Arbeitsspeicher. Nur die Beispielzustände verwenden sessionStorage im aktuellen Tab und im lokalen Benutzer-, Firmen- und Rollenkontext. Keine dauerhafte Wiederaufnahme über Geräte hinweg. Die Prüfung alter Uhrzeiten und Preise erkennt die entsprechenden Vorlagenformulierungen. Beliebige Freitexte, zeitliche Konflikte mit echten Quellen und eine autorisierte CORE-Projektion sind offen.
+
+## Lokale Prüfung
+
+- Finaler Produktcode mit erfolgreichem Build, Typprüfung, Critical Flow, 53 Smoke-Tests und 2450 Jest-Tests in 427 Suiten. Lint erfolgreich mit 16 Warnungen. Der separate Vergleich mit 36614d0 reproduzierte den früheren falschen Speichererfolg. Alle acht korrigierten Aufgabenfälle bestanden.
+- Erster Build dieser Runde auf 65f5c83 mit journal-roundtrip, journal-entry und bridge-roundtrip. Sommerjournal, Budgetänderung, Textmarkierung, Rückwege, Fenster, Mail, Kalenderentwurf, Aufgaben, Filter und Orbit. 390 px Companion und 1024 px Orbit-Einstieg. Anschließend wurden zugängliche Namen, Bewegungsregeln, MÔRA am Beleg und der Rückweg nach Sichtung korrigiert.
+- Finales Paket mit case-roundtrip. Reklamation bei 1920 × 1080 und 1440 × 900 nach Unterbrechung, bei 1180 × 820 mit Touch und reduzierter Bewegung während der Bearbeitung. Zeitwechsel von 14:30 auf 16:00, unveränderter Entwurf, manuelle Anpassung. Zusätzliche Kontrollen auf Desktop und Tablet für fehlendes Dokument, unverbundene Mail und simulierten Wechsel zu Café Morgenrot. Firmenwechsel im Browser über Sitzungswert und erneuten Seitenaufruf, zusätzlich Komponentenprüfung im laufenden Zustand. Keine externen Schreibaktionen.
+- Chromium-Emulation. Physisches iPad, Safari, reale Konten, Versand, Buchung, produktive Modellantworten und produktive Speicherung sind damit nicht geprüft. Rückbau durch Wechsel auf den gesicherten Stand im separaten Worktree.
+
+## Historische Übergabe · Sommerjournal
+
 # SAIMÔR HQ · Ankommen, arbeiten, wiederaufnehmen · 12. Dezember 2026
 
 ## Aktueller lokaler Produktversuch
