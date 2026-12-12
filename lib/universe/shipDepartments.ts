@@ -1,3 +1,4 @@
+import { journal, originalOffer } from './journalSample';
 import type { FFolder, FNode } from '@/lib/lea/finder';
 import type { WorldDepartment, WorldTask } from '@/lib/lea/world';
 import type { DeptMember } from '@/features/universe/ui/Workbench';
@@ -86,7 +87,7 @@ export const CANONICAL_SHIP_DEPARTMENTS: ShipDepartmentSeed[] = [
       },
     ],
     tasks: [
-      { id: 'ship-task-k1', title: 'Abteilungsräume & Deck-Ansicht live abnehmen', folderId: 'f-strategie', assignee: 'Marius', dueOffsetDays: 0, priority: 'high' },
+      { id: 'ship-task-k1', title: 'Quartalsplanung im Team abstimmen', folderId: 'f-strategie', assignee: 'Marius', dueOffsetDays: 0, priority: 'high' },
       { id: 'ship-task-k2', title: 'Quartalsziele mit allen Captains abstimmen', folderId: 'f-strategie', assignee: 'Elena V.', dueOffsetDays: 2, priority: 'medium' },
       { id: 'ship-task-k3', title: 'Kooperationsvertrag Pilotkunde gegenlesen', folderId: 'f-vertraege', assignee: 'Marius', dueOffsetDays: 4, priority: 'medium' },
     ],
@@ -139,7 +140,7 @@ export const CANONICAL_SHIP_DEPARTMENTS: ShipDepartmentSeed[] = [
       },
     ],
     tasks: [
-      { id: 'ship-task-t1', title: 'Feste Abteilungen und Raum-Navigation verifizieren', folderId: 'f-os-v15', assignee: 'Kaito R.', dueOffsetDays: 0, priority: 'high' },
+      { id: 'ship-task-t1', title: 'Navigation im Kundenportal testen', folderId: 'f-os-v15', assignee: 'Kaito R.', dueOffsetDays: 0, priority: 'high' },
       { id: 'ship-task-t2', title: 'Lokalen Dev-Master-Zugang ohne Blocker sichern', folderId: 'f-os-v15', assignee: 'Milan S.', dueOffsetDays: 1, priority: 'high' },
       { id: 'ship-task-t3', title: 'API-Antwortzeiten für Ordner & Dokumente prüfen', folderId: 'f-core-api', assignee: 'Nora T.', dueOffsetDays: 3, priority: 'medium' },
     ],
@@ -155,6 +156,10 @@ export const CANONICAL_SHIP_DEPARTMENTS: ShipDepartmentSeed[] = [
     spaceId: 'sp-studio',
     spaceName: 'Atelier & Formgebung',
     folders: [
+      {
+        id: journal.folder, name: 'Haus am See · Sommerjournal',
+        docs: [{ id: journal.doc, title: 'Angebot · Sommerjournal', content: originalOffer }],
+      },
       {
         id: 'f-origin',
         name: 'SAIMÔR // ORIGIN',
@@ -192,7 +197,7 @@ export const CANONICAL_SHIP_DEPARTMENTS: ShipDepartmentSeed[] = [
       },
     ],
     tasks: [
-      { id: 'ship-task-s1', title: 'ORIGIN // 001 Basalt- und Quarz-Fassung abnehmen', folderId: 'f-origin', assignee: 'Sorel M.', dueOffsetDays: 0, priority: 'high' },
+      { id: journal.task, title: 'Angebot fürs Sommerjournal anpassen', folderId: journal.folder, assignee: 'Marius', dueOffsetDays: 0, priority: 'high' },
       { id: 'ship-task-s2', title: 'Holzboden und Lichtstimmung in Werkstatt & Studio prüfen', folderId: 'f-raumdesign', assignee: 'Lina H.', dueOffsetDays: 1, priority: 'medium' },
     ],
     crew: [
@@ -628,6 +633,7 @@ function buildWorldFromSeeds(seeds: ShipDepartmentSeed[], now = new Date()): {
       const iso = `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, '0')}-${String(due.getDate()).padStart(2, '0')}`;
       tasks.push({
         id: t.id,
+        ...(t.id === journal.task ? {source: {kind: 'mail' as const, mail_id: journal.mail}} : {}),
         title: t.title,
         status: 'open',
         due_date: iso,
@@ -998,14 +1004,14 @@ export function buildShipTodaySnapshot(
   });
   const at = (h: string) => `${date}T${h}:00`;
   const mails: Array<[string, string, string, string]> = [
-    ['OS v15 Abteilungs-Decks & Räume bereit zur Abnahme', 'Kaito R. · Produkt & Technik', 'dept-produkt', '09:15'],
+    [journal.subject, journal.sender, journal.planet, '09:15'],
     ['ORIGIN // 001 Material-Manifest finalisiert', 'Sorel M. · Design & Studio', 'dept-studio', '08:40'],
     ['Pilotkunde Kooperationsvertrag zur Freigabe', 'Elena V. · Leitung', 'dept-kommando', '08:05'],
   ];
   const events: Array<[string, string, string]> = [
-    ['Captains-Runde auf der Brücke', '10:00', 'dept-kommando'],
-    ['Review: OS v15 Abteilungsräume (Werkstatt & Studio)', '14:30', 'dept-produkt'],
-    ['Übergabe in der Bar (alle Abteilungen)', '17:30', 'dept-betrieb'],
+    ['Teamrunde', '10:00', 'dept-kommando'],
+    ['Designkritik · Studio', '14:30', 'dept-produkt'],
+    ['Redaktionsschluss besprechen', '17:30', 'dept-betrieb'],
   ];
   const allTasks = CANONICAL_SHIP_DEPARTMENTS.flatMap((dept) =>
     dept.tasks.map((t) => {
@@ -1013,6 +1019,7 @@ export function buildShipTodaySnapshot(
       const dueIso = `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, '0')}-${String(due.getDate()).padStart(2, '0')}`;
       return {
         id: t.id,
+        ...(t.id === journal.task ? {source: {kind: 'mail' as const, mail_id: journal.mail}} : {}),
         title: t.title,
         status: 'open',
         due_date: dueIso,
@@ -1043,7 +1050,7 @@ export function buildShipTodaySnapshot(
         read: false,
         received_at: at(t),
         body_text: [
-          'Hallo Marius,\n\ndie Abteilungsräume sind bereit für die Abnahme. Kannst du vor dem Review prüfen, ob man aus einem Dokument wieder im richtigen Ordner landet?\n\nKaito',
+          'Hallo Marius,\n\n' + journal.request + '\n\nLiebe Grüße\nLea',
           'Hallo Marius,\n\ndie Materialliste für ORIGIN ist fertig. Bitte prüfe noch die Fassung mit Basalt und Quarz, bevor wir die Auswahl abschließen.\n\nSorel',
           'Hallo Marius,\n\nkannst du den Kooperationsvertrag für den Pilotkunden prüfen? Mir geht es vor allem um den Starttermin und den Umfang der ersten Testphase.\n\nGib mir bitte kurz Bescheid, ob beides für dich passt.\n\nElena',
         ][i],

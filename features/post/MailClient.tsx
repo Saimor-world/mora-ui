@@ -2,6 +2,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ExternalLink, Inbox, Plug, RotateCw, Sparkles } from 'lucide-react';
 import { Button, Text } from '@/components/os-kit';
+import { journal } from '@/lib/universe/journalSample';
+import { useJournal } from '@/lib/os/JournalPreview';
 import type { TodayTask } from '@/lib/api/todayClient';
 import { openLegacyApp } from '@/lib/os-prototype/legacyApps';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
@@ -42,6 +44,7 @@ export function MailClient({ items, live, relatedTasks = [], onOpenRelatedTask }
   const sourceKey = usePersonalSourceKey();
   const sourceCurrent = capturePersonalSourceScope(sourceKey);
   const draftScope = currentMailDraftScope();
+  const trial = useJournal();
   const [openId, setOpenId] = useState<string | null>(requestedId);
   const [originalId, setOriginalId] = useState<string | null>(requestedId);
   const [back, setBack] = useState<PostReturn | null>(requestedBack);
@@ -146,6 +149,7 @@ export function MailClient({ items, live, relatedTasks = [], onOpenRelatedTask }
               </section>
             ) : null}
             <div className="os-mail__actions">
+              {!live && trial && [journal.mail, journal.reply].includes(open.id) && <Button size="sm" onClick={trial.open}>Angebot und Aufgabe öffnen</Button>}
               <Button size="sm" disabled={!replyMail} onClick={prepareReply}><Sparkles size={14} aria-hidden /> Antwort mit MÔRA</Button>
               <Button size="sm" variant="ghost" onClick={() => openLegacyApp('mail')}><ExternalLink size={14} aria-hidden /> Zum Postfach</Button>
             </div>

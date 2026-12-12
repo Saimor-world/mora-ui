@@ -1,5 +1,8 @@
 'use client';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { journal, euro, quote } from '@/lib/universe/journalSample';
+import { useJournal } from '@/lib/os/JournalPreview';
+import { ArrowRight, ArrowLeft } from 'lucide-react';
 import { flightOffset, useMoraPresence } from '@/lib/mora/moraPresence';
 import { universeNavigationScope, useUniverseFocus } from '@/lib/lea/universeFocus';
 import { openOriginalMail } from '@/features/post/originalMail';
@@ -219,6 +222,21 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
   const dueRows: TodayTask[] = [...(tasks?.overdue ?? []), ...(tasks?.due_today ?? [])]
     .filter((entry, index, list) => entry.status !== 'done' && Boolean(entry.id && entry.title) && list.findIndex((other) => other.id === entry.id) === index)
     .slice(0, 3);
+  const trial = useJournal();
+  const [peek, setPeek] = useState('');
+  const sample = trial && activeId === 'universe' && inbox.some(entry => entry.id === journal.mail) ? trial : null;
+  const reading = sample && peek && inbox.find(entry => entry.id === peek);
+  const readingId = reading ? reading.id : null;
+  const unreadChange = sample?.desk.received && !sample.desk.reviewed;
+  const closePeek = () => {
+    setPeek('');
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="bridge-mail-' + peek + '"]')?.focus());
+  };
+  useEffect(() => { setPeek(''); }, [activeId]);
+  useEffect(() => {
+    if (!readingId) return;
+    document.querySelector<HTMLElement>('[data-testid="peek-close"]')?.focus({preventScroll:true});
+  }, [readingId]);
   const mailOrigin = useRef<{ id: string; scope: string } | null>(null);
   const openMail = (id: string) => {
     mailOrigin.current = { id, scope: universeNavigationScope() };
@@ -322,7 +340,14 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
         </div>
       </section>
       <div className="bridge-rail" role="group" aria-label="Arbeitsbereiche">{rail.map(c => renderControl(c, true))}</div>
-      <section className="bridge__deck" aria-label="Lage">
+      <section className="bridge__deck" aria-label="Lage" data-reading={reading ? 'yes' : undefined}
+        onKeyDown={e => { if (reading && e.key === 'Escape') { e.stopPropagation(); closePeek(); } }}>
+        {reading && <section className="bridge-letter" aria-label="Nachricht auf der Brücke">
+          <button type="button" onClick={closePeek} data-testid="peek-close"><ArrowLeft size={16}/> Post</button>
+          <strong>{reading.from}</strong>
+          <p>{reading.id === journal.reply ? journal.followUp : journal.request}</p>
+          <button type="button" onClick={() => {setPeek('');openMail(reading.id);}}>Originalmail öffnen <ArrowRight size={15}/></button>
+        </section>}
         {lakeLights.slice(0,2).map(light)}
         {byId.has('post') && <section className="cockpit-module cockpit-module--post" data-testid="bridge-post" data-feed={postFeed} aria-label="Post auf der Brücke">
           <h2><button type="button" onClick={() => onNavigate('post')} aria-label="Postfach öffnen">
@@ -332,7 +357,7 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
           </h2>
           <ul className="cockpit-queue">
             {mailRows.map(entry => <li key={entry.id}>
-              <button type="button" onClick={() => openMail(entry.id)} data-testid={`bridge-mail-${entry.id}`} title={[entry.from, clean(entry.subject)].filter(Boolean).join(' · ')}>
+              <button type="button" onClick={() => sample && [journal.mail, journal.reply].includes(entry.id) ? setPeek(entry.id) : openMail(entry.id)} data-testid={`bridge-mail-${entry.id}`} title={[entry.from, clean(entry.subject)].filter(Boolean).join(' · ')}>
                 <i data-unread={!entry.read} aria-hidden /><span>{clean(entry.subject) || '(ohne Betreff)'}</span>
                 <ChevronRight size={14} aria-hidden />
               </button>
@@ -358,11 +383,21 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
         <div className="bridge__heart" data-mood={mood} data-attention={attention>0?'true':undefined}>
           <span className="bridge__beam" aria-hidden="true" />
           <span className="bridge__aura" aria-hidden="true"><i /><i /><i /><i /></span>
-          <button ref={moraRef} type="button" className="bridge__mora" data-flying={flight?'true':undefined} style={flight?{transform:`translate(${flight.x}px, ${flight.y}px) scale(${flightScale})`}:undefined} aria-pressed={moraOpen} aria-label="MÔRA" onClick={onMora} data-testid="dock-mora"><span data-testid="mora-mark"><JadeMora size={phone?84:130} mood={mood} /></span>{phone?null:<span className="bridge__mora-reflect" data-testid="mora-reflection" aria-hidden="true">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={JADE_MORA_SRC} alt="" width={100} height={100} draggable={false} /></span>}</button>
+          <button ref={moraRef} type="button" className="bridge__mora" data-flying={flight?'true':undefined} style={flight?{transform:`translate(${flight.x}px, ${flight.y}px) scale(${flightScale})`}:undefined} aria-pressed={moraOpen} aria-label="MÔRA" onClick={onMora} data-testid="dock-mora"><span data-testid="mora-mark"><JadeMora size={phone?84:130} mood={mood} /></span>{phone?null:<span className="bridge__mora-reflect" data-testid="mora-reflection" aria-hidden="true">{/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={JADE_MORA_SRC} alt="" width={100} height={100} draggable={false} /></span>}</button>
           <div className="bridge__field" data-field="mora" data-kind={shownCard?.kind} data-urgent={shownCard?.urgent?'true':undefined}>
             
+            {sample ? <div className="bridge-next" aria-live="polite">
+              <small>{unreadChange ? 'Neue Rückmeldung' : sample.desk.started ? 'In Bearbeitung' : 'Entscheidung offen'}</small>
+              <strong>{unreadChange ? 'Budget für das Journal' : sample.desk.started ? sample.desk.pages + ' Seiten · ' + euro(quote(sample.desk.pages)) : reading ? 'Sommerjournal' : '16 oder 24 Seiten?'}</strong>
+              <button type="button" data-testid="journal-open" onClick={() => {
+                if (!reading && !sample.desk.started) setPeek(journal.mail);
+                else {setPeek(''); sample.open();}
+              }}>{sample.desk.started ? 'Weiterarbeiten' : reading ? 'Angebot bearbeiten' : 'Anfrage lesen'} <ArrowRight size={16}/></button>
+            </div> : <>
             <p className="bridge__voice" aria-live="polite">{shownCard ? shownCard.title : line}</p>
             {shownCard ? <>{shownCard.facts?.length ? <ul className="bridge__facts" data-testid="stage-facts">{shownCard.facts.map(f=><li key={f}>{f}</li>)}</ul> : null}<div className="bridge__field-card"><button type="button" data-primary="true" onClick={()=>openTarget(shownCard.primary.target)}>{shownCard.primary.label}</button>{shownCard.urgent?<button type="button" onClick={later}>Später</button>:null}</div></> : null}
+            </>}
             <div id={DOCK_ASK_SLOT} className="bridge__ask" onFocus={()=>setAsking(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setAsking(false);}}><button type="button" onClick={onMora} aria-label="MÔRA fragen" data-testid="dock-ask-open"><Search size={15} strokeWidth={1.75} aria-hidden="true" /><span>MÔRA</span><kbd>M</kbd></button></div>
           </div>
         </div>

@@ -1,5 +1,8 @@
 'use client';
 import './workbench.css';
+import { useJournal } from '@/lib/os/JournalPreview';
+import { journal } from '@/lib/universe/journalSample';
+import { JournalDesk, Offer } from './JournalDesk';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -241,6 +244,10 @@ export function WorkSurface({
   const [view, setView] = useState<View>(task ? { kind: 'task', id: task.id } : { kind: 'moon' });
   const [phase, setPhase] = useState<'from' | 'in' | 'out'>('from');
   const ref = useRef<HTMLElement>(null);
+  const trial = useJournal();
+  const [details, setDetails] = useState(false);
+  const related = trial && companyId === 'company-local-demo' && task?.id === journal.task && planet.id === journal.planet;
+  const journalView = related && !details && view.kind === 'task' ? trial : null;
   const flushDoc = useRef<(() => void) | null>(null);
   const [vars, setVars] = useState<React.CSSProperties>({});
   const [minimized, minimize] = useState<Extract<View, {kind: 'doc'}> | null>(null);
@@ -257,6 +264,19 @@ export function WorkSurface({
     window.addEventListener('resize', reset);
     return () => window.removeEventListener('resize', reset);
   }, [view]);
+  const x = journalView?.desk.x, y = journalView?.desk.y;
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || x === undefined || y === undefined) {el?.style.removeProperty('translate');return;}
+    const place = () => {
+      const room = Math.max(0, (window.innerWidth-el.offsetWidth)/2-6);
+      const top = Math.max(46, Math.min(window.innerHeight-el.offsetHeight-70, el.offsetTop + y));
+      el.style.translate = (Math.max(-room,Math.min(room,x)) - el.offsetWidth/2) + 'px ' + (top - el.offsetTop) + 'px';
+    };
+    place();
+    window.addEventListener('resize',place);
+    return () => window.removeEventListener('resize',place);
+  }, [x,y,view]);
   const returnDoc = useRef<string | null>(null);
   const closeTimer = useRef<number | null>(null);
   useEffect(() => () => { if (closeTimer.current !== null) window.clearTimeout(closeTimer.current); }, []);
@@ -417,8 +437,9 @@ export function WorkSurface({
     if (view.kind === 'doc' && view.folio) { flushDoc.current?.(); setView({ kind: 'doc', id: view.id }); return; }
     if (view.kind === 'doc') { flushDoc.current?.(); returnDoc.current = view.id; setView(task ? { kind: 'task', id: task.id } : { kind: 'moon' }); return; }
     if (view.kind === 'moon' && view.task) { setView({ kind: 'moon' }); return; }
+    if (related && details) {setDetails(false);return;}
     close();
-  }, [view, close, task]);
+  }, [view, close, task, related, details]);
 
   // Esc: eine Ebene zurück. Capture, damit das Universe nicht gleichzeitig hinausfliegt.
   useEffect(() => {
@@ -492,6 +513,7 @@ export function WorkSurface({
       data-phase={phase}
       data-testid="work-surface"
       data-view={view.kind}
+      data-journal={journalView ? 'yes' : undefined}
       onPointerDown={event => {
         const node = event.target as HTMLElement;
         if (event.button !== 0 || size === 'folio' || !node.closest('.ws-head') || node.closest('input,button')) return;
@@ -507,7 +529,14 @@ export function WorkSurface({
         const el = event.currentTarget;
         el.style.translate = (left - el.offsetLeft) + 'px ' + (top - el.offsetTop) + 'px';
       }}
-      onLostPointerCapture={() => { drag.current = null; }}
+      onLostPointerCapture={event => {
+        if (drag.current && journalView) {
+          const el = event.currentTarget;
+          const r = el.getBoundingClientRect();
+          journalView.change({x:r.left-(window.innerWidth-r.width)/2,y:r.top-el.offsetTop});
+        }
+        drag.current = null;
+      }}
       aria-label={view.kind === 'task' ? current?.title : clean(moon?.title ?? planet.title)}
       style={{ ...vars, ...(colorIndex !== undefined ? planetColor(colorIndex) : {}) }}
     >
@@ -529,13 +558,23 @@ export function WorkSurface({
       ) : null}
       {doc && moon ? (
         <div className="ws-retained-doc" hidden={view.kind !== 'doc'}>
-          <DocDesk key={doc.id} backLabel={task ? "Aufgabe" : undefined} id={doc.id} moon={moon} name={mw?.docs.find(d => d.id === doc.id)?.name ?? ''} folio={Boolean(doc.folio)}
+          {trial && doc.id === journal.doc ? <>
+            <Head onBack={back} backLabel={task ? 'Aufgabe' : clean(moon.title)} actions={<>
+              <button type="button" className="ws-back" aria-label="Dokument minimieren" onClick={()=>{minimize(doc);leaveDoc(doc.id);}}><Minus size={17}/></button>
+              <button type="button" className="ws-back" aria-label={doc.folio?'Normalgröße':'Dokument maximieren'} onClick={()=>setView({...doc,folio:!doc.folio})}><Maximize2 size={17}/></button>
+              <button type="button" className="ws-back" aria-label="Dokument schließen" onClick={()=>leaveDoc(doc.id)}><X size={17}/></button>
+            </>}>Angebot · Entwurf in diesem Tab</Head>
+            <div className="journal-paper"><Offer trial={trial}/></div>
+          </> : <DocDesk key={doc.id} backLabel={task ? "Aufgabe" : undefined} id={doc.id} moon={moon} name={mw?.docs.find(d => d.id === doc.id)?.name ?? ''} folio={Boolean(doc.folio)}
             onBack={back} onFolio={() => setView({ ...doc, folio: !doc.folio })} flushRef={flushDoc}
             onMinimize={() => { minimize(doc); leaveDoc(doc.id); }}
-            onClose={() => { flushDoc.current?.(); leaveDoc(doc.id); }} />
+            onClose={() => { flushDoc.current?.(); leaveDoc(doc.id); }} />}
         </div>
       ) : null}
-      {view.kind === 'task' && current ? (
+      {journalView && current ? (
+        <JournalDesk trial={journalView} task={current} ready={phase==='in'} onBack={back}
+          back={returnLabel ?? clean(planet.title)} onDetails={() => setDetails(true)}/>
+      ) : view.kind === 'task' && current ? (
         <TaskDesk
           task={current}
           planet={planet}
@@ -544,7 +583,7 @@ export function WorkSurface({
           owner={current.assignee ?? 'Nicht zugewiesen'}
           companyId={companyId}
           onBack={back}
-          backLabel={returnLabel ?? clean(planet.title)}
+          backLabel={related ? "Angebot" : returnLabel ?? clean(planet.title)}
           onOpenDoc={moon ? openDoc : undefined}
         />
       ) : null}

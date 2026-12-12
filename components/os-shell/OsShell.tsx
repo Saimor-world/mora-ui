@@ -18,6 +18,7 @@ import { AmbientPlayer } from './AmbientPlayer';
 import { FEATURE_MANIFESTS, getFeature, navigationModel, resolveFeatureId, visibleFeatures } from '@/features/registry';
 import type { FeatureManifest, FeatureSurfaceProps } from '@/features/types';
 import { MoraStage } from '@/features/mora/ui/MoraStage';
+import { JournalPreview } from '@/lib/os/JournalPreview';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 import { enabledFeatureFlags } from '@/lib/os-prototype/flags';
 import { useCoreHealth } from '@/lib/os-prototype/useCoreHealth';
@@ -186,6 +187,7 @@ export function OsShell({ preview }: { preview: boolean }) {
           Lokale Vorschau · Beispieldaten<span className="sr-only"> · keine echten Daten</span>
         </div>
       ) : null}
+      <JournalPreview preview={preview} navigate={navigate}>
       <div className="os-shell" data-place={surface.id} style={preview ? { height: 'calc(100dvh - var(--preview-space, 30px))' } : undefined}>
         <OsAtmosphere mode={atmosphere} look={look} />
 
@@ -249,6 +251,7 @@ export function OsShell({ preview }: { preview: boolean }) {
           </div>
         ) : null}
       </div>
+      </JournalPreview>
 
       {controlOpen ? <ControlCenter onClose={() => useOsShellStore.getState().setControlOpen(false)} navigate={navigate} online={online} org={org} demo={demoMode || activeDemo} /> : null}
       <NightwatchVisit enabled={Boolean(internal) && !preview} />

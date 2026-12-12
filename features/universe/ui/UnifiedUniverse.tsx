@@ -3,6 +3,7 @@ import { demoCompanyName, useDemoStore } from '@/lib/demo/demoStore';
 
 import '@/features/home/cockpit.css';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { journal } from '@/lib/universe/journalSample';
 import { useReducedMotion } from 'framer-motion';
 import { ArrowLeft } from 'lucide-react';
 import { OpenPlanet, PlanetSystem } from '@/features/home/cockpit/Scene';
@@ -1001,7 +1002,8 @@ export function UnifiedUniverse({
               bridgeReturn.current = null;
               setPlanetId(null); setMoonId(null); setTaskId(null);
               requestAnimationFrame(() => {
-                const button = document.querySelector<HTMLElement>('[data-testid="bridge-entry-' + CSS.escape(taskId) + '"]');
+                const button = (taskId === journal.task ? document.querySelector<HTMLElement>('[data-testid="journal-open"]') : null) ??
+                  document.querySelector<HTMLElement>('[data-testid="bridge-entry-' + CSS.escape(taskId) + '"]');
                 (button ?? document.querySelector<HTMLElement>('[data-testid="bridge-today"] button'))?.focus({ preventScroll: true });
               });
               return;

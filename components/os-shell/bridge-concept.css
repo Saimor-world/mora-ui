@@ -1021,3 +1021,56 @@ html[data-dock='c'] .os-root[data-look='kosmos']:is([data-phase='flow'],[data-ph
 .os-calendar-layout input {min-height:42px;font-size:15px;min-width:0;color:#fff}
 .os-calendar-layout [aria-label="Termin anlegen"]{min-height:42px;color:#b5f7df;font-size:14px}
 .os-calendar-layout [aria-label="Termin entwerfen"] svg{width:18px;height:18px}
+
+@font-face{font-family:Journal;src:url('/fonts/newsreader.woff2') format('woff2');font-display:swap;font-weight:300 800}
+.journal-point,.bridge-next {display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;pointer-events:auto}
+.journal-point button,.bridge-next button,.bridge-letter button {
+  display:inline-flex;gap:9px;justify-content:center;align-items:center;
+  font:550 clamp(14px,1vw,17px)/1.2 var(--br-font,sans-serif);border-radius:24px;
+  min-height:42px;padding:5px 16px;cursor:pointer
+}
+.journal-point button {background:#fffaf048;border:1px solid #fff9ec88;color:#342736}
+.journal-point button:hover,.journal-point button:focus-visible {background:#fff8ea9c}
+.journal-point button + button {background:transparent;border-color:transparent;font-size:14px}
+.journal-point button + button:hover {text-decoration:underline}
+.bridge-next button {background:#b4eddf;color:#16332f;margin-top:3px}
+.bridge-next button:hover {background:#eafff8}
+.bridge-next strong {font:550 clamp(17px,1.35vw,23px)/1.12 var(--br-font)}
+.bridge-next small {font-size:clamp(12px,.95vw,16px);color:var(--muted)}
+.bridge-letter {pointer-events:auto;grid-area:1/1;align-self:stretch;display:grid;grid-template-columns:auto 1fr;align-content:center;align-items:center;color:var(--ink);gap:3px 14px;overflow:auto}
+.bridge-letter button {background:none;border:0;color:#a6f2de;justify-self:start;padding:4px 2px}
+.bridge-letter strong {font-size:clamp(14px,1.08vw,19px);font-weight:550}
+.bridge-letter p,.bridge-letter button:last-child {grid-column:1/-1}
+.bridge-letter p {font:450 clamp(14px,1.08vw,19px)/1.46 var(--br-font)}
+.bridge__deck[data-reading] .cockpit-module--post {display:none}
+@media(min-width:1000px) and (min-height:640px) {
+  html[data-dock=c] .os-root[data-look=kosmos] .os-shell[data-place=universe]:has(.journal-point) .os-atmo {
+    background:linear-gradient(180deg,#3025418c,#b87b6d06 24%,#ffb96a1c 46%,#20253633 71%), var(--shared-horizon) center 67% / cover no-repeat!important;
+  }
+  .ck-sys .ck-sys__identity:has(.journal-point){width:43%;top:48%}
+  html[data-dock=c] .ck-sys .journal-point {width:100%;color:#302535;text-shadow:none;gap:12px}
+  html[data-dock=c] .ck-sys .journal-point strong {font:420 clamp(39px,4.35vw,86px)/1 Journal,Georgia,serif;letter-spacing:-.05em;margin:7px 0 -7px}
+  html[data-dock=c] .ck-sys .journal-point small {font:620 clamp(10px,.8vw,15px)/1.3 var(--br-font,sans-serif);letter-spacing:.17em}
+  html[data-dock=c] .os-root .ck-sys.ck-sys--big .ck-planet b.ck-planet__label{
+    color:#fff9ef;background:linear-gradient(#392c436e,#2c283f9e);backdrop-filter:blur(16px);
+    border:1px solid #fff4e538;letter-spacing:.01em;text-shadow:0 1px 5px #1f113c;
+    font-weight:520;font-size:clamp(14px,1vw,18px);padding:6px 13px
+  }
+  html[data-dock=c] .os-root .ck-sys.ck-sys--big .ck-planet > .glass-orb {
+    filter:brightness(1.09) contrast(1.13) saturate(1.3) drop-shadow(0 11px 15px #47254036)
+  }
+  .os-shell[data-place=universe] .bridge__body .bridge__hull {
+    --dw-top:#423744;--dw-mid:#1e2939;--dw-bot:#101c29;--dw-rim-hi:#ffe7bd
+  }
+  .os-shell[data-place=universe] .bridge__deck .cockpit-module h2 button{letter-spacing:-.02em}
+  .os-shell[data-place=universe] .bridge__deck .cockpit-queue li{border-color:transparent}
+  .os-shell[data-place=universe] .bridge__deck .cockpit-module h2{border-bottom:1px solid var(--line)}
+  .os-shell[data-place=universe] .bridge__deck .cockpit-queue li button {border-radius:7px}
+  .os-shell[data-place=universe] .bridge__deck .cockpit-queue li button svg {opacity:0}
+  .os-shell[data-place=universe] .bridge__deck .cockpit-queue li button:is(:hover,:focus-visible) svg {opacity:1}
+  .os-shell[data-place=universe] .bridge__body .bridge__heart .bridge__ask > button {background:#c9fff412}
+  .os-shell[data-place=universe] .bridge__deck .bridge-next button {min-height:44px}
+  .os-shell[data-place=universe] .bridge-letter button:hover {text-decoration:underline}
+  .os-shell[data-place=universe] .bridge__deck[data-reading] .cockpit-module--post {display:none}
+  .os-shell[data-place=universe] .bridge__deck .bridge-next {gap:6px}
+}

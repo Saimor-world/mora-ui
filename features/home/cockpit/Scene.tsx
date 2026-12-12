@@ -5,6 +5,8 @@ import { activityScale } from '@/lib/universe/planetActivity';
 import { skyLayout } from '@/lib/universe/skyLayout';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { GlassOrb, glassVariantFor } from '@/components/world/GlassOrb';
+import { useJournal } from '@/lib/os/JournalPreview';
+import { ArrowUpRight, MailPlus } from 'lucide-react';
 import { PixelSphere } from '@/components/universe/PlanetSphere';
 import type { DemoPlanet } from '@/lib/demo/morgenrot/structure';
 import { stripFiktiv } from '@/lib/demo/morgenrot/stripFiktiv';
@@ -142,7 +144,7 @@ export function companyCoreSlots(count: number, width: number, height: number): 
   const bands = Math.ceil(perSide / 4);
   const tight = width < 820;
   const rowGap = rows > 1 ? height * .64 / (rows - 1) : height;
-  const diameter = Math.round(Math.max(34, Math.min(tight ? 76 : 104, rowGap - 54, width * .23 / Math.max(1, bands))));
+  const diameter = Math.round(Math.max(34, Math.min(tight ? 76 : 146, rowGap - 39, width * .23 / Math.max(1, bands))));
   return Array.from({ length: count }, (_, index) => {
     const right = index % 2 === 1;
     const ordinal = Math.floor(index / 2);
@@ -151,11 +153,11 @@ export function companyCoreSlots(count: number, width: number, height: number): 
     const onSide = right ? Math.floor(count / 2) : perSide;
     const inBand = Math.min(4, onSide - band * 4);
     const t = inBand === 1 ? 0 : (row / (inBand - 1) - .5) * (count === 5 && right ? 1.25 : 2);
-    const rx = (tight ? .32 : .34) + band / Math.max(1, bands - 1) * .13;
+    const rx = (tight ? .32 : .37) + band / Math.max(1, bands - 1) * .13;
     return {
-      x: width * (.5 + (right ? 1 : -1) * rx * (1 - .18 * t * t)),
+      x: width * (.5 + (right ? 1 : -1) * rx * (1 - .30 * t * t)),
       y: height * (.54 + .32 * t),
-      size: Math.round(diameter * (1 - .13 * Math.abs(t))),
+      size: Math.round(diameter * (1 - .21 * Math.abs(t))),
     };
   });
 }
@@ -167,6 +169,22 @@ function tintForGlass(glass: DemoPlanet['glass']): string {
     case 'bluegrey': return '#8CA8B5';
     default: return '#7EC9DC';
   }
+}
+
+function SessionPoint({company}: {company: string}) {
+  const trial = useJournal();
+  if (!trial) return <><strong>{company}</strong><small>CORE <span aria-hidden="true">·</span> Digitaler Zwilling</small></>;
+  const { desk, change, open } = trial;
+  return <div className="journal-point">
+    <small>{company} &nbsp; / &nbsp; {desk.started ? 'Arbeit fortsetzen' : 'Design & Studio'}</small>
+    <strong>Sommerjournal</strong>
+    <button type="button" onClick={open} data-testid="journal-continue">
+      {desk.received && !desk.reviewed ? 'Neue Budgetvorgabe ansehen' : desk.started ? 'Angebot fortsetzen' : 'Haus am See · Angebot öffnen'} <ArrowUpRight size={18}/>
+    </button>
+    {desk.started && !desk.received && <button type="button" data-testid="journal-simulate" onClick={() => change({ received: new Date().toISOString() })}>
+      <MailPlus size={16}/> Rückmeldung simulieren
+    </button>}
+  </div>;
 }
 
 export function PlanetSystem({
@@ -266,8 +284,7 @@ export function PlanetSystem({
         coreVisible ? (
           <div className="ck-sys__identity" data-testid="universe-company-core">
             <div className="ck-sys__identity-text">
-              <strong>{stripFiktiv(company) || company}</strong>
-              <small>CORE <span aria-hidden="true">·</span> Digitaler Zwilling</small>
+              <SessionPoint company={stripFiktiv(company) || company} />
               {coreDataLabel && <span className="ck-core-feed" data-testid="universe-core-feed">{coreDataLabel}</span>}
             </div>
           </div>
