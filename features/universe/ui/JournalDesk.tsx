@@ -71,7 +71,9 @@ export function JournalDesk({trial, task, ready, back, onBack, onDetails}: {
   const restored = useRef(false);
   const separate = (ratio:number) => change({split:Math.min(54,Math.max(36,Math.round(ratio)))});
   const mail = (id:string) => openOriginalMail(id, {planetId:journal.planet, taskId:journal.task, from:'bridge', scopeKey:universeNavigationScope()});
-  useEffect(() => { if (!desk.started) change({started:true}); }, [change,desk.started]);
+  useEffect(() => {
+    if (!desk.started && ready && !resetting) change({started:true});
+  }, [change,desk.started,ready,resetting]);
   useLayoutEffect(() => {
     if (!ready || restored.current) return;
     const frame = requestAnimationFrame(() => {

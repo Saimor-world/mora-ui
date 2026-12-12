@@ -314,7 +314,10 @@ export function WorkSurface({
     return () => cancelAnimationFrame(raf);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useEffect(() => { if (phase === 'in') ref.current?.focus({ preventScroll: true }); }, [phase]);
+  useEffect(() => {
+    // A resumed editor may have restored its selection during the entry transition.
+    if (phase === 'in' && !ref.current?.contains(document.activeElement)) ref.current?.focus({ preventScroll: true });
+  }, [phase]);
 
   const size = view.kind === 'task' ? 'task' : view.kind === 'doc' && view.folio ? 'folio' : 'full';
 
@@ -589,7 +592,7 @@ export function WorkSurface({
       ) : null}
       {phase === 'in' ? (
         <WorkBar
-          kind={view.kind === 'task' ? 'task' : view.kind === 'doc' ? 'doc' : 'list'}
+          kind={view.kind === 'task' ? 'task' : view.kind === 'doc' ? trial && view.id === journal.doc ? 'offer' : 'doc' : 'list'}
           task={current}
           owner={owner}
           companyId={companyId}
@@ -604,7 +607,7 @@ export function WorkSurface({
 
 function WorkBar({ kind, task, companyId, folders, restore }: {
   restore?: { name: string; run: () => void };
-  kind: 'task' | 'list' | 'doc';
+  kind: 'task' | 'list' | 'doc' | 'offer';
   task?: WorkTask | null;
   owner: string;
   companyId: string | null;
@@ -625,6 +628,8 @@ function WorkBar({ kind, task, companyId, folders, restore }: {
       el.dataset.filter = urgent ? '' : 'open';
       setUrgent(!urgent);
     } },
+  ] : kind === 'offer' ? [
+    { id: 'edit', label: 'Bearbeiten', run: () => document.getElementById('journal-scope')?.focus() },
   ] : [
     { id: 'edit', label: 'Bearbeiten', run: () => document.querySelector<HTMLButtonElement>('[data-testid="work-doc-edit"]')?.click() },
   ];
