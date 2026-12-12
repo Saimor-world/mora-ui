@@ -28,8 +28,10 @@
 .journal-mail {padding:clamp(18px,2.1vw,38px);max-width:820px;width:100%;margin:auto;height:100%}
 .journal-mail p{margin:0;line-height:1.55;text-wrap:pretty}
 .journal-task {display:flex;gap:13px;border-bottom:1px solid var(--line);padding-bottom:clamp(12px,2dvh,24px)}
-.journal-task button:first-child {min-height:0;width:25px;height:25px;flex:none;border:1.5px solid #718a7e;border-radius:50%;margin-top:3px}
-.journal-task button[aria-pressed=true]{background:var(--jade);color:white}
+.journal-desk .journal-task button:first-child {width:44px;height:44px;padding:0;flex:none;position:relative;margin:-6px -9px}
+.journal-task button:first-child::before {content:"";position:absolute;inset:10px;border:1.5px solid #718a7e;border-radius:50%}
+.journal-task button[aria-pressed=true]::before {background:var(--jade)}
+.journal-task button[aria-pressed=true] svg {position:relative;color:white}
 .journal-task button:last-child{flex-direction:column;align-items:start;gap:5px;text-align:left;overflow-wrap:anywhere;min-width:0}
 .journal-task strong{font:580 clamp(21px,1.7vw,32px)/1.18 var(--br-font,system-ui);letter-spacing:-.03em}
 .journal-task strong svg{display:inline;vertical-align:baseline}
@@ -87,4 +89,5 @@
 .journal-task strong svg{flex:none}
 .journal-mail .journal-check {color:#824324;font-size:14px}
 .journal-check button {color:#215e54;font-weight:600;text-decoration:underline}
-.journal-mail textarea {min-height:110px}
+.journal-mail textarea {min-height:110px;field-sizing:content;height:auto;max-height:14em}
+.journal-mail textarea::selection,.offer-copy textarea::selection{background:#b6dfcf;color:#132f29}

@@ -198,6 +198,7 @@ export const CANONICAL_SHIP_DEPARTMENTS: ShipDepartmentSeed[] = [
     ],
     tasks: [
       { id: journal.task, title: 'Angebot fürs Sommerjournal anpassen', folderId: journal.folder, assignee: 'Marius', dueOffsetDays: 0, priority: 'high' },
+      { id: 'ship-task-s1', title: 'ORIGIN // 001 Basalt- und Quarz-Fassung abnehmen', folderId: 'f-origin', assignee: 'Sorel M.', dueOffsetDays: 0, priority: 'high' },
       { id: 'ship-task-s2', title: 'Holzboden und Lichtstimmung in Werkstatt & Studio prüfen', folderId: 'f-raumdesign', assignee: 'Lina H.', dueOffsetDays: 1, priority: 'medium' },
     ],
     crew: [
@@ -1007,6 +1008,7 @@ export function buildShipTodaySnapshot(
     [journal.subject, journal.sender, journal.planet, '09:15'],
     ['ORIGIN // 001 Material-Manifest finalisiert', 'Sorel M. · Design & Studio', 'dept-studio', '08:40'],
     ['Pilotkunde Kooperationsvertrag zur Freigabe', 'Elena V. · Leitung', 'dept-kommando', '08:05'],
+    ['OS v15 Abteilungs-Decks & Räume bereit zur Abnahme', 'Kaito R. · Produkt & Technik', 'dept-produkt', '09:15'],
   ];
   const events: Array<[string, string, string]> = [
     ['Teamrunde', '10:00', 'dept-kommando'],
@@ -1043,7 +1045,7 @@ export function buildShipTodaySnapshot(
       unread_count: mails.length,
       total: 18,
       items: mails.map(([subject, from, department_id, t], i) => ({
-        id: `ship-mail-${i}`,
+        id: [journal.mail, 'ship-mail-1', 'ship-mail-2', 'ship-mail-0'][i],
         subject,
         from,
         from_addr: from,
@@ -1053,6 +1055,7 @@ export function buildShipTodaySnapshot(
           'Hallo Marius,\n\n' + journal.request + '\n\nLiebe Grüße\nLea',
           'Hallo Marius,\n\ndie Materialliste für ORIGIN ist fertig. Bitte prüfe noch die Fassung mit Basalt und Quarz, bevor wir die Auswahl abschließen.\n\nSorel',
           'Hallo Marius,\n\nkannst du den Kooperationsvertrag für den Pilotkunden prüfen? Mir geht es vor allem um den Starttermin und den Umfang der ersten Testphase.\n\nGib mir bitte kurz Bescheid, ob beides für dich passt.\n\nElena',
+          'Hallo Marius,\n\ndie Abteilungsräume sind bereit für die Abnahme. Kannst du vor dem Review prüfen, ob man aus einem Dokument wieder im richtigen Ordner landet?\n\nKaito',
         ][i],
         department_id,
       })),

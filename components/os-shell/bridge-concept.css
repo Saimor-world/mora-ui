@@ -1074,3 +1074,16 @@ html[data-dock='c'] .os-root[data-look='kosmos']:is([data-phase='flow'],[data-ph
   .os-shell[data-place=universe] .bridge__deck[data-reading] .cockpit-module--post {display:none}
   .os-shell[data-place=universe] .bridge__deck .bridge-next {gap:6px}
 }
+/* Only the explicit preview relation is highlighted, in place, while reading. */
+@media(min-width:1000px) and (min-height:640px) {
+  .os-shell[data-place=universe]:has(.bridge-letter) .ck-planet[data-planet-key=dept-studio] .glass-orb {
+    outline:1.5px solid #fff9e6;outline-offset:6px;border-radius:50%;
+  }
+  html[data-dock=c] .os-root .os-shell:has(.bridge-letter) .ck-sys.ck-sys--big [data-planet-key=dept-studio] b.ck-planet__label {
+    color:#203932;background:#daf2e4;text-shadow:none;
+  }
+  .os-shell[data-place=universe] .bridge__deck .cockpit-queue li[data-connected] button {
+    background:#bcf5dc14;color:#c2f6e5;box-shadow:inset 2px 0 #9de0c9
+  }
+  .os-shell[data-place=universe] .bridge__deck .cockpit-queue li[data-connected] button svg:first-child {opacity:1;flex:none}
+}

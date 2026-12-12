@@ -2,7 +2,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { journal, euro, quote } from '@/lib/universe/journalSample';
 import { useJournal } from '@/lib/os/JournalPreview';
-import { ArrowRight, ArrowLeft } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Link2 } from 'lucide-react';
 import { flightOffset, useMoraPresence } from '@/lib/mora/moraPresence';
 import { universeNavigationScope, useUniverseFocus } from '@/lib/lea/universeFocus';
 import { openOriginalMail } from '@/features/post/originalMail';
@@ -372,9 +372,10 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
           {todayFeed && <em className="cockpit-module__feed">{dockFeedLabel(todayFeed)}</em>}
           </h2>
           <ul className="cockpit-queue">
-            {dueRows.map(entry => <li key={entry.id}>
+            {dueRows.map(entry => <li key={entry.id} data-connected={reading && entry.id === journal.task ? "yes" : undefined}>
               <button type="button" onClick={() => openDueRow(entry)} data-testid={`bridge-entry-${entry.id}`} title={clean(entry.title)}>
-                <i data-late={tasks?.overdue.some(task => task.id === entry.id)} aria-hidden />
+                {reading && entry.id === journal.task ? <Link2 size={17} aria-label="Mit dieser Nachricht verknüpft" /> :
+                  <i data-late={tasks?.overdue.some(task => task.id === entry.id)} aria-hidden />}
                 <span>{clean(entry.title)}</span><ChevronRight size={14} aria-hidden />
               </button>
             </li>)}
@@ -389,7 +390,7 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
             
             {sample ? <div className="bridge-next" aria-live="polite">
               <small>{unreadChange ? 'Neue Rückmeldung' : sample.desk.started ? 'In Bearbeitung' : 'Entscheidung offen'}</small>
-              <strong>{unreadChange ? 'Budget für das Journal' : sample.desk.started ? sample.desk.pages + ' Seiten · ' + euro(quote(sample.desk.pages)) : reading ? 'Sommerjournal' : '16 oder 24 Seiten?'}</strong>
+              <strong>{unreadChange ? 'Budget für das Journal' : sample.desk.started ? sample.desk.pages + ' Seiten · ' + euro(quote(sample.desk.pages)) : '16 oder 24 Seiten?'}</strong>
               <button type="button" data-testid="journal-open" onClick={() => {
                 if (!reading && !sample.desk.started) setPeek(journal.mail);
                 else {setPeek(''); sample.open();}
