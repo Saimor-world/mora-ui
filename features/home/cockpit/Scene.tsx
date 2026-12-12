@@ -150,12 +150,12 @@ export function companyCoreSlots(count: number, width: number, height: number): 
     const row = ordinal % 4;
     const onSide = right ? Math.floor(count / 2) : perSide;
     const inBand = Math.min(4, onSide - band * 4);
-    const t = inBand === 1 ? 0 : (row / (inBand - 1) - .5) * 2;
-    const rx = (tight ? .32 : .29) + band / Math.max(1, bands - 1) * .13;
+    const t = inBand === 1 ? 0 : (row / (inBand - 1) - .5) * (count === 5 && right ? 1.25 : 2);
+    const rx = (tight ? .32 : .34) + band / Math.max(1, bands - 1) * .13;
     return {
       x: width * (.5 + (right ? 1 : -1) * rx * (1 - .18 * t * t)),
-      y: height * (.50 + .32 * t),
-      size: diameter,
+      y: height * (.54 + .32 * t),
+      size: Math.round(diameter * (1 - .13 * Math.abs(t))),
     };
   });
 }
@@ -265,50 +265,6 @@ export function PlanetSystem({
       {!skySlots && !strip ? (
         coreVisible ? (
           <div className="ck-sys__identity" data-testid="universe-company-core">
-            <div className="ck-core-field" data-testid="core-field" aria-hidden="true">
-              <svg viewBox="0 0 270 148" fill="none" focusable="false">
-                <defs>
-                  <radialGradient id="ck-core-depth" cy=".51" r=".52">
-                    <stop stopColor="#17172f" stopOpacity=".96" />
-                    <stop offset=".46" stopColor="#242148" stopOpacity=".95" />
-                    <stop offset=".73" stopColor="#685783" stopOpacity=".83" />
-                    <stop offset="1" stopColor="#9895c2" stopOpacity="0" />
-                  </radialGradient>
-                  <linearGradient id="ck-core-current" x1="0" y1=".78" x2="1" y2=".24">
-                    <stop stopColor="#a9b5ed" stopOpacity="0" />
-                    <stop offset=".24" stopColor="#d2e0ff" stopOpacity=".52" />
-                    <stop offset=".48" stopColor="#f4dff4" stopOpacity=".86" />
-                    <stop offset=".62" stopColor="#ffe8cb" stopOpacity=".97" />
-                    <stop offset=".80" stopColor="#dacaf0" stopOpacity=".59" />
-                    <stop offset="1" stopColor="#d4c6ff" stopOpacity="0" />
-                  </linearGradient>
-                  <linearGradient id="ck-core-caustic">
-                    <stop stopColor="#b8cbff" stopOpacity="0" />
-                    <stop offset=".33" stopColor="#a8beff" stopOpacity=".75" />
-                    <stop offset=".53" stopColor="#fff4e4" />
-                    <stop offset=".75" stopColor="#f6c7d7" stopOpacity=".53" />
-                    <stop offset="1" stopColor="#fff4e4" stopOpacity="0" />
-                  </linearGradient>
-                  <filter id="ck-core-soft" x="-.4" y="-.6" width="1.8" height="2.2">
-                    <feGaussianBlur stdDeviation="3" />
-                  </filter>
-                </defs>
-                <g transform="rotate(-16 135 73)">
-                  <ellipse cx="135" cy="73" rx="82" ry="49" fill="url(#ck-core-depth)" />
-                  <g stroke="url(#ck-core-current)" strokeLinecap="round">
-                    <path d="M3 79C47 77 51 24 126 23c47-1 48 32 141 23" opacity=".39" />
-                    <path d="M5 88C44 86 65 34 125 33c55-3 66 27 140 21" opacity=".63" />
-                    <path d="M11 96C54 95 84 41 131 41c40 0 53 24 127 21" opacity=".75" />
-                    <path d="M12 109C62 108 88 106 124 102c46-6 69-30 138-32" opacity=".55" />
-                    <path d="M14 119c44-1 85 1 124-9 48-13 68-28 122-30" opacity=".40" />
-                  </g>
-                  <path d="M37 99c43-2 64-12 98-18 25-4 64-5 100-23" stroke="url(#ck-core-caustic)" strokeWidth="7" filter="url(#ck-core-soft)" />
-                  <path d="M37 99c43-2 64-12 98-18 25-4 64-5 100-23" stroke="url(#ck-core-caustic)" strokeWidth="1.6" />
-                  <path d="M68 97c27-4 51-9 74-11 26-2 48-9 68-16" stroke="url(#ck-core-caustic)" strokeWidth=".8" />
-                  <path d="M83 56c25-20 68-20 100 0" stroke="url(#ck-core-current)" strokeWidth="2" opacity=".78" />
-                </g>
-              </svg>
-            </div>
             <div className="ck-sys__identity-text">
               <strong>{stripFiktiv(company) || company}</strong>
               <small>CORE <span aria-hidden="true">·</span> Digitaler Zwilling</small>

@@ -1,5 +1,5 @@
 import type { WorldTask } from '@/lib/lea/world';
-import { CANONICAL_MORGENROT_DEPARTMENTS } from '@/lib/universe/shipDepartments';
+import { CANONICAL_MORGENROT_DEPARTMENTS, CANONICAL_SHIP_DEPARTMENTS } from '@/lib/universe/shipDepartments';
 import type { TodayTask, TodaySnapshot } from '@/lib/api/todayClient';
 
 /** Fiktiver Café-Morgenrot-Tag. Nur für Demo-Scopes (`demo-*`), nie mit echten Quellen gemischt. */
@@ -45,7 +45,8 @@ export function demoTodaySnapshot(companyId: string, userId: string, tenantId: s
 export function projectMorgenrotTasks(snapshot: TodaySnapshot, tasks: WorldTask[]): TodaySnapshot {
   const deptByTask = new Map<string, string>();
   const deptByFolder = new Map<string, string>();
-  for (const dept of CANONICAL_MORGENROT_DEPARTMENTS) {
+  const departments = snapshot.requested_scope?.company_id === 'company-local-demo' ? CANONICAL_SHIP_DEPARTMENTS : CANONICAL_MORGENROT_DEPARTMENTS;
+  for (const dept of departments) {
     for (const task of dept.tasks) deptByTask.set(task.id, dept.id);
     for (const folder of dept.folders) deptByFolder.set(folder.id, dept.id);
   }

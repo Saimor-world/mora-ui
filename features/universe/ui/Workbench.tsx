@@ -1,9 +1,8 @@
 'use client';
-import './workbench.css';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Check, FileText, Filter, Maximize2, PenLine, Plus, StickyNote } from 'lucide-react';
+import { ArrowLeft, Check, FileText, Filter, Maximize2, Minimize2, Minus, X, PenLine, Plus, StickyNote } from 'lucide-react';
 import { GlassOrb, glassVariantFor } from '@/components/world/GlassOrb';
 import { CrewRelicAvatar } from '@/components/world/CrewRelicAvatar';
 import { planetColor } from '@/features/home/cockpit/Scene';
@@ -11,6 +10,9 @@ import type { DemoMoon, DemoPlanet } from '@/lib/demo/morgenrot/structure';
 import { stripFiktiv } from '@/lib/demo/morgenrot/stripFiktiv';
 import { fetchNodeDetails } from '@/lib/api/orgClient';
 import { useUpdateNode } from '@/lib/queries/useNodes';
+import { openLegacyApp } from '@/lib/os-prototype/legacyApps';
+import { mailSourceId, openOriginalMail } from '@/features/post/originalMail';
+import { universeNavigationScope } from '@/lib/lea/universeFocus';
 import { useDayActions } from '@/lib/lea/useDayActions';
 import { extractHeadings, renderMarkdown } from '@/lib/docs/markdown';
 import { shortDate } from '@/lib/lea/world';
@@ -117,7 +119,7 @@ export function StationPlanet({
         root.removeAttribute('data-os-work');
       }
     };
-  }, [leaving]);
+  }, [leaving, surfaceOpen]);
 
   return (
     <div className={`ck-open ck-open--orbit ws-station${leaving ? ' is-leaving' : ''}`} data-testid={`planet-${planet.id}`} ref={(el) => { if (el) el.inert = surfaceOpen; }} style={colorIndex !== undefined ? planetColor(colorIndex) : undefined}>
@@ -221,7 +223,7 @@ type View = { kind: 'moon'; task?: string } | { kind: 'doc'; id: string; folio?:
  * der Himmel dahinter wird nur leiser. Keine Box über der Szene, kein Weiß.
  */
 export function WorkSurface({
-  planet, moon, work, task, origin, companyId, owner, colorIndex, onClose,
+  planet, moon, work, task, origin, companyId, owner, colorIndex, onClose, returnLabel,
 }: {
   planet: DemoPlanet;
   moon: DemoMoon | null;
@@ -232,6 +234,7 @@ export function WorkSurface({
   companyId: string | null;
   owner: string;
   colorIndex?: number;
+  returnLabel?: string;
   onClose: () => void;
 }) {
   const [view, setView] = useState<View>(task ? { kind: 'task', id: task.id } : { kind: 'moon' });
@@ -239,6 +242,20 @@ export function WorkSurface({
   const ref = useRef<HTMLElement>(null);
   const flushDoc = useRef<(() => void) | null>(null);
   const [vars, setVars] = useState<React.CSSProperties>({});
+  const [minimized, minimize] = useState<Extract<View, {kind: 'doc'}> | null>(null);
+  const doc = view.kind === 'doc' ? view : minimized;
+  const openDoc = (id: string) => {
+    if (minimized && minimized.id !== id) flushDoc.current?.();
+    setView(minimized?.id === id ? minimized : {kind: 'doc', id});
+    minimize(null);
+  };
+  const drag = useRef<{x: number; y: number; rect: DOMRect} | null>(null);
+  useLayoutEffect(() => {
+    const reset = () => ref.current?.style.removeProperty('translate');
+    reset();
+    window.addEventListener('resize', reset);
+    return () => window.removeEventListener('resize', reset);
+  }, [view]);
   const returnDoc = useRef<string | null>(null);
   const closeTimer = useRef<number | null>(null);
   useEffect(() => () => { if (closeTimer.current !== null) window.clearTimeout(closeTimer.current); }, []);
@@ -246,7 +263,7 @@ export function WorkSurface({
   useLayoutEffect(() => {
     if (view.kind === 'doc') {
       ref.current?.focus({ preventScroll: true });
-    } else if (view.kind === 'moon' && returnDoc.current) {
+    } else if (returnDoc.current) {
       const match = Array.from(ref.current?.querySelectorAll<HTMLButtonElement>('[data-file-id]') ?? [])
         .find((button) => button.dataset.fileId === returnDoc.current);
       (match ?? ref.current)?.focus({ preventScroll: true });
@@ -391,18 +408,22 @@ export function WorkSurface({
     setPhase('out');
     closeTimer.current = window.setTimeout(onClose, 320);
   }, [onClose]);
+  const leaveDoc = (id: string) => {
+    returnDoc.current = id;
+    setView(task ? {kind: 'task', id: task.id} : {kind: 'moon'});
+  };
   const back = useCallback(() => {
     if (view.kind === 'doc' && view.folio) { flushDoc.current?.(); setView({ kind: 'doc', id: view.id }); return; }
-    if (view.kind === 'doc') { flushDoc.current?.(); returnDoc.current = view.id; setView({ kind: 'moon' }); return; }
+    if (view.kind === 'doc') { flushDoc.current?.(); returnDoc.current = view.id; setView(task ? { kind: 'task', id: task.id } : { kind: 'moon' }); return; }
     if (view.kind === 'moon' && view.task) { setView({ kind: 'moon' }); return; }
     close();
-  }, [view, close]);
+  }, [view, close, task]);
 
   // Esc: eine Ebene zurück. Capture, damit das Universe nicht gleichzeitig hinausfliegt.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
-      if (document.querySelector('[data-ws-pop]')) return; // offener Datumswähler schließt zuerst sich selbst
+      if (document.querySelector('[data-ws-pop], [data-pane-id]:not([hidden]), .bridge-windows__list') || useOsShellStore.getState().moraOpen) return; // offener Datumswähler schließt zuerst sich selbst
       const t = e.target as HTMLElement | null;
       if (t && t.tagName === 'INPUT' && (t as HTMLInputElement).value && t.dataset.clearOnEsc) return;
       e.preventDefault();
@@ -428,7 +449,7 @@ export function WorkSurface({
       const work = document.documentElement.hasAttribute('data-os-work');
       const topbar = work ? null : document.querySelector('.ck-top')?.getBoundingClientRect();
       const topRight = work ? null : document.querySelector('.ck-top__r')?.getBoundingClientRect();
-      const topEdge = work ? 24 : Math.max(topbar?.bottom ?? 0, topRight?.bottom ?? 0, 48) + 8;
+      const topEdge = work ? 64 : Math.max(topbar?.bottom ?? 0, topRight?.bottom ?? 0, 48) + 8;
       // Plane deckt Dock-Chrome (z-index 70): Unterkante knapp über Icon-Leiste → max. Lesehöhe.
       const pill = document.querySelector('.bridge__pill')?.getBoundingClientRect();
       const hull = document.querySelector('.bridge__hull')?.getBoundingClientRect()
@@ -470,6 +491,22 @@ export function WorkSurface({
       data-phase={phase}
       data-testid="work-surface"
       data-view={view.kind}
+      onPointerDown={event => {
+        const node = event.target as HTMLElement;
+        if (event.button !== 0 || size === 'folio' || !node.closest('.ws-head') || node.closest('input,button')) return;
+        const el = event.currentTarget;
+        el.setPointerCapture(event.pointerId);
+        drag.current = { x: event.clientX, y: event.clientY, rect: el.getBoundingClientRect() };
+      }}
+      onPointerMove={event => {
+        if (!drag.current || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
+        const { rect, x, y } = drag.current;
+        const left = Math.max(6, Math.min(window.innerWidth - rect.width - 6, rect.left + event.clientX - x));
+        const top = Math.max(46, Math.min(window.innerHeight - rect.height - 70, rect.top + event.clientY - y));
+        const el = event.currentTarget;
+        el.style.translate = (left - el.offsetLeft) + 'px ' + (top - el.offsetTop) + 'px';
+      }}
+      onLostPointerCapture={() => { drag.current = null; }}
       aria-label={view.kind === 'task' ? current?.title : clean(moon?.title ?? planet.title)}
       style={{ ...vars, ...(colorIndex !== undefined ? planetColor(colorIndex) : {}) }}
     >
@@ -486,12 +523,16 @@ export function WorkSurface({
       {moon && !task ? (
         <div className="ws-retained-moon" hidden={view.kind !== 'moon'}>
         <MoonDesk planet={planet} moon={moon} w={mw} companyId={companyId} owner={owner} expanded={view.kind === 'moon' ? view.task ?? null : null}
-          onBack={close} onDoc={(id) => setView({ kind: 'doc', id })} onTask={(id) => setView(view.kind === 'moon' && view.task === id ? { kind: 'moon' } : { kind: 'moon', task: id })} />
+          onBack={close} onDoc={openDoc} onTask={(id) => setView(view.kind === 'moon' && view.task === id ? { kind: 'moon' } : { kind: 'moon', task: id })} />
         </div>
       ) : null}
-      {view.kind === 'doc' && moon ? (
-        <DocDesk id={view.id} moon={moon} name={mw?.docs.find((d) => d.id === view.id)?.name ?? ''} folio={Boolean(view.folio)}
-          onBack={back} onFolio={() => setView({ kind: 'doc', id: view.id, folio: true })} flushRef={flushDoc} />
+      {doc && moon ? (
+        <div className="ws-retained-doc" hidden={view.kind !== 'doc'}>
+          <DocDesk key={doc.id} backLabel={task ? "Aufgabe" : undefined} id={doc.id} moon={moon} name={mw?.docs.find(d => d.id === doc.id)?.name ?? ''} folio={Boolean(doc.folio)}
+            onBack={back} onFolio={() => setView({ ...doc, folio: !doc.folio })} flushRef={flushDoc}
+            onMinimize={() => { minimize(doc); leaveDoc(doc.id); }}
+            onClose={() => { flushDoc.current?.(); leaveDoc(doc.id); }} />
+        </div>
       ) : null}
       {view.kind === 'task' && current ? (
         <TaskDesk
@@ -499,11 +540,11 @@ export function WorkSurface({
           planet={planet}
           folder={folderOf(current)}
           docs={(current.folderId ? work.moons.get(current.folderId)?.docs : undefined) ?? []}
-          owner={current.assignee ?? owner}
+          owner={current.assignee ?? 'Nicht zugewiesen'}
           companyId={companyId}
           onBack={back}
-          backLabel={clean(planet.title)}
-          onOpenDoc={moon ? (id) => setView({ kind: 'doc', id }) : undefined}
+          backLabel={returnLabel ?? clean(planet.title)}
+          onOpenDoc={moon ? openDoc : undefined}
         />
       ) : null}
       {phase === 'in' ? (
@@ -513,6 +554,7 @@ export function WorkSurface({
           owner={owner}
           companyId={companyId}
           folders={planet.moons}
+          restore={minimized ? { name: mw?.docs.find(d => d.id === minimized.id)?.name ?? 'Dokument', run: () => openDoc(minimized.id) } : undefined}
         />
       ) : null}
     </section>
@@ -520,20 +562,20 @@ export function WorkSurface({
 }
 
 
-function WorkBar({ kind, task, owner, companyId, folders }: {
+function WorkBar({ kind, task, companyId, folders, restore }: {
+  restore?: { name: string; run: () => void };
   kind: 'task' | 'list' | 'doc';
   task?: WorkTask | null;
   owner: string;
   companyId: string | null;
   folders: DemoMoon[];
 }) {
-  const { setDone, assignFolder } = useDayActions(companyId);
-  const [more, setMore] = useState<null | 'move' | 'assign'>(null);
+  const { assignFolder } = useDayActions(companyId);
+  const [more, setMore] = useState(false);
+  const [moveError, setMoveError] = useState(false);
   const askMora = () => useOsShellStore.getState().setMoraOpen(true);
   const actions = kind === 'task' ? [
-    { id: 'done', label: task?.done ? 'Wieder öffnen' : 'Erledigen', run: () => { if (task) void setDone(task.raw, !task.done); } },
-    { id: 'assign', label: 'Zuweisen', run: () => setMore((v) => v === 'assign' ? null : 'assign') },
-    { id: 'move', label: 'Verschieben', run: () => setMore((v) => v === 'move' ? null : 'move') },
+    ...(folders.length > 1 ? [{ id: 'move', label: 'Verschieben', run: () => { setMoveError(false); setMore(!more); } }] : []),
   ] : kind === 'list' ? [
     { id: 'new', label: 'Neuer Eintrag', Icon: Plus, run: () => document.querySelector<HTMLInputElement>('[data-testid="work-new-title"]')?.focus() },
     { id: 'filter', label: 'Filter', Icon: Filter, run: () => {
@@ -552,19 +594,20 @@ function WorkBar({ kind, task, owner, companyId, folders }: {
         <span>MÔRA</span>
       </button>
       <span className="ws-workbar__group">
+        {restore && <button className="ws-workbar__btn ws-restore" type="button" onClick={restore.run} data-testid="work-doc-restore" title={restore.name} aria-label={'Dokument wiederherstellen: ' + restore.name}><FileText size={16}/> <span>{restore.name}</span></button>}
+        <button type="button" className="ws-workbar__btn" data-testid="work-bar-calendar" onClick={() => openLegacyApp('calendar', { date: task?.due ?? undefined })}>Kalender</button>
         {actions.map((a) => (
           <button key={a.id} type="button" className="ws-workbar__btn" data-testid={`work-bar-${a.id}`} onClick={a.run}>{'Icon' in a && a.Icon ? <a.Icon size={15} strokeWidth={1.75} /> : null}{a.label}</button>
         ))}
       </span>
-      {more === 'assign' ? (
-        <div className="ws-workbar__menu" role="menu">
-          <p className="ws-workbar__hint">Zuständig: {owner || '–'}</p>
-        </div>
-      ) : null}
-      {more === 'move' && task && folders.length ? (
-        <div className="ws-workbar__menu" role="menu">
+      {more && kind === 'task' && task && folders.length ? (
+        <div className="ws-workbar__menu" role="group" aria-label="Zielordner">
+          {moveError && <p role="alert">Verschieben nicht bestätigt.</p>}
           {folders.map((f) => (
-            <button key={f.id} type="button" role="menuitem" onClick={() => { void assignFolder(task.raw, f.id); setMore(null); }}>{clean(f.title)}</button>
+            <button key={f.id} type="button" disabled={task.folderId === f.id} onClick={async () => {
+              const ok = await assignFolder(task.raw, f.id);
+              setMoveError(!ok); if (ok) setMore(false);
+            }}>{clean(f.title)}</button>
           ))}
         </div>
       ) : null}
@@ -601,7 +644,7 @@ function TaskList({ open, done, expanded, owner, companyId, onToggle, onOpen }: 
   const openKey = open.map((t) => t.id).join('|');
   useEffect(() => { setFocus(0); }, [openKey]);
   const onKey = (e: React.KeyboardEvent) => {
-    if (!flat.length) return;
+    if (!flat.length || e.target !== e.currentTarget) return;
     if (e.key === 'ArrowDown') { e.preventDefault(); setFocus((i) => Math.min(flat.length - 1, i + 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setFocus((i) => Math.max(0, i - 1)); }
     else if (e.key === 'Enter') { e.preventDefault(); onOpen(flat[focus]?.id); }
@@ -609,7 +652,10 @@ function TaskList({ open, done, expanded, owner, companyId, onToggle, onOpen }: 
   };
   useEffect(() => {
     const el = listRef.current?.querySelector(`[data-idx="${focus}"]`) as HTMLElement | null;
-    el?.scrollIntoView({ block: 'nearest' });
+    if (el && document.activeElement === listRef.current) {
+      const group = el.closest('details'); if (group) group.open = true;
+      el.scrollIntoView({ block: 'nearest' });
+    }
   }, [focus]);
   const row = (t: WorkTask, idx: number, doneRow = false) => (
     <div key={t.id} className="ws-row ws-row--task" data-overdue={t.overdue ? '1' : undefined} data-done={doneRow ? '1' : undefined} data-focus={focus === idx && !doneRow ? '1' : undefined} data-idx={doneRow ? undefined : idx} data-testid={`work-task-${t.id}`}>
@@ -617,12 +663,12 @@ function TaskList({ open, done, expanded, owner, companyId, onToggle, onOpen }: 
       <button type="button" className="ws-row__t" aria-expanded={expanded === t.id} onClick={() => onOpen(t.id)}>{t.title}</button>
       {t.assignee ? <span className="ws-who">{t.assignee}</span> : null}
       {t.due ? <span className="ws-due">{dueLabel(t)}</span> : null}
-      {expanded === t.id ? <div className="ws-row__more" ref={(el) => el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })}><TaskFacts task={t} owner={t.assignee ?? owner} companyId={companyId} compact /></div> : null}
+      {expanded === t.id ? <div className="ws-row__more" ref={(el) => el?.scrollIntoView({ block: 'nearest', behavior: 'auto' })}><TaskFacts task={t} owner={t.assignee ?? 'Nicht zugewiesen'} companyId={companyId} compact /></div> : null}
     </div>
   );
   let idx = 0;
   return (
-    <div className="ws-list ws-list--tasks" ref={listRef} tabIndex={0} role="listbox" aria-label="Einträge" onKeyDown={onKey} data-testid="work-task-list">
+    <div className="ws-list ws-list--tasks" ref={listRef} tabIndex={0} role="group" aria-label="Aufgaben" onKeyDown={onKey} data-testid="work-task-list">
       {groups.map((g) => g.key === 'later' ? (
         <details key={g.key} className="ws-group" data-group={g.key}>
           <summary className="ws-group__label">{g.label} <span>{g.items.length}</span></summary>
@@ -635,7 +681,7 @@ function TaskList({ open, done, expanded, owner, companyId, onToggle, onOpen }: 
         </div>
       ))}
       {done.length ? (
-        <details className="ws-group" open={done.some((t) => expanded === t.id) || undefined}>
+        <details className="ws-group" data-group="done" open={done.some((t) => expanded === t.id) || undefined}>
           <summary>{done.length === 1 ? '1 erledigt' : `${done.length} erledigt`}</summary>
           {done.map((t) => row(t, -1, true))}
         </details>
@@ -650,7 +696,7 @@ function MoonDesk({ planet, moon, w, companyId, owner, expanded, onBack, onDoc, 
 }) {
   const { setDone, addTask } = useDayActions(companyId);
   // Gerade abgehakte bleiben durchgestrichen stehen (zurücknehmbar), bis die Fläche schließt.
-  const [recent, setRecent] = useState<string[]>([]);
+  const [error,setError] = useState('');
   const [showFileMap, setShowFileMap] = useState(false);
   const [title, setTitle] = useState('');
   const [due, setDue] = useState('');
@@ -659,19 +705,20 @@ function MoonDesk({ planet, moon, w, companyId, owner, expanded, onBack, onDoc, 
   const [fileSearch, setFileSearch] = useState('');
   const [fileKind, setFileKind] = useState('');
   const [listPageRequested, setListPage] = useState(0);
+  const [orbitPage, setOrbitPage] = useState(0);
   const filterNeedle = fileSearch.trim().toLocaleLowerCase('de');
   const fileKinds = [...new Set(docs.map((doc) => docKind(doc.meta, doc.name)))];
+  const selectedKind = fileKinds.some(kind => kind === fileKind) ? fileKind : '';
   const visibleDocs = docs.filter((doc) => (!filterNeedle || clean(doc.name).toLocaleLowerCase('de').includes(filterNeedle)) &&
-    (!fileKind || docKind(doc.meta, doc.name) === fileKind));
+    (!selectedKind || docKind(doc.meta, doc.name) === selectedKind));
   const listPages = Math.ceil(visibleDocs.length / 12);
   const listPage = Math.max(0, Math.min(listPageRequested, listPages - 1));
-  const resetList = () => setListPage(0);
+  const resetList = () => { setListPage(0); setOrbitPage(0); };
 
   const open = w?.open ?? [];
-  const done = (w?.done ?? []).filter((t) => recent.includes(t.id));
+  const done = w?.done ?? [];
   const toggle = async (t: WorkTask) => {
-    if (!t.done) setRecent((r) => (r.includes(t.id) ? r : [...r, t.id]));
-    await setDone(t.raw, !t.done);
+    setError(await setDone(t.raw, !t.done) ? '' : 'Änderung nicht gespeichert.');
   };
   const create = async () => {
     const v = title.trim();
@@ -679,6 +726,7 @@ function MoonDesk({ planet, moon, w, companyId, owner, expanded, onBack, onDoc, 
     setBusy(true);
     const ok = await addTask(v, moon.id, due || null);
     setBusy(false);
+    setError(ok ? '' : 'Aufgabe nicht gespeichert. Dein Entwurf ist noch hier.');
     if (ok) { setTitle(''); setDue(''); }
   };
   return (
@@ -689,7 +737,7 @@ function MoonDesk({ planet, moon, w, companyId, owner, expanded, onBack, onDoc, 
       </Head>
       <div className="ws-desk">
         <div className="ws-col ws-col--tasks" data-testid="work-tasks">
-          <h3>Einträge <span>{open.length}</span></h3>
+          <h3>Aufgaben <span>{open.length}</span></h3>
           <TaskList
             open={open}
             done={done}
@@ -703,7 +751,9 @@ function MoonDesk({ planet, moon, w, companyId, owner, expanded, onBack, onDoc, 
             <span className="ws-check ws-check--ghost" aria-hidden />
             <input value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape' && title) { e.preventDefault(); setTitle(''); } }} placeholder="Neuer Eintrag" aria-label="Neuer Eintrag" data-clear-on-esc="1" data-testid="work-new-title" />
             <DueDate value={due || null} onChange={(v) => setDue(v ?? '')} clearable testId="work-new-due" />
+            <button type="submit" className="ws-action" disabled={busy || !title.trim()} aria-label="Aufgabe anlegen"><Plus size={18}/></button>
           </form>
+          {error && <p role="alert">{error}</p>}
         </div>
         <div className="ws-col ws-col--docs" data-testid="work-docs">
           <h3>Dokumente <span>{docs.length}</span></h3>
@@ -712,19 +762,19 @@ function MoonDesk({ planet, moon, w, companyId, owner, expanded, onBack, onDoc, 
               <input aria-label="Datei in diesem Ordner finden" placeholder="Datei finden" data-clear-on-esc="1" value={fileSearch}
                 onChange={(event) => { setFileSearch(event.currentTarget.value); resetList(); }}
                 onKeyDown={(event) => { if (event.key === 'Escape' && fileSearch) { event.preventDefault(); setFileSearch(''); resetList(); } }} />
-              {fileKinds.length > 1 ? <select aria-label="Dateityp filtern" value={fileKind} onChange={(event) => { setFileKind(event.currentTarget.value); resetList(); }}>
+              {fileKinds.length > 1 ? <select aria-label="Dateityp filtern" value={selectedKind} onChange={(event) => { setFileKind(event.currentTarget.value); resetList(); }}>
                 <option value="">Alle Dateitypen</option>
                 {fileKinds.map((kind) => <option key={kind} value={kind}>{kind}</option>)}
               </select> : null}
               <button type="button" className="ws-map-switch" aria-pressed={showFileMap} onClick={() => setShowFileMap((v) => !v)}>{showFileMap ? 'Zur Dateiliste' : 'Dateien im Orbit ansehen'}</button>
-              {(filterNeedle || fileKind) && visibleDocs.length > 0 ? <small role="status">{visibleDocs.length} von {docs.length} Dateien</small> : null}
+              {(filterNeedle || selectedKind) && visibleDocs.length > 0 ? <small role="status">{visibleDocs.length} von {docs.length} Dateien</small> : null}
             </div>
           ) : null}
           {docs.length === 0 ? <p className="ws-file-empty">Keine Dokumente im Ordner</p> :
             visibleDocs.length === 0 ? <div className="ws-file-empty"><p role="status">Keine passende Datei</p>
               <button className="ws-map-switch" type="button" onClick={() => { setFileSearch(''); setFileKind(''); resetList(); }}>Filter zurücksetzen</button>
             </div> : showFileMap ? (
-              <FolderFileOrbit key={JSON.stringify([filterNeedle, fileKind])} folder={clean(moon.title)} docs={visibleDocs} onOpen={onDoc} sharedFilter />
+              <FolderFileOrbit key={JSON.stringify([filterNeedle, fileKind])} folder={clean(moon.title)} docs={visibleDocs} onOpen={onDoc} sharedFilter pageIndex={orbitPage} onPage={setOrbitPage} />
             ) : (
               <>
                 <div className="ws-list">{visibleDocs.slice(listPage * 12, (listPage + 1) * 12).map((d) => <ShelfDoc key={d.id} doc={d} onOpen={onDoc} />)}</div>
@@ -742,9 +792,11 @@ function MoonDesk({ planet, moon, w, companyId, owner, expanded, onBack, onDoc, 
 }
 
 /** Nur die vorhandene Ordnerzuordnung, keine zusätzlichen Zugriffe oder behaupteten Verknüpfungen. */
-export function FolderFileOrbit({ folder, docs, onOpen, sharedFilter }: { folder: string; docs: { id: string; name: string }[]; onOpen: (id: string) => void; sharedFilter?: boolean }) {
+export function FolderFileOrbit({ folder, docs, onOpen, sharedFilter, pageIndex, onPage }: { folder: string; docs: { id: string; name: string }[]; onOpen: (id: string) => void; sharedFilter?: boolean; pageIndex?: number; onPage?: (page: number) => void }) {
   const pageSize = 4;
-  const [requested, setRequested] = useState(0);
+  const [localPage, setLocalPage] = useState(0);
+  const requested = pageIndex ?? localPage;
+  const setRequested = onPage ?? setLocalPage;
   const [search, setSearch] = useState('');
   const needle = search.trim().toLocaleLowerCase('de');
   const results = needle ? docs.filter((doc) => clean(doc.name).toLocaleLowerCase('de').includes(needle)) : docs;
@@ -798,24 +850,9 @@ function isPdfDoc(name: string, type?: string | null) {
   return ty === 'pdf' || n.endsWith('.pdf');
 }
 
-/** Minimales einseitiges PDF für Fixture-Vorschau (kein externes File nötig). */
-function fixturePdfDataUrl(title: string): string {
-  const safe = title.replace(/[()\\]/g, ' ').slice(0, 60);
-  const stream = `BT /F1 18 Tf 72 720 Td (${safe}) Tj T* /F1 12 Tf (SAIMOR · Fixture-PDF) Tj ET`;
-  const body =
-    '%PDF-1.4\n' +
-    '1 0 obj<< /Type /Catalog /Pages 2 0 R >>endobj\n' +
-    '2 0 obj<< /Type /Pages /Kids [3 0 R] /Count 1 >>endobj\n' +
-    '3 0 obj<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources<< /Font<< /F1 5 0 R >> >> >>endobj\n' +
-    `4 0 obj<< /Length ${stream.length} >>stream\n${stream}\nendstream endobj\n` +
-    '5 0 obj<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>endobj\n' +
-    'trailer<< /Root 1 0 R >>\n%%EOF\n';
-  // Prefer blob URL at call site; data URL works in iframe for tiny PDFs.
-  return `data:application/pdf;base64,${btoa(body)}`;
-}
-
-function DocDesk({ id, moon, name, folio, onBack, onFolio, flushRef }: {
-  id: string; moon: DemoMoon; name: string; folio?: boolean;
+function DocDesk({ id, moon, name, folio, onBack, onFolio, flushRef, backLabel, onMinimize, onClose }: {
+  onMinimize: () => void; onClose: () => void;
+  id: string; moon: DemoMoon; name: string; folio?: boolean; backLabel?: string;
   onBack: () => void; onFolio: () => void; flushRef: React.MutableRefObject<(() => void) | null>;
 }) {
   const qc = useQueryClient();
@@ -856,7 +893,7 @@ function DocDesk({ id, moon, name, folio, onBack, onFolio, flushRef }: {
   const jump = (hid: string) => {
     const root = readRef.current;
     const el = root?.querySelector(`#${CSS.escape(hid)}`) as HTMLElement | null;
-    el?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    el?.scrollIntoView({ block: 'start', behavior: 'auto' });
   };
   useEffect(() => {
     const root = readRef.current;
@@ -873,16 +910,16 @@ function DocDesk({ id, moon, name, folio, onBack, onFolio, flushRef }: {
   }, [folio, c, pdf, editing]);
   return (
     <>
-      <Head onBack={onBack} backLabel={clean(moon.title)} actions={<>
+      <Head onBack={onBack} backLabel={backLabel ?? clean(moon.title)} actions={<>
         {pdf ? null : (
           <button type="button" className="ws-back" aria-pressed={editing} aria-label={editing ? 'Fertig' : 'Bearbeiten'} onClick={() => { if (editing) save(); setEditing((v) => !v); }} data-testid="work-doc-edit">{editing ? <Check size={16} /> : <PenLine size={16} />}</button>
         )}
-        {folio ? null : (
-          <button type="button" className="ws-back" aria-label="Lesen" onClick={() => { save(); onFolio(); }} data-testid="work-doc-open"><Maximize2 size={15} /></button>
-        )}
+        <button type="button" className="ws-back" aria-label="Dokument minimieren" onClick={onMinimize} data-testid="work-doc-minimize"><Minus size={17}/></button>
+        <button type="button" className="ws-back" aria-label={folio ? 'Normalgröße' : 'Dokument maximieren'} onClick={onFolio} data-testid="work-doc-open">{folio ? <Minimize2 size={16}/> : <Maximize2 size={16}/>}</button>
+        <button type="button" className="ws-back" aria-label="Dokument schließen" onClick={onClose} data-testid="work-doc-close"><X size={17}/></button>
       </>}>
         {folio && !editing ? null : (
-          <input className="ws-doc__title" value={t} onChange={(e) => { dirty.current = true; setTitle(e.target.value); }} aria-label="Titel" data-testid="work-doc-title" />
+          <input className="ws-doc__title" readOnly={!editing} value={t} onChange={(e) => { dirty.current = true; setTitle(e.target.value); }} aria-label="Titel" data-testid="work-doc-title" />
         )}
         <p data-testid="work-doc-meta">{docMetaLine(clean(moon.title), kind, saved, edited)}</p>
       </Head>
@@ -901,7 +938,9 @@ function DocDesk({ id, moon, name, folio, onBack, onFolio, flushRef }: {
         ) : null}
         <div className="ws-docview__main" ref={readRef}>
           {pdf ? (
-            <iframe className="ws-doc__pdf" title={t} src={fixturePdfDataUrl(t)} data-testid="work-doc-pdf" />
+            /^data:application\/pdf;base64,JVBERi0/.test(c)
+              ? <iframe className="ws-doc__pdf" title={t} src={c} data-testid="work-doc-pdf" />
+              : <p role="status">{q.isLoading ? 'PDF wird geladen …' : 'Keine PDF-Vorschau verfügbar.'}</p>
           ) : editing ? (
             <textarea className="ws-doc__body" value={c} onChange={(e) => { dirty.current = true; setBody(e.target.value); }} aria-label={t} data-testid="work-doc-body" disabled={q.isLoading} spellCheck autoFocus />
           ) : (
@@ -922,23 +961,33 @@ function TaskDesk({ task, planet, folder, docs, owner, companyId, onBack, backLa
   const { setDone, update } = useDayActions(companyId);
   const [title, setTitle] = useState(task.title);
   useEffect(() => setTitle(task.title), [task.title]);
-  const commitTitle = () => { const v = title.trim(); if (v && v !== task.title) void update(task.raw, { title: v }); else setTitle(task.title); };
-  const crumb = [clean(planet.title), folder ? clean(folder.title) : null].filter(Boolean).join(' · ');
-  const status = task.done ? 'done' : task.status === 'in_progress' ? 'in_progress' : 'open';
-  const cycleStatus = () => {
-    if (status === 'open') void update(task.raw, { status: 'in_progress' });
-    else if (status === 'in_progress') void setDone(task.raw, true);
-    else void setDone(task.raw, false);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [allDocs, setAllDocs] = useState(false);
+  const source = mailSourceId(task.raw);
+  const save = async (change: () => Promise<boolean>) => {
+    if (busy) return;
+    setBusy(true);
+    const ok = await change();
+    setBusy(false);
+    setError(ok ? '' : 'Änderung nicht gespeichert. Bitte erneut versuchen.');
+    return ok;
   };
-  const statusLabel = status === 'done' ? 'erledigt' : status === 'in_progress' ? 'in Arbeit' : 'offen';
+  const commitTitle = async () => {
+    const v = title.trim();
+    if (!v || v === task.title || !await save(() => update(task.raw, { title: v }))) setTitle(task.title);
+  };
+  const crumb = [clean(planet.title), folder ? clean(folder.title) : null].filter(Boolean).join('  /  ');
+  const toggle = () => void save(() => setDone(task.raw, !task.done));
+  const inProgress = task.status === 'in_progress';
   return (
     <>
       <Head onBack={onBack} backLabel={backLabel}>
-        <p className="ws-head__ctx" title={crumb}>{crumb}</p>
+        <p className="ws-head__ctx" title={crumb}>Aufgabe · {crumb}</p>
       </Head>
       <div className="ws-task" data-done={task.done ? '1' : undefined} data-overdue={task.overdue ? '1' : undefined} data-testid="work-task-view">
-        <button type="button" className="ws-check ws-check--big" aria-pressed={task.done} aria-label={task.done ? 'Wieder öffnen' : 'Erledigen'} onClick={() => void setDone(task.raw, !task.done)} data-testid="work-task-done">{task.done ? <Check size={20} strokeWidth={2.4} /> : null}</button>
-        <textarea className="ws-task__title" value={title} rows={2} onChange={(e) => setTitle(e.target.value)} onBlur={commitTitle}
+        <button type="button" className="ws-check ws-check--big" aria-pressed={task.done} aria-label={task.done ? 'Wieder öffnen' : 'Erledigen'} disabled={busy} onClick={toggle} data-testid="work-task-done">{task.done ? <Check size={20} strokeWidth={2.4} /> : null}</button>
+        <textarea className="ws-task__title" value={title} rows={2} disabled={busy} onChange={(e) => setTitle(e.target.value)} onBlur={commitTitle}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); (e.target as HTMLTextAreaElement).blur(); } }}
           aria-label="Eintrag" data-testid="work-task-title" />
       </div>
@@ -946,27 +995,31 @@ function TaskDesk({ task, planet, folder, docs, owner, companyId, onBack, backLa
         <p className="ws-overdue-flag" data-testid="work-task-overdue">Überfällig seit {task.due ? shortDate(task.due) : '–'}</p>
       ) : null}
       <TaskFacts task={task} owner={owner} companyId={companyId} />
+      {error && <p role="alert">{error}</p>}
       <div className="ws-task-actions">
-        <button type="button" className="ws-action" data-testid="work-task-erledigt" onClick={() => void setDone(task.raw, !task.done)}>{task.done ? 'Wieder öffnen' : 'Erledigt'}</button>
-        <button type="button" className="ws-action" data-testid="work-task-status" onClick={cycleStatus} aria-label={`Status: ${statusLabel}, umschalten`}>Status: {statusLabel}</button>
+        <button type="button" className="ws-action" data-testid="work-task-erledigt" disabled={busy} onClick={toggle}><Check size={18} />{task.done ? 'Wieder öffnen' : 'Als erledigt markieren'}</button>
+        {!task.done && <button type="button" disabled={busy} className="ws-action" data-testid="work-task-status"
+          onClick={() => void save(() => update(task.raw, {status: inProgress ? 'backlog' : 'in_progress'}))}>
+          {inProgress ? 'Zurück auf offen' : 'Arbeit starten'}
+        </button>}
+        {source && <button type="button" className="ws-action" onClick={() => openOriginalMail(source, {
+          planetId: planet.id, taskId: task.id, from: 'post', scopeKey: universeNavigationScope(),
+        })}>Originalmail öffnen</button>}
       </div>
       <div className="ws-task-context">
         {docs.length ? (
           <section>
-            <h3>Verknüpfte Dokumente</h3>
+            <h3>Dokumente im selben Ordner</h3>
             <ul>
-              {docs.slice(0, 6).map((d) => (
+              {docs.slice(0, allDocs ? docs.length : 6).map((d) => (
                 <li key={d.id}>
-                  <button type="button" onClick={() => onOpenDoc?.(d.id)}>{clean(d.name)}</button>
+                  <button type="button" data-file-id={d.id} onClick={() => onOpenDoc?.(d.id)}><FileText size={19}/>{clean(d.name)}</button>
                 </li>
               ))}
             </ul>
+            {docs.length > 6 && <button type="button" className="ws-action" onClick={() => setAllDocs(!allDocs)}>{allDocs ? 'Weniger zeigen' : 'Alle ' + docs.length + ' Dokumente'}</button>}
           </section>
         ) : null}
-        <section>
-          <h3>Verlauf</h3>
-          <p>{task.due ? (task.overdue ? `Fällig gewesen ${shortDate(task.due)}` : `Fällig ${shortDate(task.due)}`) : 'Ohne Fälligkeit'}{owner ? ` · ${owner}` : ''}</p>
-        </section>
       </div>
     </>
   );
@@ -974,10 +1027,12 @@ function TaskDesk({ task, planet, folder, docs, owner, companyId, onBack, backLa
 
 function TaskFacts({ task, owner, companyId, compact = false }: { task: WorkTask; owner: string; companyId: string | null; compact?: boolean }) {
   const { update } = useDayActions(companyId);
+  const [failed, setFailed] = useState(false);
   return (
     <dl className="ws-facts" data-testid={`work-facts-${task.id}`}>
       <div><dt>Fällig</dt><dd>
-        <DueDate value={task.due} onChange={(v) => { if (v) void update(task.raw, { due_date: v }); }} clearable="disabled" testId="work-task-due" />
+        <DueDate value={task.due} onChange={async (v) => { if (v) setFailed(!await update(task.raw, { due_date: v })); }} clearable="disabled" testId="work-task-due" />
+        {failed && <span role="alert">Datum nicht gespeichert</span>}
       </dd></div>
       <div><dt>Verantwortlich</dt><dd>{owner || '–'}</dd></div>
       {/* In der Liste zeigt der Kreis den Status schon; ausführlich nur in der Einzelansicht. */}

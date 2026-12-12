@@ -22,7 +22,8 @@ import { useWorld } from '@/lib/lea/useWorld';
 import { taskLineOf, formatTaskLine } from '@/lib/lea/live';
 import { useDayStore } from '@/lib/lea/dayStore';
 import { nextOpenToday } from '@/lib/lea/day';
-import { useUniverseFocus } from '@/lib/lea/universeFocus';
+import { TaskAgenda } from './ui/TaskAgenda';
+import { universeNavigationScope, useUniverseFocus } from '@/lib/lea/universeFocus';
 import { unassignedHomeId } from '@/lib/universe/deptWork';
 import { localISO } from '@/lib/lea/world';
 import { useIsPhone } from '@/lib/hooks/useIsPhone';
@@ -85,9 +86,9 @@ export default function TodaySurface({ navigate, preview }: FeatureSurfaceProps)
     }
     const byDept = task.department_id && depts.some((p) => p.id === task.department_id) ? task.department_id : null;
     const byFolder = task.folder_id ? depts.find((p) => p.moons.some((m) => m.id === task.folder_id))?.id : null;
-    const planetId = byDept || byFolder || unassignedHomeId(world.planets) || null;
+    const planetId = byFolder || byDept || unassignedHomeId(world.planets) || null;
     if (!planetId) return;
-    useUniverseFocus.getState().show({ planetId, taskId: task.id, from: 'home' });
+    useUniverseFocus.getState().show({ planetId, taskId: task.id, from: 'today', scopeKey: universeNavigationScope() });
     navigate('universe');
   };
   // Eine Quelle der Wahrheit: mit Sitzung zählen Heute, Universe, Horizont und MÔRA dieselben Aufgaben (taskLineOf).
@@ -122,12 +123,13 @@ export default function TodaySurface({ navigate, preview }: FeatureSurfaceProps)
       {phoneHome ? null : <header>
         <Stack direction="row" gap={3} align="center"><Text variant="eyebrow" tone="default">{dateLabel}</Text>{sample ? <SampleTag /> : null}</Stack>
         <div className="os-today-hero mt-2"><JadeMoraMark size={40} /><Text variant="display">{greeting(phaseOverride)}{userName ? `, ${userName}` : ''}.</Text></div>
-        <Text className="mt-2 max-w-2xl">
-          {sample
-            ? 'Lokale Vorschau: Die Inhalte unten sind Beispieldaten, damit der Aufbau sichtbar ist. Mit CORE-Sitzung erscheinen hier deine echten Signale.'
-            : 'Das Wichtigste von heute, ruhig zusammengeführt.'}
-        </Text>
       </header>}
+
+      {!phone && world.companyId && world.enabled && !world.loading && !world.tasksUnavailable && companyView && (
+        <TaskAgenda key={universeNavigationScope()} tasks={world.tasks} companyId={world.companyId} onOpen={openWorkTask}
+          date={localISO(new Date(), timeZone)}
+          folders={world.finder.filter(p => p.kind === 'department').flatMap(p => p.moons.map(m => ({ id: m.id, name: p.name + ' · ' + m.name })))} />
+      )}
 
       {hasSession && !preview && !phoneHome ? <DayPanel hideWhenUnavailable onAskMora={(text) => { useOsShellStore.getState().setMoraDraft(text); useOsShellStore.getState().setMoraOpen(true); }} /> : null}
 

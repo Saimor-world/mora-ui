@@ -131,6 +131,8 @@ export function useDayActions(companyId: string | null) {
   /** Bestehende Aufgabe einem Ordner zuordnen. Nur wahr, wenn CORE die folder_id wirklich zurückgibt –
    *  heute kennt TaskUpdate das Feld noch nicht, dann bleibt die Aufgabe ehrlich „noch nicht zugeordnet“. */
   const assignFolder = useCallback(async (task: WorldTask, folderId: string) => {
+    if (!companyId || scope !== universeNavigationScope() || (task.company_id && task.company_id !== companyId) ||
+        !qc.getQueryData<WorldTask[]>(key)?.some(t => t.id === task.id)) return false;
     if (isDemoOrLocalCompany(companyId)) {
       patch((l) => l.map((t) => (t.id === task.id ? { ...t, folder_id: folderId } : t)));
       invalidateToday();
@@ -138,7 +140,7 @@ export function useDayActions(companyId: string | null) {
     }
     const res = await corePost(`/v3/tasks/${encodeURIComponent(task.id)}`, { folder_id: folderId }).catch(() => null);
     const upd = (res && (res.data ?? res)) as WorldTask | null;
-    if (!upd || upd.folder_id !== folderId) return false;
+    if (scope !== universeNavigationScope() || upd?.id !== task.id || (upd.company_id && upd.company_id !== companyId) || upd.folder_id !== folderId) return false;
     patch((l) => l.map((t) => (t.id === task.id ? { ...t, folder_id: folderId } : t)));
     qc.invalidateQueries({ queryKey: ['tasks'] });
     invalidateToday();

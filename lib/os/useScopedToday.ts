@@ -87,7 +87,9 @@ export function useScopedToday({ backgroundRefresh = false, enabled = true }: Sc
     }
     if (activeCompanyId === 'company-local-demo' || isLocalDemoFallback()) {
       const fb = fallbackToday(cacheKey, activeCompanyId ?? 'company-local-demo', userId, tenantId);
-      if (fb) setSnapshotState({ key: contextKey, data: fb });
+      const key = worldTaskQueryKey('company-local-demo', tenantId ?? 'tenant-demo', userId ?? 'user-demo-local', sessionGeneration);
+      const tasks = fb?.requested_scope?.company_id === 'company-local-demo' ? queryClient?.getQueryData<WorldTask[]>(key) : undefined;
+      if (fb) setSnapshotState({ key: contextKey, data: tasks ? projectMorgenrotTasks(fb, tasks) : fb });
       setLoadError(null);
       setLoading(false);
       setRefreshing(false);

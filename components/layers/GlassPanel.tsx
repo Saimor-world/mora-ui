@@ -145,6 +145,7 @@ export const GlassPanel: React.FC<GlassPanelProps> = ({
     // Use global standard mode from store, fallback to prop
     const globalStandardMode = useNavStore(state => state.isStandardMode);
     const isStandardMode = isStandardModeProp || globalStandardMode;
+    const retainedHidden = usePaneStore(state => paneId === 'os-calendar' && state.panes.some(p => p.id === paneId && p.minimized));
     const allowMaximize = showMaximizeButton ?? (showCloseButton || showMinimizeButton);
     const activePaneId = usePaneStore((state) => state.activePaneId);
     const paneType = usePaneStore((state) => paneId ? state.panes.find((pane) => pane.id === paneId)?.type : undefined);
@@ -367,6 +368,7 @@ export const GlassPanel: React.FC<GlassPanelProps> = ({
     // Handle keyboard shortcuts
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
+            if (retainedHidden || e.defaultPrevented) return;
             if (e.key === 'Escape' && onClose) {
                 const { panes, activePaneId } = usePaneStore.getState();
                 const visiblePanes = panes.filter((pane) => !pane.minimized);
@@ -396,7 +398,7 @@ export const GlassPanel: React.FC<GlassPanelProps> = ({
 
         document.addEventListener('keydown', handleKeyDown);
         return () => document.removeEventListener('keydown', handleKeyDown);
-    }, [allowMaximize, effectiveIsActive, onClose, paneId, toggleMaximize]);
+    }, [allowMaximize, effectiveIsActive, onClose, paneId, toggleMaximize, retainedHidden]);
 
     // Border radius mapping
     const radiusMap = {
@@ -445,7 +447,7 @@ export const GlassPanel: React.FC<GlassPanelProps> = ({
     return createPortal(
         <AnimatePresence>
             {/* Background Dim Layer (if enabled) */}
-            {dimBackground && (
+            {dimBackground && !retainedHidden && (
                 <motion.div
                     key={`${paneId ?? 'glass-panel'}-dim`}
                     initial={{ opacity: 0 }}
@@ -508,6 +510,7 @@ export const GlassPanel: React.FC<GlassPanelProps> = ({
                 className={`fixed flex flex-col glass-card glass-panel-runtime ${className} ${isDragging ? 'cursor-grabbing' : draggable ? 'cursor-grab' : ''}`}
                 data-active={effectiveIsActive ? 'true' : 'false'}
                 data-app-id={appManifest?.id}
+                hidden={retainedHidden}
                 data-pane-id={paneId}
                 data-maximized={isMaximized ? 'true' : 'false'}
                 data-app-tone={appManifest?.color ?? 'slate'}
@@ -515,6 +518,7 @@ export const GlassPanel: React.FC<GlassPanelProps> = ({
                 data-pane-stack={hasPaneStack ? 'true' : 'false'}
                 data-pane-density={hasDensePaneStack ? 'dense' : 'normal'}
                 style={{
+                    ...(retainedHidden ? { display: 'none' } : {}),
                     zIndex: zIndex, // Use store-managed z-index directly
                     left: 0,
                     top: 0,

@@ -25,8 +25,10 @@ jest.mock('@/lib/os/useScopedToday', () => ({
 // eslint-disable-next-line import/first
 import { BridgeConcept } from '@/components/os-shell/BridgeConcept';
 
-const ok = { status: 'ok', complete: true };
+const scope = { tenant_id: 'tenant', company_id: 'c', level: 'company' };
+const ok = { status: 'ok', complete: true, scope };
 const base = {
+  requested_scope: scope,
   date: '2026-11-28', generated_at: '2026-11-28T16:30:00Z', timezone: 'Europe/Berlin',
   mail: { ...ok, unread_count: 0, items: [] },
   tasks: { ...ok, counts: { open: 0, in_progress: 0, due_today: 0, overdue: 0 }, due_today: [], overdue: [], items: [] },
@@ -77,9 +79,9 @@ describe('See und Cockpit', () => {
     expect(quiet.queryByTestId('dock-light-today')).toBeNull();
     expect(quiet.queryByTestId('dock-light-post')).toBeNull();
     expect(quiet.queryByTestId('dock-light-next')).toBeNull();
-    expect(quiet.container.textContent).not.toMatch(/Nichts fällig/);
-    expect(quiet.getByRole('region', { name: 'Agenten' }).querySelectorAll('.cockpit-agent')).toHaveLength(2);
-    expect(quiet.getByText('Keine Quelle verbunden')).toBeInTheDocument();
+    expect(quiet.getByTestId('bridge-today')).toHaveTextContent('Nichts fällig');
+    expect(quiet.getByRole('region', { name: 'Agenten' }).querySelectorAll('.cockpit-agent')).toHaveLength(1);
+    expect(quiet.getByTestId('bridge-nightwatch').querySelector('img')).toHaveAttribute('src', '/nightwatch/eule.png');
     quiet.unmount();
 
     mockSnapshot = { ...base, mail: { ...ok, unread_count: 1, items: [{ id: 'm1', subject: 'TEST: Mira', read: false }] },
@@ -97,7 +99,7 @@ describe('See und Cockpit', () => {
   it('das Dock zeigt Universe, Post, Heute und Mehr – der Rest liegt nicht als Icon in der Leiste', () => {
     mockSnapshot = base;
     const { container, unmount } = dock();
-    const apps = [...container.querySelectorAll('.bridge__app')].map((el) => el.getAttribute('data-feature'));
+    const apps = [...container.querySelectorAll('.bridge__pill .bridge__app')].map((el) => el.getAttribute('data-feature'));
     expect(apps).toEqual(['universe', 'post', 'today', 'more']);
     expect(apps).not.toContain('knowledge');
     expect(apps).not.toContain('settings');
@@ -144,7 +146,7 @@ it('opens the actual shared operational overview from the bridge and hides it on
     expect(read).toHaveBeenCalledTimes(1);
     act(() => useDemoStore.getState().setDemoCompany('demo-morgenrot'));
     expect(screen.queryByText('Synthetic bridge note')).not.toBeInTheDocument();
-    expect(screen.getByTestId('bridge-operational-book')).toBeDisabled();
+    expect(screen.queryByTestId('bridge-operational-book')).not.toBeInTheDocument();
   } finally {
     view.unmount();
     useSessionStore.setState({ user: priorUser });

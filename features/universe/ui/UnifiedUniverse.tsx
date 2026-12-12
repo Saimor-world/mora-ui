@@ -502,11 +502,15 @@ export function UnifiedUniverse({
   // Von Home kommend: der angeflogene Planet öffnet zuerst die Abteilungsansicht (Captain, Crew, Ordner, Räume);
   // nur bei Klick auf eine konkrete Aufgabe geht es direkt zu ihr in den Raum.
   const [fromHome, setFromHome] = useState(false);
+  const todayReturn = useRef<string | null>(null);
+  const bridgeReturn = useRef<string | null>(null);
   const navigationTarget = useUniverseFocus((state) => state.target);
   useEffect(() => {
     if (!navigationTarget) return;
     const t = useUniverseFocus.getState().take();
     if (!t?.planetId || (t.scopeKey && t.scopeKey !== universeNavigationScope())) return;
+    todayReturn.current = t.from === 'today' ? t.taskId ?? null : null;
+    bridgeReturn.current = t.from === 'bridge' ? t.taskId ?? null : null;
     setPlanetId(t.planetId); setFromHome(t.from === 'home');
     if (t.from === 'home' && t.taskId) { setRoom({ kind: 'werkstatt', place: { kind: 'task', id: t.taskId }, fromSpace: true }); return; }
     setRoom(null);
@@ -602,7 +606,7 @@ export function UnifiedUniverse({
     if (room) return;
     // Während du an etwas arbeitest, steht sie neben der Arbeitsfläche – nie darauf.
     if (planetId && (moonId || taskId)) presence.goTo('[data-mora-anchor="work"]', 'work');
-    else if (planetId && planetStyle === 'pixel') presence.goTo('[data-mora-anchor="planet"]', 'planet');
+    else if (planetId) presence.goTo('[data-mora-anchor="planet"]', 'planet');
     else presence.goHome();
     return () => useMoraPresence.getState().goHome();
   }, [planetId, moonId, taskId, room, planetStyle]);
@@ -825,12 +829,12 @@ export function UnifiedUniverse({
 
       {/* Morning Briefing: Desktop linke Seite, Handy als einklappbare Zeile oben (überdeckt nichts) */}
       {!phone && briefings.length > 0 && !planet ? (
-        <div
-          className="ck-briefing-wrap"
-          style={{ position: 'absolute', top: 72, left: 24, zIndex: 12, maxWidth: 'clamp(170px, 17vw, 244px)' }}
-        >
-          <BriefingStack briefings={briefings} autoCycleMs={0} />
-        </div>
+        <details className="ck-briefing-wrap" onKeyDown={event => {
+          if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); }
+        }} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false; }}>
+          <summary>Tagesüberblick</summary>
+          <div><BriefingStack briefings={briefings} autoCycleMs={0} /></div>
+        </details>
       ) : phone && briefings.length > 0 && !planet ? (
         <div
           className="ck-briefing-mobile"
@@ -975,9 +979,24 @@ export function UnifiedUniverse({
           task={moon ? null : workTask}
           origin={origin}
           companyId={companyId}
+          returnLabel={todayReturn.current && taskId === todayReturn.current ? 'Heute' : bridgeReturn.current && taskId === bridgeReturn.current ? 'Universe' : undefined}
           owner={firstName(user) || ''}
           colorIndex={planets.findIndex((p) => p.id === planet.id)}
           onClose={() => {
+            if (todayReturn.current && todayReturn.current === taskId) {
+              todayReturn.current = null;
+              navigate('today');
+              return;
+            }
+            if (bridgeReturn.current && taskId === bridgeReturn.current) {
+              bridgeReturn.current = null;
+              setPlanetId(null); setMoonId(null); setTaskId(null);
+              requestAnimationFrame(() => {
+                const button = document.querySelector<HTMLElement>('[data-testid="bridge-entry-' + CSS.escape(taskId) + '"]');
+                (button ?? document.querySelector<HTMLElement>('[data-testid="bridge-today"] button'))?.focus({ preventScroll: true });
+              });
+              return;
+            }
             const back = moonId ? 'moon-' + moonId : taskId ? 'task-light-' + taskId : 'dept-heading';
             setMoonId(null); setTaskId(null);
             focusOnReturn(back);

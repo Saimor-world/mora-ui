@@ -72,8 +72,9 @@ export function MailClient({ items, live, relatedTasks = [], onOpenRelatedTask }
   };
   const problem = live && originalId === openId && original.isError ? originalProblem(original.error) : null;
   const linked = live && open && !problem ? relatedTasks.filter(t => t.source?.kind === 'mail' && t.source.mail_id === open.id) : [];
+  const fromDesktop = !back?.focus && (back?.featureId === 'universe' || back?.featureId === 'home');
   const backToEntry = back ? (
-    <button type="button" className="os-mail__back os-mail__back--entry" onClick={() => returnFromOriginalMail(back)} aria-label="Zurück zum Eintrag" data-testid="post-back-entry"><ArrowLeft size={14} aria-hidden /> Eintrag</button>
+    <button type="button" className="os-mail__back os-mail__back--entry" onClick={() => returnFromOriginalMail(back)} aria-label={fromDesktop ? 'Zurück zur Brücke' : 'Zurück zum Eintrag'} data-testid="post-back-entry"><ArrowLeft size={14} aria-hidden /> {fromDesktop ? 'Zur Brücke' : 'Eintrag'}</button>
   ) : null;
   const problemNote = problem ? (
     <div className="os-mail__problem" role="status" data-testid="post-original-problem" data-problem={problem}>
@@ -126,7 +127,7 @@ export function MailClient({ items, live, relatedTasks = [], onOpenRelatedTask }
             <h3 className="os-mail__pane-subject">{plainText(open.subject) || '(ohne Betreff)'}</h3>
             <div className="os-mail__pane-meta">
               <span className="os-mail__avatar" aria-hidden>{senderName(open).charAt(0).toUpperCase()}</span>
-              <span><b>{senderName(open)}</b><br /><small>{senderAddress(open)}{open.date ? ` · ${new Date(open.date).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}` : ''}</small></span>
+              <span><b>{senderName(open)}</b><br /><small>{senderAddress(open) !== senderName(open) ? senderAddress(open) : ''}{open.date ? `${senderAddress(open) !== senderName(open) ? ' · ' : ''}${new Date(open.date).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}` : ''}</small></span>
             </div>
             {!open.body_text && open.snippet ? <Text variant="meta">Vorschau</Text> : null}
             <p className="os-mail__pane-body">{plainText(open.body_text) || plainText(open.snippet) || 'Kein Nachrichtentext verfügbar.'}</p>

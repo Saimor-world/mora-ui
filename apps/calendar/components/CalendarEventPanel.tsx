@@ -26,13 +26,13 @@ export function CalendarEventPanel({ selectedDate, events, onAddEvent }: Props) 
   };
 
   return (
-    <div className="border-t border-white/5 p-3">
+    <div className="border-t border-white/5 p-3" data-testid="calendar-day">
       <div className="flex items-center justify-between mb-2">
         <span className="text-xs text-emerald-100">
           {selectedDate.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}
         </span>
         <button
-          onClick={() => setShowForm(true)}
+          aria-label="Termin entwerfen" onClick={() => setShowForm(true)}
           className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 transition-colors"
         >
           <Plus size={12} />
@@ -76,10 +76,10 @@ export function CalendarEventPanel({ selectedDate, events, onAddEvent }: Props) 
               className="flex-1 bg-black/30 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-emerald-50 placeholder:text-emerald-500/30 focus:outline-none focus:border-emerald-500/30"
               autoFocus
             />
-            <button onClick={handleAdd} disabled={!title.trim()} className="px-2.5 py-1.5 bg-emerald-500/20 text-emerald-400 rounded-lg text-xs hover:bg-emerald-500/30 disabled:opacity-50 transition-colors">
+            <button aria-label="Termin anlegen" onClick={handleAdd} disabled={!title.trim()} className="px-2.5 py-1.5 bg-emerald-500/20 text-emerald-400 rounded-lg text-xs hover:bg-emerald-500/30 disabled:opacity-50 transition-colors">
               +
             </button>
-            <button onClick={() => setShowForm(false)} className="p-1.5 rounded-lg hover:bg-white/5 text-white/40">
+            <button aria-label="Entwurf ausblenden" onClick={() => setShowForm(false)} className="p-1.5 rounded-lg hover:bg-white/5 text-white/40">
               <X size={12} />
             </button>
           </motion.div>

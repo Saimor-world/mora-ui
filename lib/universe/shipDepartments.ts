@@ -617,7 +617,7 @@ function buildWorldFromSeeds(seeds: ShipDepartmentSeed[], now = new Date()): {
           id: doc.id,
           name: doc.title,
           title: doc.title,
-          type: 'document',
+          type: doc.id === 'ship-doc-charta' ? 'note' : 'document',
           folder_id: folder.id,
           created_at: now.toISOString(),
         });
@@ -662,7 +662,7 @@ export function getShipNodeById(nodeId: string): { id: string; title: string; na
             id: doc.id,
             title: doc.title,
             name: doc.title,
-            type: 'document',
+            type: doc.id === 'ship-doc-charta' ? 'note' : 'document',
             folder_id: folder.id,
             content: doc.content,
           };
@@ -1042,6 +1042,11 @@ export function buildShipTodaySnapshot(
         from_addr: from,
         read: false,
         received_at: at(t),
+        body_text: [
+          'Hallo Marius,\n\ndie Abteilungsräume sind bereit für die Abnahme. Kannst du vor dem Review prüfen, ob man aus einem Dokument wieder im richtigen Ordner landet?\n\nKaito',
+          'Hallo Marius,\n\ndie Materialliste für ORIGIN ist fertig. Bitte prüfe noch die Fassung mit Basalt und Quarz, bevor wir die Auswahl abschließen.\n\nSorel',
+          'Hallo Marius,\n\nkannst du den Kooperationsvertrag für den Pilotkunden prüfen? Mir geht es vor allem um den Starttermin und den Umfang der ersten Testphase.\n\nGib mir bitte kurz Bescheid, ob beides für dich passt.\n\nElena',
+        ][i],
         department_id,
       })),
     },

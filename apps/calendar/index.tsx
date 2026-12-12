@@ -1,5 +1,6 @@
 'use client';
 
+import { isLocalPreview } from '@/lib/os-prototype/flags';
 import { localISO } from '@/lib/lea/world';
 import { isUniverseV2Enabled } from '@/lib/universe/morgen';
 import React, { useState } from 'react';
@@ -16,7 +17,7 @@ import { CalendarEventPanel } from './components/CalendarEventPanel';
 import { AppHero, AppEmpty } from '@/components/universe/app/AppStage';
 import { Segmented } from '@/components/universe/app/Tiles';
 
-export default function CalendarApp({ paneId }: AppProps) {
+export default function CalendarApp({ paneId, initialData }: AppProps) {
   const {
     events,
     addEvent,
@@ -26,8 +27,13 @@ export default function CalendarApp({ paneId }: AppProps) {
     error,
     refresh,
   } = useCalendarEvents();
-  const [currentDate, setCurrentDate] = useState(new Date());
-  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const osCalendar = paneId === 'os-calendar';
+  const preview = osCalendar && isLocalPreview();
+  const [currentDate, setCurrentDate] = useState(() => {
+    const date = initialData?.date;
+    return osCalendar && typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date)) ? new Date(date + 'T12:00:00') : new Date();
+  });
+  const [selectedDate, setSelectedDate] = useState<Date | null>(osCalendar ? currentDate : null);
   const [uvView, setUvView] = useState<'week' | 'agenda'>('week');
   const uv2 = isUniverseV2Enabled();
   const { openPane, removePane, minimizePane, focusPane, getPane, updatePanePosition, updatePaneSize } = usePaneStore();
@@ -59,7 +65,10 @@ export default function CalendarApp({ paneId }: AppProps) {
       padding={0}
       onPositionChange={(x, y) => updatePanePosition(paneId, x, y)}
       onResize={(width, height) => updatePaneSize(paneId, width, height)}
-      onClose={() => removePane(paneId)}
+      onClose={() => {
+        removePane(paneId);
+        if (osCalendar) requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="work-bar-calendar"], [data-agenda-calendar], .os-post-grid [data-calendar-open], [data-testid="bridge-curve-calendar"]')?.focus({ preventScroll: true }));
+      }}
       onMinimize={() => minimizePane(paneId)}
       onFocus={() => focusPane(paneId)}
       isActive={isActive}
@@ -70,7 +79,7 @@ export default function CalendarApp({ paneId }: AppProps) {
       resizable
       {...GLASS_SHEET_PRESENTATION}
     >
-      <div className="flex h-full flex-col overflow-hidden">
+      <div className="flex h-full flex-col overflow-hidden" data-testid={osCalendar ? "os-calendar" : undefined}>
         {showSetupState && uv2 ? (
           <div className="flex flex-1 items-center justify-center" data-uv2-app="calendar">
             <AppEmpty glyph={<CalendarDays size={22} strokeWidth={1.25} />} title="Dein Tag, an einem Ort."
@@ -138,7 +147,7 @@ export default function CalendarApp({ paneId }: AppProps) {
               <div className="flex min-w-0 items-center gap-2">
                 <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${available === true ? 'bg-emerald-300/70' : available === false ? 'bg-amber-300/70' : 'bg-white/20'}`} />
                 <span className="truncate text-[9px] uppercase tracking-[0.18em] text-white/28">
-                  {available === true ? 'Aktuell' : available === false ? 'Aktueller Stand nicht erreichbar' : 'Wird geladen'}
+                  {preview ? 'Lokale Vorschau · Beispieldaten' : available === true ? 'Aktuell' : available === false ? 'Aktueller Stand nicht erreichbar' : 'Wird geladen'}
                 </span>
               </div>
               <div className="flex items-center gap-2">
@@ -206,13 +215,13 @@ export default function CalendarApp({ paneId }: AppProps) {
                   </div>
                 </div>
               ) : (
-              <>
-                <div className="flex-1 overflow-hidden p-4">
+              <div className={osCalendar ? "os-calendar-layout" : "flex flex-col flex-1 min-h-0"}>
+                <div className="flex-1 overflow-auto p-4">
                   <CalendarGrid
                     currentDate={currentDate}
                     selectedDate={selectedDate}
                     events={events}
-                    onNavigate={setCurrentDate}
+                    onNavigate={d => { setCurrentDate(d); if (osCalendar) setSelectedDate(d); }}
                     onSelectDate={setSelectedDate}
                   />
                 </div>
@@ -226,13 +235,13 @@ export default function CalendarApp({ paneId }: AppProps) {
                     }}
                   />
                 )}
-              </>
+              </div>
               )
             )}
           </>
         )}
 
-        <div className="flex items-center gap-2 border-t border-white/5 px-4 pb-3 pt-2 text-[10px] text-white/20" hidden={uv2 || undefined} style={uv2 ? { display: 'none' } : undefined}>
+        <div className="flex items-center gap-2 border-t border-white/5 px-4 pb-3 pt-2 text-[10px] text-white/20" hidden={uv2 || preview || undefined} style={uv2 || preview ? { display: 'none' } : undefined}>
           <Sparkles size={10} className="text-emerald-300/35" />
           <span>{summary.calendarConfigured ? 'Termine verbinden sich automatisch mit Heute und Arbeit.' : 'Verbinde deinen Kalender, damit Termine in Saimôr Teil deines Tages werden.'}</span>
         </div>

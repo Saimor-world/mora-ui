@@ -122,8 +122,8 @@ export function useWorld() {
     queryKey: worldTaskQueryKey(companyId, tenantId, userId, generation),
     enabled,
     // Synthetic café tasks are mutable session data, not a repeatedly fetched seed.
-    staleTime: isLocalMorgenrot ? Infinity : 30_000,
-    gcTime: isLocalMorgenrot ? Infinity : 5 * 60_000,
+    staleTime: useShipFallback ? Infinity : 30_000,
+    gcTime: useShipFallback ? Infinity : 5 * 60_000,
     initialData: useShipFallback && shipFallback ? shipFallback.tasks : undefined,
     queryFn: async () => {
       if ((isLocalShipCompany || isLocalMorgenrot) && shipFallback) return shipFallback.tasks;

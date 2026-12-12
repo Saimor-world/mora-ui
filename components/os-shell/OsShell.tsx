@@ -181,10 +181,10 @@ export function OsShell({ preview }: { preview: boolean }) {
       <OsOnboarding live={hasSession} navigate={navigate} />
       {preview ? (
         <div className="os-preview-banner" role="note" data-testid="os-preview-banner">
-          Lokale Vorschau ohne CORE-Sitzung · keine echten Daten · nur auf localhost aktiv
+          Lokale Vorschau · Beispieldaten<span className="sr-only"> · keine echten Daten</span>
         </div>
       ) : null}
-      <div className="os-shell" data-place={surface.id} style={preview ? { height: 'calc(100dvh - 30px)' } : undefined}>
+      <div className="os-shell" data-place={surface.id} style={preview ? { height: 'calc(100dvh - var(--preview-space, 30px))' } : undefined}>
         <OsAtmosphere mode={atmosphere} look={look} />
 
         <main className="os-shell__main" id="os-main">

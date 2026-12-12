@@ -7,7 +7,7 @@ const css = fs.readFileSync(path.join(__dirname, '../../components/os-kit/os-kit
 const client = fs.readFileSync(path.join(__dirname, '../../features/post/MailClient.tsx'), 'utf8');
 
 it('der Knopf „Zurück zum Eintrag“ trägt die eigene Klasse', () => {
-    expect(client).toMatch(/className="os-mail__back os-mail__back--entry"[^\n]*aria-label="Zurück zum Eintrag"/);
+    expect(client).toMatch(/className="os-mail__back os-mail__back--entry"[^\n]*aria-label=\{fromDesktop \? 'Zurück zur Brücke' : 'Zurück zum Eintrag'\}/);
 });
 
 it('die Klasse ist außerhalb der Handy-Regel sichtbar und steht nach der Grundregel', () => {

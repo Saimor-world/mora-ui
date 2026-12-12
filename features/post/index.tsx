@@ -111,14 +111,14 @@ export default function PostSurface({ preview, navigate }: FeatureSurfaceProps) 
         <Stack direction="row" gap={3} align="center"><Text variant="eyebrow">Post</Text>{sample ? <SampleTag /> : null}</Stack>
         <Text variant="display" className="mt-2">Nachrichten und Termine.</Text>
         <Text className="mt-2 max-w-2xl">
-          Was hereinkommt und was ansteht. MÔRA hilft beim Antworten – senden tust du.
+          {sample || localFallback || demo ? 'Beispieldaten · Kein Versand' : 'MÔRA kann eine Antwort vorbereiten. Du entscheidest über den Versand.'}
         </Text>
       </header>
       <div className="os-post-grid">
         <Column icon={<Inbox size={16} />} title="Posteingang" action={<Button size="sm" variant="ghost" onClick={() => openLegacyApp('mail')}>Im Postfach öffnen</Button>}>
           <QueryBody allowEmpty q={inbox} subject="/v3/mail/messages" empty="Posteingang leer" render={(items) => <MailClient items={items} live={live} relatedTasks={relatedTasks} onOpenRelatedTask={openRelatedTask} />} />
         </Column>
-        <Column icon={<CalendarDays size={16} />} title="Termine" action={<Button size="sm" onClick={() => openLegacyApp('calendar')}>Kalender öffnen</Button>}>
+        <Column icon={<CalendarDays size={16} />} title="Termine" action={<Button size="sm" data-calendar-open="1" onClick={() => openLegacyApp('calendar')}>Kalender öffnen</Button>}>
           <QueryBody q={calendar} subject="/v3/calendar/events" empty="Keine anstehenden Termine im Kalender." render={(items) => (
             items.filter((e) => !e.date || String(e.date) >= today).length === 0 ? <Text variant="meta" className="os-post-empty">Keine anstehenden Termine im Kalender.</Text> : <div className="os-list">
               {items.filter((e) => !e.date || String(e.date) >= today).slice(0, 8).map((e) => (

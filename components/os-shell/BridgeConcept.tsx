@@ -5,6 +5,7 @@ import { universeNavigationScope, useUniverseFocus } from '@/lib/lea/universeFoc
 import { openOriginalMail } from '@/features/post/originalMail';
 import { dockFeed, dockFeedLabel } from '@/lib/mora/dockFeed';
 import { useScopedToday } from '@/lib/os/useScopedToday';
+import { isLocalPreview } from '@/lib/os-prototype/flags';
 import { openLegacyApp } from '@/lib/os-prototype/legacyApps';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 import { DOCK_ASK_SLOT } from '@/lib/mora/hubMood';
@@ -12,7 +13,7 @@ import { JadeMora, JADE_MORA_SRC } from '@/components/world/JadeMora';
 import type { SpiritMood } from '@/components/world/MoraSpirit';
 import type { TodaySnapshot, TodaySourceMeta, TodayTask } from '@/lib/api/todayClient';
 import type { FeatureManifest } from '@/features/types';
-import { AlarmClock, Bell, CalendarClock, CalendarDays, ChevronRight, Hammer, Wallet, Phone, Server, HardDrive, ListChecks, Mail, Users, Grid2X2, Keyboard, RefreshCw, Search, Sparkles, SunMoon, Timer } from 'lucide-react';
+import { AlarmClock, CalendarClock, CalendarDays, ChevronRight, Hammer, ListChecks, Mail, Users, Grid2X2, Keyboard, RefreshCw, Search, SunMoon, Timer } from 'lucide-react';
 import { SCENES, sceneFor, type SceneId } from '@/lib/os-prototype/scene';
 import { DAY_END, DAY_START, dayMarks, hhmm, instrumentLines, mailCounts, moraLine, stageCard, operationalStageCard, stations, untilText, upcomingEvents, countLabel, type InstrumentLine, type Station } from '@/lib/mora/bridgeData';
 import { useSessionStore } from '@/lib/store/sessionStore';
@@ -53,7 +54,7 @@ type Orb={key:string;src:string;x:number;y:number;size:number};
 function useOrbReflections(water:React.RefObject<HTMLDivElement|null>):Orb[]{
   const [orbs,setOrbs]=useState<Orb[]>([]);
   useEffect(()=>{let last='';
-    const measure=()=>{const w=water.current?.getBoundingClientRect();if(!w)return;
+    const measure=()=>{if (!water.current?.offsetWidth) return;const w=water.current.getBoundingClientRect();
       const next=[...document.querySelectorAll<HTMLElement>('.glass-orb')].filter(o=>!o.closest('.bridge')).map((o,i)=>{const r=o.getBoundingClientRect();const img=o.querySelector('img');
         // gespiegelt an der Wasserlinie, gestaucht wie auf echter Wasseroberfläche
         const x=r.left+r.width/2-w.left;const line=hullY(x/w.width*1440)/300*w.height;
@@ -111,9 +112,15 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
   const briefingUnread = briefing?.metrics?.unread_mails ?? null;
   const mail = mailCounts(snapshot, briefingUnread);
   const nightwatchReady = available(snapshot?.nightwatch);
+  const reportEnabled = showLegacy && !isLocalPreview();
   const incidents = nightwatchReady ? snapshot?.nightwatch.open_incidents ?? 0 : 0;
   const [now,setNow]=useState(berlinNow);
-  useEffect(()=>{const timer=setInterval(()=>setNow(berlinNow()),30000);return()=>clearInterval(timer);},[]);
+  useEffect(() => {
+    const sync = () => setNow(berlinNow());
+    const timer = setInterval(sync, 1000);
+    document.addEventListener('visibilitychange', sync);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', sync); };
+  }, []);
   const marks=useMemo(()=>dayMarks(snapshot, now, 8),[snapshot, now]);
   const line=useMemo(()=>moraLine(snapshot, now, briefingUnread),[snapshot, now, briefingUnread]);
   const gauges=useMemo(()=>stations(snapshot, briefingUnread),[snapshot, briefingUnread]);
@@ -132,22 +139,17 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
   const active=moraOpen || asking || !!shownCard?.urgent;
   const phaseOverride=useOsShellStore(s=>s.phaseOverride);
   const focusUntil=useOsShellStore(s=>s.focusUntil);
+  useEffect(() => {
+    if (!focusUntil) return;
+    const timeout = window.setTimeout(() => {
+      const store = useOsShellStore.getState();
+      if (store.focusUntil === focusUntil) store.setFocusUntil(null);
+    }, Math.max(0, focusUntil - Date.now()));
+    return () => window.clearTimeout(timeout);
+  }, [focusUntil]);
   const [phase,setPhase]=useState<SceneId|null>(null);
   useEffect(()=>{const p=phaseOverride??sceneFor(new Date()).id;setPhase(p);document.documentElement.dataset.phase=p;},[phaseOverride,now]);
   const scene=phase?SCENES.find(x=>x.id===phase)??null:null;
-  const deckRef = useRef<HTMLElement>(null);
-  useLayoutEffect(() => {
-    const deck = deckRef.current;
-    const body = deck?.parentElement;
-    if (!deck || !body) return;
-    const measure = () => {
-      if (deck.offsetHeight) body.style.setProperty('--measured-deck-height', `${deck.offsetHeight}px`);
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(deck);
-    return () => { observer.disconnect(); body.style.removeProperty('--measured-deck-height'); };
-  }, []);
   const waterRef=useRef<HTMLDivElement>(null);
   const orbs=useOrbReflections(waterRef);
   const target=useMoraPresence(s=>s.target);
@@ -176,6 +178,10 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
       if (operations.valid && operations.current() && processCard) setBookScope(operations.scope);
       return;
     }
+    if (t === 'post' && card?.kind === 'mail' && snapshot && postFeed) {
+      const urgent = instrumentLines(snapshot, 'post', now, snapshot.mail.items.length).find(row => row.tone === 'amber');
+      if (urgent) { openMail(urgent.id); return; }
+    }
     return t==='calendar'?openLegacyApp('calendar'):t==='post'||t==='today'?onNavigate(t):openNightwatch();
   };
   const later=()=>{if(!card)return;setDismissed(card.id);setAsking(false);try{sessionStorage.setItem(DISMISS_KEY,card.id);}catch{/* privat */}};
@@ -187,34 +193,63 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
     ...MAIN_IDS.map(id=>byId.get(id)).filter((c):c is NonNullable<typeof c>=>!!c),
     {id:'more',name:'Mehr',icon:Grid2X2,action:onMore},
   ];
-  const renderControl = (control:typeof controls[number]) => {
+  const rail = [
+    byId.get('universe'), byId.get('knowledge'),
+    { id: 'work', name: 'Werkstatt', icon: Hammer, action: () => openLegacyApp('work') },
+    byId.get('finance'), byId.get('settings'), controls[controls.length - 1],
+  ].filter((item): item is typeof controls[number] => !!item);
+  const renderControl = (control:typeof controls[number], inRail = false) => {
     const Icon=control.icon;
     const count=control.id==='post' ? mail.unread : control.id==='today' && available(snapshot?.tasks) ? gauges[1].count : control.id==='notifications' ? attention+incidents : null;
     const next=snapshot?.calendar.next_event;
     const status=control.id==='calendar' && available(snapshot?.calendar) && next?.time ? `Heute ${next.time}` : null;
     const tip=status ? `${control.name} · ${status}` : control.name;
-    return <button type="button" key={control.id} className="bridge__app" data-feature={control.id} data-tip={tip} data-active={control.id===activeId?'true':undefined} onClick={control.action} aria-label={tip} aria-current={control.id===activeId?'page':undefined}><span className="bridge__app-icon"><Icon size={22} strokeWidth={1.5} /></span>{typeof count==='number' && count>0 ? <b className="bridge__badge" data-alert={control.id==='notifications' && incidents>0 ? 'true' : undefined}>{count>99?'99+':count}</b> : null}</button>;
+    return <button type="button" key={control.id} className="bridge__app" data-feature={control.id} title={tip} data-tip={tip} data-active={control.id===activeId?'true':undefined} onClick={control.action} aria-label={inRail && ['universe','more','finance'].includes(control.id) ? tip + " öffnen" : tip} aria-current={control.id===activeId?'page':undefined}><span className="bridge__app-icon"><Icon size={22} strokeWidth={1.5} /></span>{typeof count==='number' && count>0 ? <b className="bridge__badge" data-alert={control.id==='notifications' && incidents>0 ? 'true' : undefined}>{count>99?'99+':count}</b> : null}</button>;
   };
 
   const postFeed = dockFeed(snapshot, snapshot?.mail, Boolean(loading || loadError));
   const todayFeed = dockFeed(snapshot, snapshot?.tasks, Boolean(loading || loadError));
-  const inbox = snapshot && available(snapshot.mail) ? snapshot.mail.items : [];
+  const inbox = snapshot && postFeed && available(snapshot.mail) ? snapshot.mail.items : [];
   const [post,today,team]=gauges;
-  const tasks=snapshot&&available(snapshot.tasks)?snapshot.tasks:null;
+  const tasks=snapshot&&todayFeed&&available(snapshot.tasks)?snapshot.tasks:null;
   const cal=snapshot&&available(snapshot.calendar)?snapshot.calendar:null;
   const mailRows = [...inbox.filter((entry) => !entry.read), ...inbox.filter((entry) => entry.read)]
-    .filter((entry, index, list) => Boolean(entry.id && entry.subject) && list.findIndex((other) => other.id === entry.id) === index)
+    .filter((entry, index, list) => Boolean(entry.id) && list.findIndex((other) => other.id === entry.id) === index)
     .slice(0, 3);
   const dueRows: TodayTask[] = [...(tasks?.overdue ?? []), ...(tasks?.due_today ?? [])]
     .filter((entry, index, list) => entry.status !== 'done' && Boolean(entry.id && entry.title) && list.findIndex((other) => other.id === entry.id) === index)
     .slice(0, 3);
+  const mailOrigin = useRef<{ id: string; scope: string } | null>(null);
+  const openMail = (id: string) => {
+    mailOrigin.current = { id, scope: universeNavigationScope() };
+    openOriginalMail(id);
+  };
+  useEffect(() => {
+    const origin = mailOrigin.current;
+    if (!origin || activeId === 'post') return;
+    mailOrigin.current = null;
+    if ((activeId !== 'universe' && activeId !== 'home') || origin.scope !== universeNavigationScope()) return;
+    // The feature changes before its suspense boundary has committed the new surface.
+    let frame = 0;
+    let attempts = 0;
+    const restore = () => {
+      if (origin.scope !== universeNavigationScope()) return;
+      const button = document.querySelector<HTMLElement>('[data-testid="bridge-mail-' + CSS.escape(origin.id) + '"]')
+        ?? document.querySelector<HTMLElement>('[data-testid="bridge-post"] button');
+      if (button?.getClientRects().length) button.focus({ preventScroll: true });
+      else if (++attempts < 90) frame = requestAnimationFrame(restore);
+    };
+    frame = requestAnimationFrame(restore);
+    return () => cancelAnimationFrame(frame);
+  }, [activeId]);
   const openDueRow = (entry: TodayTask) => {
     if (!entry.department_id) { onNavigate('today'); return; }
-    useUniverseFocus.getState().show({ planetId: entry.department_id, taskId: entry.id, scopeKey: universeNavigationScope() });
+    useUniverseFocus.getState().show({ planetId: entry.department_id, taskId: entry.id, from: 'bridge', scopeKey: universeNavigationScope() });
     onNavigate('universe');
   };
   const nextMark=marks.find(m=>m.minute>=now)??null;
   const upcoming=upcomingEvents(snapshot,now);
+  const nextEvent = cal?.events.find(event => event.id === upcoming[0]?.id);
   const until=untilText(snapshot,now);
   const readFrac=mail.unread!==null&&snapshot?.mail.items.length?1-Math.min(1,mail.unread/Math.max(snapshot.mail.items.length,mail.unread)):mail.unread===0?1:0;
   const instruments:Instrument[]=[
@@ -269,13 +304,12 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
       <section className="bridge__day" aria-label="Tagesverlauf 6 bis 22 Uhr">
         {arc.map(m=><button key={m.id} type="button" className="bridge__mark" data-problem={m.problem?'true':undefined} data-past={m.minute<now?'true':undefined} data-edge={m.x<16?'start':m.x>84?'end':undefined} style={{left:`${m.x}%`,top:`${hullY(m.x*14.4)/3}%`}} onClick={()=>openLegacyApp('calendar')} aria-label={`${m.time} ${m.label}`}><span className="bridge__mark-label"><b>{m.time}</b> {m.label}</span></button>)}
         {now>=DAY_START && now<=DAY_END ? <span className="bridge__now" data-center={Math.abs(nowX-50)<12?'true':undefined} style={{left:`${nowX}%`,top:`${hullY(nowX*14.4)/3}%`}} aria-label={`Jetzt ${hhmm(now)}`} title={`Jetzt ${hhmm(now)}`}><i>{hhmm(now)}</i></span> : null}
-        <div className="bridge__curve-controls" aria-label="Bedienung am Displayrand"
-          style={{ ['--curve-control-y' as string]: `${hullY(1440 * .21) / 3}%` }}>
+        <div className="bridge__curve-controls">
           <button type="button" className="bridge__curve-control bridge__curve-control--schedule" data-testid="bridge-curve-calendar"
-            onClick={() => openLegacyApp('calendar')} aria-label="Kalender öffnen">
+            onClick={() => openLegacyApp('calendar', { date: nextEvent?.date })} aria-label="Kalender öffnen" title={nextEvent?.title}>
             <CalendarDays size={18} aria-hidden />
             <span><small>{upcoming[0] ? 'Als Nächstes' : 'Kalender'}</small>
-              <strong>{upcoming[0] ? [upcoming[0].when, upcoming[0].label].filter(Boolean).join(' · ') :
+              <strong>{upcoming[0] ? [upcoming[0].when, clean(nextEvent?.title) || upcoming[0].label].filter(Boolean).join(' · ') :
                 cal ? 'Keine weiteren Termine' : 'Terminstand nicht verfügbar'}</strong></span>
             <ChevronRight size={14} aria-hidden />
           </button>
@@ -287,52 +321,39 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
           </button>
         </div>
       </section>
-      <section className="cockpit-wing cockpit-wing--port" aria-label="Kommunikation">
-        <h2>Kommunikation</h2>
-        {byId.has('post') && <button type="button" onClick={() => onNavigate('post')}>
-          <Mail aria-hidden size={18}/><span>Postfach</span>
-        </button>}
-        <button type="button" className="cockpit-wing__calendar" onClick={() => openLegacyApp('calendar')}><CalendarDays aria-hidden size={18}/>Kalender</button>
-        <button type="button" className="cockpit-wing__focus" aria-pressed={!!focusUntil} onClick={toggleFocus}><Timer aria-hidden size={18}/>{focusUntil ? `Fokus · ${focusLeft} min` : 'Nicht stören'}</button>
-      </section>
-      <section className="cockpit-wing cockpit-wing--starboard" aria-label="Betrieb und System">
-        <h2>Betrieb · System</h2>
-        <button type="button" onClick={() => setBookScope(operations.scope)} disabled={!operations.valid} data-testid="bridge-operational-book" aria-label="Betriebsbuch öffnen"><BookOpen aria-hidden size={18}/><span>Betriebsbuch<small>{bookStatus}</small></span></button>
-        <button type="button" onClick={() => void refresh()} disabled={refreshing}><RefreshCw aria-hidden size={18}/><span>Daten<small>{refreshing ? 'Wird geladen' : stand ? `Stand ${stand}` : 'Neu laden'}</small></span></button>
-        <details className="cockpit-wing__connections">
-          <summary>Verbindungsdetails</summary>
-          <div className="cockpit-wing__unavailable"><Phone aria-hidden size={16}/><span>Anruf<small>Nicht verbunden</small></span></div>
-          <div className="cockpit-wing__unavailable"><Server aria-hidden size={16}/><span>Build<small>Keine Quelle verbunden</small></span></div>
-          <div className="cockpit-wing__unavailable"><HardDrive aria-hidden size={16}/><span>Backup<small>Kein Status verfügbar</small></span></div>
-        </details>
-      </section>
-      <section ref={deckRef} className="bridge__deck" aria-label="Lage">
+      <div className="bridge-rail" role="group" aria-label="Arbeitsbereiche">{rail.map(c => renderControl(c, true))}</div>
+      <section className="bridge__deck" aria-label="Lage">
         {lakeLights.slice(0,2).map(light)}
-        {byId.has('post') && <section className="cockpit-module cockpit-module--post cockpit-module--queue" data-testid="bridge-post" data-feed={postFeed} aria-label="Post auf der Brücke">
-          <h2><Mail size={15} aria-hidden /> Post</h2>
-          <strong>{mail.unread === null ? 'Quelle offen' : mail.unread === 0 ? 'Keine ungelesenen Mails' : countLabel(mail.unread, 'ungelesen', 'ungelesen')}</strong>
-          {mailRows.length > 0 && <ul className="cockpit-queue">
-            {mailRows.map((entry) => <li key={entry.id}>
-              <button type="button" onClick={() => openOriginalMail(entry.id)} data-testid={`bridge-mail-${entry.id}`} title={clean(entry.subject)}>
-                <span>{clean(entry.subject)}</span><ChevronRight size={13} aria-hidden />
-              </button>
-            </li>)}
-          </ul>}
-          <button type="button" className="cockpit-queue__all" onClick={() => onNavigate('post')}>Postfach öffnen <ChevronRight size={13} aria-hidden /></button>
+        {byId.has('post') && <section className="cockpit-module cockpit-module--post" data-testid="bridge-post" data-feed={postFeed} aria-label="Post auf der Brücke">
+          <h2><button type="button" onClick={() => onNavigate('post')} aria-label="Postfach öffnen">
+            <Mail size={18} aria-hidden /> Post <small>{!postFeed || mail.unread === null ? loading ? 'Wird geladen' : 'Nicht verfügbar' : countLabel(mail.unread, 'ungelesen', 'ungelesen')}</small><ChevronRight size={16} aria-hidden />
+          </button>
           {postFeed && <em className="cockpit-module__feed">{dockFeedLabel(postFeed)}</em>}
-        </section>}
-        {byId.has('today') && <section className="cockpit-module cockpit-module--today cockpit-module--queue" data-testid="bridge-today" data-feed={todayFeed} aria-label="Heute auf der Brücke">
-          <h2><ListChecks size={15} aria-hidden /> Heute</h2>
-          <strong>{tasks ? (today.count === 0 ? 'Nichts fällig' : today.value) : 'Einträge nicht verfügbar'}</strong>
-          {dueRows.length > 0 && <ul className="cockpit-queue">
-            {dueRows.map((entry) => <li key={entry.id}>
-              <button type="button" onClick={() => openDueRow(entry)} data-testid={`bridge-entry-${entry.id}`} title={clean(entry.title)}>
-                <span>{clean(entry.title)}</span><ChevronRight size={13} aria-hidden />
+          </h2>
+          <ul className="cockpit-queue">
+            {mailRows.map(entry => <li key={entry.id}>
+              <button type="button" onClick={() => openMail(entry.id)} data-testid={`bridge-mail-${entry.id}`} title={[entry.from, clean(entry.subject)].filter(Boolean).join(' · ')}>
+                <i data-unread={!entry.read} aria-hidden /><span>{clean(entry.subject) || '(ohne Betreff)'}</span>
+                <ChevronRight size={14} aria-hidden />
               </button>
             </li>)}
-          </ul>}
-          <button type="button" className="cockpit-queue__all" onClick={() => onNavigate('today')}>Tagesplan öffnen <ChevronRight size={13} aria-hidden /></button>
+          </ul>
+          {!mailRows.length && postFeed && <p>Keine Nachrichten in der Übersicht</p>}
+        </section>}
+        {byId.has('today') && <section className="cockpit-module cockpit-module--today" data-testid="bridge-today" data-feed={todayFeed} aria-label="Heute auf der Brücke">
+          <h2><button type="button" onClick={() => onNavigate('today')} aria-label="Tagesplan öffnen">
+            <ListChecks size={19} aria-hidden /> Heute <small>{tasks ? (today.count === 0 ? 'Nichts fällig' : today.value) : loading ? 'Wird geladen' : 'Nicht verfügbar'}</small><ChevronRight size={16} aria-hidden />
+          </button>
           {todayFeed && <em className="cockpit-module__feed">{dockFeedLabel(todayFeed)}</em>}
+          </h2>
+          <ul className="cockpit-queue">
+            {dueRows.map(entry => <li key={entry.id}>
+              <button type="button" onClick={() => openDueRow(entry)} data-testid={`bridge-entry-${entry.id}`} title={clean(entry.title)}>
+                <i data-late={tasks?.overdue.some(task => task.id === entry.id)} aria-hidden />
+                <span>{clean(entry.title)}</span><ChevronRight size={14} aria-hidden />
+              </button>
+            </li>)}
+          </ul>
         </section>}
         <div className="bridge__heart" data-mood={mood} data-attention={attention>0?'true':undefined}>
           <span className="bridge__beam" aria-hidden="true" />
@@ -342,44 +363,34 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
             
             <p className="bridge__voice" aria-live="polite">{shownCard ? shownCard.title : line}</p>
             {shownCard ? <>{shownCard.facts?.length ? <ul className="bridge__facts" data-testid="stage-facts">{shownCard.facts.map(f=><li key={f}>{f}</li>)}</ul> : null}<div className="bridge__field-card"><button type="button" data-primary="true" onClick={()=>openTarget(shownCard.primary.target)}>{shownCard.primary.label}</button>{shownCard.urgent?<button type="button" onClick={later}>Später</button>:null}</div></> : null}
-            <div id={DOCK_ASK_SLOT} className="bridge__ask" onFocus={()=>setAsking(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setAsking(false);}}><button type="button" onClick={onMora} data-testid="dock-ask-open"><Search size={15} strokeWidth={1.75} aria-hidden="true" /><span>MÔRA</span><kbd>M</kbd></button></div>
-            <div className="cockpit-mora-tools">
-              {byId.has('knowledge') && <button type="button" onClick={() => onNavigate('knowledge')}>Wissen</button>}
-              <button type="button" onClick={onSearch}>Suchen</button>
-              {byId.has('settings') && <button type="button" onClick={() => onNavigate('settings')}>Einstellungen</button>}
-            </div>
+            <div id={DOCK_ASK_SLOT} className="bridge__ask" onFocus={()=>setAsking(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setAsking(false);}}><button type="button" onClick={onMora} aria-label="MÔRA fragen" data-testid="dock-ask-open"><Search size={15} strokeWidth={1.75} aria-hidden="true" /><span>MÔRA</span><kbd>M</kbd></button></div>
           </div>
         </div>
-        <button className="cockpit-module cockpit-module--work" type="button" onClick={() => openLegacyApp('work')} title="Werkstatt öffnen">
-          <span><Hammer size={17} aria-hidden /> Werkstatt</span><small>Zum Arbeitsplatz</small>
-        </button>
-        {byId.has('finance') && <button className="cockpit-module cockpit-module--finance" type="button" onClick={() => onNavigate('finance')}>
-          <span><Wallet size={17} aria-hidden /> Finanzen</span><small>Zur Finanzübersicht</small>
-        </button>}
         {lakeLights.slice(2,3).map(light)}
       </section>
       <section className="cockpit-agents" aria-label="Agenten">
-        <button type="button" className="cockpit-agent cockpit-agent--nightwatch" data-testid="bridge-nightwatch" onClick={openNightwatch}>
+        <button type="button" className="cockpit-agent cockpit-agent--nightwatch" disabled={!nightwatchReady || !reportEnabled} data-testid="bridge-nightwatch" onClick={openNightwatch}>
           <svg className="cockpit-agent__perch" viewBox="0 0 110 38" aria-hidden="true">
             <path d="M1 34 C31 34 43 23 62 22 S92 22 109 10 M37 28 Q27 17 20 17 M75 22 Q83 14 84 7" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
             <path d="M83 11 Q88 1 98 3 Q96 11 83 11 M25 19 Q14 19 10 13 Q20 10 25 19" fill="currentColor" />
           </svg>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/nightwatch/eule.png" alt="" width={30} height={37} />
-          <span>Nachtwache<small>{nightwatchReady ? nightwatch.value : 'Kein Status verfügbar'}</small></span>
+          <img src="/nightwatch/eule.png" alt="" width={48} height={60} />
+          <span>Nachtwache<small>{!reportEnabled ? 'Bericht inaktiv' : nightwatchReady ? nightwatch.value : 'Kein Status verfügbar'}</small></span>
         </button>
-        <div className="cockpit-agent cockpit-agent--quiet" aria-label="Post-, Termin-, Build- und Finanz-Agent: keine bestätigten Laufdaten">
-          <span>Weitere Agenten<small>Keine bestätigten Laufdaten</small></span>
-        </div>
       </section>
       <div className="bridge__status" data-side="left">
         <span className="bridge__clock"><b>{hhmm(now)}</b><small>{dateText}</small>{stand?<small className="bridge__clock-source">{`Stand ${stand}`}</small>:null}</span>
         <button type="button" className="bridge__chip bridge__duplicate-control" data-quiet="true" onClick={()=>{void refresh();}} disabled={refreshing} aria-label="Lage neu laden" title={stand?`Stand ${stand} · neu laden`:'Lage laden'}><RefreshCw size={14} strokeWidth={1.75} aria-hidden="true" data-spin={refreshing?'true':undefined} /></button>
         {scene ? <button type="button" className="bridge__chip" onClick={onControl??onMore} title={`Zeit-Theme ${scene.label} · ${scene.range} – Farbwelt und Themes im Kontrollzentrum`}><SunMoon size={14} strokeWidth={1.75} aria-hidden="true" /><span>{scene.label}</span></button> : null}
       </div>
-      <div className="bridge__pill" role="toolbar" aria-label="Apps">{controls.map(renderControl)}</div>
+      <div className="bridge__pill" role="toolbar" aria-label="Apps">{controls.map(c => renderControl(c))}</div>
       <div className="bridge__status" data-side="right">
         <BridgeWindowList />
+        {operations.valid && <button className="bridge__chip" type="button" onClick={() => setBookScope(operations.scope)} data-testid="bridge-operational-book" title={bookStatus} aria-label="Betriebsbuch öffnen"><BookOpen size={16} aria-hidden /><span className="sr-only">{bookStatus}</span></button>}
+        <button type="button" className="bridge__chip bridge-refresh" disabled={refreshing} onClick={() => void refresh()} aria-label="Daten aktualisieren">
+          <RefreshCw size={14} aria-hidden /><span>{refreshing ? 'Lädt' : stand ? `Stand ${stand}` : 'Neu laden'}</span>
+        </button>
         {nightwatchReady ? <button type="button" className="bridge__chip bridge__duplicate-control" data-tone={nightwatch.tone} onClick={openNightwatch} title={`Nachtwache: ${nightwatch.value}${tileSub('nightwatch',snapshot)?` · ${tileSub('nightwatch',snapshot)}`:''}`} aria-label={`Nachtwache: ${nightwatch.value}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/nightwatch/eule.png" alt="" width={13} height={16} /><span>{nightwatch.value}</span></button> : null}

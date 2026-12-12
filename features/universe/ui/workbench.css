@@ -880,3 +880,61 @@ html .ws-surface summary{background:transparent!important;color:var(--ink-muted)
 .ws-file-tools :is(input, select, button):focus-visible {
   outline:2px solid #3c7263; outline-offset:2px;
 }
+@media(min-width:1000px) {
+  .ws-surface.ws-surface--full[data-view="moon"] .ws-desk {grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+  .ws-surface.ws-surface--full[data-view="moon"] .ws-col--docs {min-height:0;overflow:auto;overscroll-behavior:contain}
+  .ws-surface :is(.ws-back,.ws-file-tools input,.ws-file-tools select,.ws-map-switch,.ws-file-map__pager button) {min-height:40px}
+  .ws-surface .ws-back {min-width:40px}
+  .ws-surface .ws-task-context li button {display:block;background:#fcfaf760;border:1px solid #c6c9bf;border-radius:10px;padding:10px 14px;min-height:44px;width:100%;text-align:left}
+  .ws-task-context li button::after {content:'↗';float:right}
+  .ws-surface .ws-task-context li button:is(:hover,:focus-visible) {background:#fffaf0;color:#174e3c}
+  .ws-surface .ws-task-context ul {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .ws-surface.ws-surface--full,.ws-surface.ws-surface--task {border-radius:18px}
+  .ws-surface .ws-file-map__node {width:32px;height:32px;background:#d1e8dc}
+  .ws-surface .ws-file-map__sky button {font-size:13px}
+}
+
+/* Aufgaben nutzen dieselbe Arbeitsfläche wie ihre Dokumente. */
+@media(min-width:900px){
+  .ws-surface.ws-surface--task{width:min(1020px,84vw);top:max(10vh,var(--ws-top,64px));max-height:calc(100dvh - max(10vh,var(--ws-top,64px)) - 108px);padding:clamp(25px,3vw,48px)}
+  .ws-surface--task .ws-head .ws-head__ctx{font-size:16px;font-weight:510;color:#43554e}
+  .ws-surface--task .ws-task{gap:17px;margin:26px 0;align-items:flex-start}
+  .ws-surface--task .ws-task .ws-task__title{font-size:clamp(25px,2.1vw,36px);line-height:1.26;max-height:5.2em;overflow:auto;letter-spacing:-.026em;field-sizing:content;min-height:1.35em}
+  .ws-surface--task .ws-task__title:focus-visible{outline:2px solid #679280;outline-offset:4px;border-radius:4px}
+  .ws-surface--task .ws-task .ws-check{width:32px;height:32px;min-width:32px;margin-top:3px}
+  .ws-surface--task .ws-facts{background:#405d4c0d;border-block:1px solid #34463c1c;padding:18px 22px;gap:12px}
+  .ws-surface--task .ws-facts dt{color:#4b5c53;font-size:14px}
+  .ws-surface--task .ws-facts dd{font-size:18px;min-height:40px;font-weight:540;overflow-wrap:anywhere}
+  .ws-surface--task .ws-facts .ws-due-btn{font-size:17px;min-height:40px;padding-inline:12px}
+  .ws-surface--task .ws-task-actions{gap:12px;margin:24px 0}
+  .ws-surface--task .ws-action{display:inline-flex;gap:9px;align-items:center;font-size:16px;font-weight:540;min-height:46px;padding-inline:18px}
+  .ws-surface--task .ws-task-context:empty{display:none}
+  .ws-surface--task .ws-task-context h3{font-size:14px;letter-spacing:.045em;font-weight:560;margin:10px 0 16px}
+  .ws-surface.ws-surface--task .ws-task-context li button{display:flex;align-items:center;gap:12px;min-height:62px;font-size:16px;overflow-wrap:anywhere}
+  .ws-task-context li svg{flex:none;color:#37685b}
+  .ws-task-context li button::after{margin-left:auto}
+  .ws-surface .ws-row--task .ws-row__t{font-size:16px;line-height:1.35;min-height:42px}
+  .ws-surface .ws-col h3{font-size:16px}
+  .ws-surface .ws-new input{min-height:44px;font-size:16px;min-width:0}
+  .ws-surface .ws-new button[type=submit]{height:42px;padding:8px 12px;color:white;background:#235c4c}
+  .ws-surface .ws-new button:disabled{opacity:.55}
+  .ws-surface button:focus-visible{outline:2px solid #266955;outline-offset:2px}
+  .ws-surface [role=alert]{color:#963e1b}
+}
+.ws-retained-doc:not([hidden]){display:contents}
+.ws-retained-doc[hidden]{display:none}
+.ws-surface:not(.ws-surface--folio) .ws-head{touch-action:none;cursor:grab;user-select:none}
+.ws-surface .ws-head:active{cursor:grabbing}
+.ws-surface .ws-doc__title[readonly]{pointer-events:none}
+.ws-workbar .ws-restore{color:#c3f4df;max-width:180px;background:#95dfc91a}
+.ws-workbar .ws-restore span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:140px}
+@media(min-width:900px){
+ .ws-surface.ws-surface--full[data-view=moon]{top:max(10dvh,68px);max-height:calc(100dvh - max(10dvh,68px) - 96px)}
+ .ws-surface.ws-surface--folio{width:calc(100% - 32px);top:54px;bottom:80px;max-width:none;max-height:none}
+ .ws-surface .ws-head[data-actions]::before{display:none}
+ .ws-workbar{max-width:calc(100vw - 460px);overflow:visible}
+}
+@media(max-width:1180px){
+ .ws-workbar .ws-restore span{display:none}
+ .ws-workbar__group .ws-workbar__btn{padding-inline:8px;font-size:14px}
+}
