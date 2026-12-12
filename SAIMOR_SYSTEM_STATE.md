@@ -1,3 +1,25 @@
+# SAIMÔR HQ · Ankommen, arbeiten, wiederaufnehmen · 12. Dezember 2026
+
+## Aktueller lokaler Produktversuch
+
+VERIFIED für diesen Ablauf mit Beispieldaten. PREPARED für die unabhängige Gegenprüfung, Risiko B. Produktionsfreigabe offen. Weder Rollenverteilung noch gemeinsame Schnittstellen sind damit beschlossen. Kein Push, Merge, Deploy, Mailversand oder Kalendereintrag.
+
+OS #234 stand beim Abruf auf 0d21bd81b914c0a905cf13ed227686842f45f3bd. Die lokale Arbeit setzt auf dem gesicherten Stand 4f08324b065e39b57d7cf84d7b4e54abf2da7612 inklusive rekonstruierter Übergabe auf. Der Browser-Build Q_IZtLMX7kLrGnxa3o-c5 stammt aus 6980f94c2afe866c5bf1d6cea154e5a8740e1089 auf work/wiederaufnahme mit NEXT_PUBLIC_OS_PREVIEW=local. Danach folgten nur Testdateien und diese Dokumentation. Rückbau durch Wechsel auf den gesicherten Stand in einem sauberen Worktree. Die Living-Bridge-HTML lag bei diesem Versuch nicht vor. Der frühere Abschnitt unten beschreibt den Vorgänger und ist keine Aussage zum aktuellen Live-HQ oder CORE.
+
+Bisher musste der Bearbeiter beim Wechsel aus der Mail den Bezug zum Dokument und seinen Entwurf selbst wiederfinden. Im lokalen Beispiel öffnet die Brücke die Anfrage von Lea Winter. Erst beim Lesen werden die zugehörige Aufgabe und Design & Studio hervorgehoben. Die vorhandene WorkSurface verbindet die Mail und die Aufgabe mit dem Angebot im Ordner Haus am See. Es gibt keine zusätzlichen fachlichen Objekte in CORE. Die Beziehung zwischen den Beispielobjekten ist ausdrücklich vorgegeben. Die Arbeitsfläche lässt sich verschieben und teilen. Das Angebot lässt sich im Fenster maximieren oder minimieren. Der Textvorschlag ist eine Vorlage, keine Modellantwort.
+
+Der Abnahmelauf wählt 24 Seiten, ändert den Leistungsumfang und ergänzt die Antwort. Er unterbricht, sucht eine andere Aufgabe in Heute und simuliert bewusst eine zweite Mail. Nach dem Wiederöffnen bleiben im selben Tab Antwort, Markierung, Fokus, Dokumentänderungen, gewählte Variante, Spaltenbreite und Fensterposition erhalten. 3.040 € liegen 240 € über dem neuen Budget. Bei 20 Seiten liegt das Angebot 80 € darunter. Die Antwort wird erst auf ausdrückliche Anforderung angepasst und nur bei passendem Vorlagensatz. Die beiden Absenderlinks führen zu unterschiedlichen Originalen.
+
+## Nachweise für diesen Build
+
+- 427 Jest-Suiten mit 2.448 bestandenen Tests einschließlich drei neuer Prüfungen für den lokalen Anwendungsbereich, das Wiederherstellen und die Verknüpfungen. Der separate Vergleich mit 36614d0 reproduzierte den alten Speicherfehler und bestand alle acht Fälle. LiveCockpit.tsx und originalMail.ts sind gegenüber 4f08324 unverändert.
+- Build, Typprüfung, Lint mit 16 Warnungen, 53 OS-Smoke-Tests und verify:critical-flow bestanden. Das letzte Gate wertet die bestehende Baseline aus.
+- Die drei Skripte in scripts/qa laufen mit Playwright gegen die auf 127.0.0.1:3011 gestartete Vorschau. journal-roundtrip.cjs prüft den Vorgang in Chromium bei 1920 × 1080, 1440 × 900 und 1180 × 820 mit Touch-Emulation und reduzierter Bewegung beim Tablet. Die Aufnahme mit RECORD umfasst den 1440er Durchlauf ohne Neuladen. Der zusätzliche Lauf ohne RECORD prüft auch das Neuladen und die Rückwege zu beiden Mails.
+- journal-entry.cjs prüft bei 1024 × 768 den Weg über Planet, Ordner, Suche und Orbit zum selben Angebot und über die Aufgabe zurück sowie bei 390 × 844 den Companion-Einstieg. bridge-roundtrip.cjs prüft unter anderem die bestehende Mail, das Kalenderfenster, den Aufgabenstatus, die Dateisuche samt Filter, Entwurf und Fokus. Die Brücke misst 356, 297 und 284 Pixel Höhe.
+- Die lokale Simulation ist auf die Vorschau des lokalen Beispielkontos beschränkt. Keine Abnahme von Berechtigungen, Firmenwechsel während einer Bearbeitung, echter Post, MÔRA-Modell, allgemeiner Wiederaufnahme beliebiger Fenster oder dauerhafter Speicherung über Sitzungen und Geräte hinweg. Das lokale Aufgabenmodell bleibt im Arbeitsspeicher. Safari und physisches iPad stehen aus.
+
+---
+
 # SAIMÔR HQ · 12. Dezember 2026
 
 Lokaler Abnahmekandidat für das bestehende OS, Risikoeinschätzung B. Kein Push, Merge, Deployment oder Versand. Die unabhängige Gegenprüfung und die Freigabe durch Marius stehen aus.
