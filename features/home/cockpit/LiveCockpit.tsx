@@ -384,6 +384,7 @@ export function LiveCockpit({
             marks={planetMarks}
             company={companyName}
             compact
+            quiet
             skyScale={2}
             moons={dayMoons}
             threads={threads}

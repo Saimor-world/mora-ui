@@ -19,6 +19,7 @@ import { CockpitWindow } from '@/features/home/cockpit/Window';
 import { deriveLiveAttention, finderToCockpitPlanets } from '@/features/home/cockpit/coreAdapter';
 import { DepartmentWizard } from '@/components/wizards/DepartmentWizard';
 import { useWorld } from '@/lib/lea/useWorld';
+import { dockFeed } from '@/lib/mora/dockFeed';
 import { useScopedToday } from '@/lib/os/useScopedToday';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import { firstName } from '@/lib/auth/displayName';
@@ -35,9 +36,7 @@ import { useDailyBriefing, buildMoraBriefing } from '@/lib/queries/useDailyBrief
 import { mailCounts } from '@/lib/mora/bridgeData';
 import { useMoraPresence } from '@/lib/mora/moraPresence';
 import { BriefingStack, type Briefing } from '@/components/home/BriefingStack';
-import { PixelMoon, PixelPlanet, PixelSky } from '@/components/world/PixelPlanet';
-import { PixelMora } from '@/components/world/PixelMora';
-import { PlanetOrbit } from '@/components/world/WorldUniverse';
+import { PixelPlanet, PixelSky } from '@/components/world/PixelPlanet';
 import { WorldPlanetSphere } from '@/components/world/WorldPlanetSphere';
 import { layoutOrbits, placeOnOrbit, type PlanetLabel } from '@/lib/universe/worldOrbits';
 import { planetKind, seedOf } from '@/lib/universe/pixelArt';
@@ -74,7 +73,6 @@ const pixelSize = (size: number, angle: number) =>
  * HQ-Pixelansicht (Marius hq.saimor.world, Merge #186):
  * - Hintergrund: PixelSky
  * - Planeten: PixelPlanet mit planetKind & seedOf aus pixelArt.ts
- * - Mini-Monde: PlanetOrbit mit PixelMoon & Pixel-Sternen
  * - Keine eigene MÔRA: die eine Instanz lebt im Dock und fliegt per useMoraPresence
  * - Ruhiges Raster-Layout über layoutOrbits(..., { calm: true })
  */
@@ -84,8 +82,6 @@ function PixelUniverseOverview({
   phone,
   incidentMap,
   onOpenPlanet,
-  onMora,
-  tasks = [],
   reduced = false,
 }: {
   planets: DemoPlanet[];
@@ -93,8 +89,6 @@ function PixelUniverseOverview({
   phone: boolean;
   incidentMap: Map<string, number>;
   onOpenPlanet: (id: string) => void;
-  onMora?: () => void;
-  tasks?: Array<{ id: string; title: string; status?: string; is_overdue?: boolean | null; department_id?: string | null }>;
   reduced?: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -200,38 +194,6 @@ function PixelUniverseOverview({
               data-testid={`world-planet-${planet.id}`}
               aria-label={`${displayName} öffnen`}
             >
-              {planet.moons?.length ? (
-                <PlanetOrbit
-                  tone={matteTone(displayName).vars}
-                  away={slot && Math.cos(slot.angle) < 0 ? -1 : 1}
-                  orbit={{
-                    moons: planet.moons.map((m) => ({
-                      id: m.id,
-                      label: stripFiktiv(m.title) || m.title,
-                      stars: (m.files || []).map((f) => ({
-                        id: f.id,
-                        label: f.name,
-                        kind: 'doc' as const,
-                        done: true,
-                        overdue: false,
-                      })),
-                    })),
-                    stars: tasks
-                      .filter((t) => t.department_id === planet.id)
-                      .slice(0, 8)
-                      .map((t) => ({
-                        id: t.id,
-                        label: t.title,
-                        kind: 'task' as const,
-                        done: t.status === 'done',
-                        overdue: Boolean(t.is_overdue),
-                      })),
-                  }}
-                  size={sz}
-                  phone={phone}
-                  pixel={{ kind, light, seed }}
-                />
-              ) : null}
               <PixelPlanet
                 kind={kind}
                 size={sz}
@@ -243,9 +205,7 @@ function PixelUniverseOverview({
                 open={0}
                 reduced={reduced}
               />
-              <WorldPlanetSphere light={light} tone={matteTone(displayName)} className={`wd-tex-${i % 4}`} size={sz}>
-                {planet.moons?.length ? <span className="wd-badge" aria-hidden>{planet.moons.length}</span> : null}
-              </WorldPlanetSphere>
+              <WorldPlanetSphere light={light} tone={matteTone(displayName)} className={`wd-tex-${i % 4}`} size={sz} />
               <span className="wd-label">
                 <span className="wd-name">{displayName}</span>
                 {incCount > 0 ? (
@@ -261,7 +221,7 @@ function PixelUniverseOverview({
                       gap: 4,
                     }}
                   >
-                    <i style={{ width: 5, height: 5, borderRadius: '50%', background: '#f59e0b', display: 'inline-block' }} /> Vorfall ({incCount})
+                    <i style={{ width: 5, height: 5, borderRadius: '50%', background: '#f59e0b', display: 'inline-block' }} /> Vorfall
                   </span>
                 ) : null}
               </span>
@@ -293,7 +253,14 @@ export function UnifiedUniverse({
   const phone = usePhone();
   const motionReduced = Boolean(useReducedMotion());
   const user = useSessionStore((s) => s.user);
-  const { snapshot } = useScopedToday();
+  const { snapshot, loading: dayLoading, loadError: dayError } = useScopedToday();
+  const postFeed = dockFeed(snapshot, snapshot?.mail, Boolean(dayLoading || dayError));
+  const todayFeed = dockFeed(snapshot, snapshot?.tasks, Boolean(dayLoading || dayError));
+  const coreDataLabel = postFeed === 'preview' || todayFeed === 'preview'
+    ? 'Beispieldaten für das Dock'
+    : postFeed === 'core' || todayFeed === 'core'
+      ? 'Datenstand für das Dock'
+      : postFeed === 'cached' || todayFeed === 'cached' ? 'Letzter gespeicherter Stand' : undefined;
 
   const [planetId, setPlanetId] = useState<string | null>(initialPlanetId ?? null);
   const [moonId, setMoonId] = useState<string | null>(null);
@@ -560,19 +527,37 @@ export function UnifiedUniverse({
 
   // Rückflug = Umkehr des Anflugs: Monde ziehen sich zurück, dann fährt die Kamera hinaus –
   // nach Home, wenn der Flug dort begann, sonst in die Universe-Übersicht.
+  const universeRoot = useRef<HTMLDivElement>(null);
+  const returnFrame = useRef<number | null>(null);
+  useEffect(() => () => { if (returnFrame.current !== null) cancelAnimationFrame(returnFrame.current); }, []);
+  const focusOnReturn = (testId: string) => {
+    if (returnFrame.current !== null) cancelAnimationFrame(returnFrame.current);
+    const tryFocus = (frames: number) => {
+      returnFrame.current = requestAnimationFrame(() => {
+        const target = Array.from(universeRoot.current?.querySelectorAll<HTMLElement>('[data-testid]') ?? [])
+          .find((el) => el.dataset.testid === testId && !el.closest('[inert]') && el.getClientRects().length && getComputedStyle(el).visibility === 'visible');
+        target?.focus({ preventScroll: true });
+        returnFrame.current = null;
+        if (document.activeElement !== target && frames > 0) tryFocus(frames - 1);
+      });
+    };
+    tryFocus(22);
+  };
+  const focusPlanetOnReturn = (id: string) => focusOnReturn(planetStyle === 'pixel' ? 'world-planet-' + id : 'open-' + id);
+
   const [leaving, setLeaving] = useState(false);
   const [backFrom, setBackFrom] = useState<string | null>(null);
   const flyBack = () => {
     if (!planetId || leaving) return;
     const id = planetId;
     if (motionReduced) {
-      if (fromHome) { navigate('home'); return; }
-      setPlanetId(null); setMoonId(null); setDeptSheetOpen(false); return;
+      if (fromHome) { useUniverseFocus.getState().returnTo(id); navigate('home'); return; }
+      setPlanetId(null); setMoonId(null); setTaskId(null); setDeptSheetOpen(false); focusPlanetOnReturn(id); return;
     }
     setMoonId(null); setTaskId(null); setDeptSheetOpen(false); setLeaving(true);
     window.setTimeout(() => {
       if (fromHome) { useUniverseFocus.getState().returnTo(id); navigate('home'); return; }
-      setLeaving(false); setFromHome(false); setPlanetId(null); setBackFrom(id);
+      setLeaving(false); setFromHome(false); setPlanetId(null); setBackFrom(id); focusPlanetOnReturn(id);
       window.setTimeout(() => setBackFrom(null), 1300);
     }, 380);
   };
@@ -601,7 +586,11 @@ export function UnifiedUniverse({
     setRoom({ kind: ctx.primaryRoom, place: null, fromSpace });
   };
   const handleOpenPlanet = (id: string) => {
-    enterPlanetRoom(id, true);
+    if (phone || planetStyle === 'pixel') { enterPlanetRoom(id, true); return; }
+    if (!planets.some((p) => p.id === id)) return;
+    enteredPlanet.current = JSON.stringify([companyId, id]);
+    setPlanetId(id); setMoonId(null); setTaskId(null); setRoom(null); setDeptSheetOpen(false);
+    focusOnReturn('dept-heading');
   };
 
   // Die eine MÔRA begleitet in den offenen Planeten und kehrt danach in den Dock zurück.
@@ -611,10 +600,10 @@ export function UnifiedUniverse({
     if (room) return;
     // Während du an etwas arbeitest, steht sie neben der Arbeitsfläche – nie darauf.
     if (planetId && (moonId || taskId)) presence.goTo('[data-mora-anchor="work"]', 'work');
-    else if (planetId) presence.goTo('[data-mora-anchor="planet"]', 'planet');
+    else if (planetId && planetStyle === 'pixel') presence.goTo('[data-mora-anchor="planet"]', 'planet');
     else presence.goHome();
     return () => useMoraPresence.getState().goHome();
-  }, [planetId, moonId, taskId, room]);
+  }, [planetId, moonId, taskId, room, planetStyle]);
 
   const handleBackToUniverse = () => {
     if (planetId && !moonId && !deptSheetOpen) { flyBack(); return; }
@@ -707,6 +696,7 @@ export function UnifiedUniverse({
 
   return (
     <div
+      ref={universeRoot}
       className="ck ck-universe-unified"
       data-testid="universe-unified"
       data-view="universe"
@@ -737,9 +727,9 @@ export function UnifiedUniverse({
             >
               <ArrowLeft size={16} /> <span>{fromHome ? 'Home' : 'Universe'}</span>
             </button>
-          ) : (
+          ) : planetStyle === 'pixel' || phone ? (
             <span>{companyName}</span>
-          )}
+          ) : null}
           {effectiveIsDemo && (showsDemoChrome || isDemoSessionUser(user as { role?: string | null; tenant_id?: string | null } | null)) ? (
             <span className="ck-fict fiktiv-badge" data-testid="universe-fiktiv-badge">
               Fiktive Demo
@@ -835,9 +825,9 @@ export function UnifiedUniverse({
       {!phone && briefings.length > 0 && !planet ? (
         <div
           className="ck-briefing-wrap"
-          style={{ position: 'absolute', top: 72, left: 24, zIndex: 12, maxWidth: 360 }}
+          style={{ position: 'absolute', top: 72, left: 24, zIndex: 12, maxWidth: 'clamp(170px, 17vw, 244px)' }}
         >
-          <BriefingStack briefings={briefings} />
+          <BriefingStack briefings={briefings} autoCycleMs={0} />
         </div>
       ) : phone && briefings.length > 0 && !planet ? (
         <div
@@ -916,6 +906,7 @@ export function UnifiedUniverse({
             crew={deptCrew}
             colorIndex={planets.findIndex((p) => p.id === planet.id)}
             activeMoon={moonId}
+            surfaceOpen={Boolean(moon || workTask || deptSheetOpen)}
             leaving={leaving}
             watch={watchMoons}
             onMoon={(id, o) => { setOrigin(o); setTaskId(null); setMoonId(id); setDeptSheetOpen(false); }}
@@ -950,8 +941,6 @@ export function UnifiedUniverse({
             phone={phone}
             incidentMap={departmentIncidentMap}
             onOpenPlanet={handleOpenPlanet}
-            onMora={() => { useOsShellStore.getState().setMoraOpen(true); }}
-            tasks={snapshot?.tasks?.due_today ?? []}
             reduced={motionReduced}
           />
         ) : (
@@ -960,7 +949,9 @@ export function UnifiedUniverse({
             attention={attention}
             signals={planetSignals}
             company={companyName}
+            coreDataLabel={coreDataLabel}
             compact={false}
+            quiet
             scale={1.45}
             style={planetStyle}
             moons={entryMoons}
@@ -985,9 +976,9 @@ export function UnifiedUniverse({
           owner={firstName(user) || ''}
           colorIndex={planets.findIndex((p) => p.id === planet.id)}
           onClose={() => {
-            const back = moonId;
+            const back = moonId ? 'moon-' + moonId : taskId ? 'task-light-' + taskId : 'dept-heading';
             setMoonId(null); setTaskId(null);
-            if (back) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-testid="moon-${CSS.escape(back)}"]`)?.focus({ preventScroll: true }));
+            focusOnReturn(back);
           }}
         />
       ) : null}
@@ -1015,7 +1006,7 @@ export function UnifiedUniverse({
             setDeptSheetOpen(false);
             setRoom({ kind: ctx.primaryRoom, place: null, fromSpace: false });
           }}
-          onExit={() => setRoom(null)}
+          onExit={() => { setRoom(null); focusOnReturn('dept-room-enter'); }}
         />
       ) : null}
 

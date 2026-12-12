@@ -135,6 +135,30 @@ export function computePlanetSlots(
   return slots;
 }
 
+/** Flanks leave the solar disk and firm name clear at every viewport. */
+export function companyCoreSlots(count: number, width: number, height: number): PlanetSlot[] {
+  const perSide = Math.ceil(count / 2);
+  const rows = Math.min(4, perSide);
+  const bands = Math.ceil(perSide / 4);
+  const tight = width < 820;
+  const rowGap = rows > 1 ? height * .64 / (rows - 1) : height;
+  const diameter = Math.round(Math.max(34, Math.min(tight ? 76 : 104, rowGap - 54, width * .23 / Math.max(1, bands))));
+  return Array.from({ length: count }, (_, index) => {
+    const right = index % 2 === 1;
+    const ordinal = Math.floor(index / 2);
+    const band = Math.floor(ordinal / 4);
+    const row = ordinal % 4;
+    const onSide = right ? Math.floor(count / 2) : perSide;
+    const inBand = Math.min(4, onSide - band * 4);
+    const t = inBand === 1 ? 0 : (row / (inBand - 1) - .5) * 2;
+    const rx = (tight ? .32 : .29) + band / Math.max(1, bands - 1) * .13;
+    return {
+      x: width * (.5 + (right ? 1 : -1) * rx * (1 - .18 * t * t)),
+      y: height * (.50 + .32 * t),
+      size: diameter,
+    };
+  });
+}
 function tintForGlass(glass: DemoPlanet['glass']): string {
   switch (glass) {
     case 'champagne': return '#F4D694';
@@ -150,6 +174,7 @@ export function PlanetSystem({
   onOpen,
   attention,
   company,
+  coreDataLabel,
   compact,
   strip,
   style = 'glas',
@@ -160,9 +185,11 @@ export function PlanetSystem({
   onOpenTask,
   threads,
   marks,
+  quiet = false,
   scale = 1,
   skyScale = 1,
 }: {
+  quiet?: boolean;
   threads?: MyceliumThread[];
   /** Leise Zeichen je Planet aus echten Daten: Zahl überfälliger Aufgaben, Ring bei offener Nachtwache. */
   marks?: Map<string, { overdue: number; watch: boolean }>;
@@ -178,6 +205,7 @@ export function PlanetSystem({
   onOpen: (id: string) => void;
   attention: Set<string>;
   company: string;
+  coreDataLabel?: string;
   compact?: boolean;
   strip?: boolean;
   style?: 'glas' | 'pixel';
@@ -204,14 +232,16 @@ export function PlanetSystem({
     return () => ro.disconnect();
   }, []);
 
+  const coreVisible = quiet && !compact && !strip;
   const slots = useMemo(() => {
+    if (coreVisible) return companyCoreSlots(planets.length, size.width, size.height);
     return computePlanetSlots(planets, {
       width: size.width,
       height: size.height,
       phone: size.width <= 820,
       compact,
     });
-  }, [planets, size.width, size.height, compact]);
+  }, [planets, size.width, size.height, compact, coreVisible]);
 
   // Keep spatial memory: daily work changes the light, not the department's location.
   const skySlots = useMemo(() => {
@@ -232,7 +262,61 @@ export function PlanetSystem({
         <ellipse className="ck-sys__orbit2" cx="50" cy="49" rx="44" ry="37" />
       </svg>
       {skySlots ? <SkyWeave planets={planets} slots={skySlots} threads={threads} width={size.width} height={size.height} /> : null}
-      {skySlots ? null : <div className="ck-sys__core" aria-hidden><span />{stripFiktiv(company) || company}</div>}
+      {!skySlots && !strip ? (
+        coreVisible ? (
+          <div className="ck-sys__identity" data-testid="universe-company-core">
+            <div className="ck-core-field" data-testid="core-field" aria-hidden="true">
+              <svg viewBox="0 0 270 148" fill="none" focusable="false">
+                <defs>
+                  <radialGradient id="ck-core-depth" cy=".51" r=".52">
+                    <stop stopColor="#17172f" stopOpacity=".96" />
+                    <stop offset=".46" stopColor="#242148" stopOpacity=".95" />
+                    <stop offset=".73" stopColor="#685783" stopOpacity=".83" />
+                    <stop offset="1" stopColor="#9895c2" stopOpacity="0" />
+                  </radialGradient>
+                  <linearGradient id="ck-core-current" x1="0" y1=".78" x2="1" y2=".24">
+                    <stop stopColor="#a9b5ed" stopOpacity="0" />
+                    <stop offset=".24" stopColor="#d2e0ff" stopOpacity=".52" />
+                    <stop offset=".48" stopColor="#f4dff4" stopOpacity=".86" />
+                    <stop offset=".62" stopColor="#ffe8cb" stopOpacity=".97" />
+                    <stop offset=".80" stopColor="#dacaf0" stopOpacity=".59" />
+                    <stop offset="1" stopColor="#d4c6ff" stopOpacity="0" />
+                  </linearGradient>
+                  <linearGradient id="ck-core-caustic">
+                    <stop stopColor="#b8cbff" stopOpacity="0" />
+                    <stop offset=".33" stopColor="#a8beff" stopOpacity=".75" />
+                    <stop offset=".53" stopColor="#fff4e4" />
+                    <stop offset=".75" stopColor="#f6c7d7" stopOpacity=".53" />
+                    <stop offset="1" stopColor="#fff4e4" stopOpacity="0" />
+                  </linearGradient>
+                  <filter id="ck-core-soft" x="-.4" y="-.6" width="1.8" height="2.2">
+                    <feGaussianBlur stdDeviation="3" />
+                  </filter>
+                </defs>
+                <g transform="rotate(-16 135 73)">
+                  <ellipse cx="135" cy="73" rx="82" ry="49" fill="url(#ck-core-depth)" />
+                  <g stroke="url(#ck-core-current)" strokeLinecap="round">
+                    <path d="M3 79C47 77 51 24 126 23c47-1 48 32 141 23" opacity=".39" />
+                    <path d="M5 88C44 86 65 34 125 33c55-3 66 27 140 21" opacity=".63" />
+                    <path d="M11 96C54 95 84 41 131 41c40 0 53 24 127 21" opacity=".75" />
+                    <path d="M12 109C62 108 88 106 124 102c46-6 69-30 138-32" opacity=".55" />
+                    <path d="M14 119c44-1 85 1 124-9 48-13 68-28 122-30" opacity=".40" />
+                  </g>
+                  <path d="M37 99c43-2 64-12 98-18 25-4 64-5 100-23" stroke="url(#ck-core-caustic)" strokeWidth="7" filter="url(#ck-core-soft)" />
+                  <path d="M37 99c43-2 64-12 98-18 25-4 64-5 100-23" stroke="url(#ck-core-caustic)" strokeWidth="1.6" />
+                  <path d="M68 97c27-4 51-9 74-11 26-2 48-9 68-16" stroke="url(#ck-core-caustic)" strokeWidth=".8" />
+                  <path d="M83 56c25-20 68-20 100 0" stroke="url(#ck-core-current)" strokeWidth="2" opacity=".78" />
+                </g>
+              </svg>
+            </div>
+            <div className="ck-sys__identity-text">
+              <strong>{stripFiktiv(company) || company}</strong>
+              <small>CORE <span aria-hidden="true">·</span> Digitaler Zwilling</small>
+              {coreDataLabel && <span className="ck-core-feed" data-testid="universe-core-feed">{coreDataLabel}</span>}
+            </div>
+          </div>
+        ) : <div className="ck-sys__core" aria-hidden><span />{stripFiktiv(company) || company}</div>
+      ) : null}
       {planets.map((p, i) => {
         const sky = skySlots?.[i];
         const s = sky ?? slots[i] ?? { x: size.width / 2, y: size.height / 2, size: 100 };
@@ -240,11 +324,13 @@ export function PlanetSystem({
         const tint = tintForGlass(p.glass);
         const cleanTitle = stripFiktiv(p.title) || p.title;
         const activity = planetDayActivity(moons?.get(p.id));
-        const active = !!(signals?.get(p.id) || attention.has(p.id) || activity === 'overdue' || activity === 'today');
-        const orbSize = strip ? 48 : Math.round((sky ? sky.size : (compact ? s.size * 0.9 : s.size) * activityScale(folderCount, active)) * scale);
+        const signal = signals?.get(p.id);
+        const quietStatus = signal?.isAlarm ? 'Vorfall' : activity === 'overdue' || Boolean(marks?.get(p.id)?.overdue) ? 'Überfällig' : marks?.get(p.id)?.watch ? 'Prüfen' : null;
+        const active = quiet ? Boolean(quietStatus) : !!(signal || attention.has(p.id) || activity === 'overdue' || activity === 'today');
+        const orbSize = strip ? 48 : coreVisible ? s.size : Math.round((sky ? sky.size : (compact ? s.size * 0.9 : s.size) * activityScale(folderCount, active)) * scale);
         const mark = marks?.get(p.id);
 
-        const pm = !strip ? moons?.get(p.id) : undefined;
+        const pm = !quiet && !strip ? moons?.get(p.id) : undefined;
         return (
           <React.Fragment key={p.id}>
           {pm?.length ? <DayMoons moons={pm} x={s.x} y={s.y} r={orbSize / 2 + 16} onTaskDone={onTaskDone} onOpen={onMoonOpen} onOpenTask={onOpenTask} /> : null}
@@ -253,7 +339,7 @@ export function PlanetSystem({
             className={active ? 'ck-planet ck-planet--active' : 'ck-planet'}
             data-active={active ? 'true' : undefined}
             data-activity={activity}
-            data-watch={mark?.watch ? 'true' : undefined}
+            data-watch={!quiet && mark?.watch ? 'true' : undefined}
             data-planet-key={p.id}
             data-depth={sky ? (sky.depth >= 0.5 ? 'near' : 'far') : undefined}
             style={{
@@ -292,12 +378,20 @@ export function PlanetSystem({
             ) : (
               <GlassOrb size={orbSize} variant={glassVariantFor(cleanTitle)} />
             )}
-            {mark?.watch ? <span className="ck-planet__ring" data-testid={`planet-ring-${p.id}`} aria-hidden /> : null}
-            {mark?.overdue ? <span className="ck-planet__count" data-testid={`planet-count-${p.id}`} aria-label={`${mark.overdue} überfällig`}>{mark.overdue}</span> : null}
-            <b>{cleanTitle}</b>
-            {activity ? <span className="ck-planet__activity" data-testid={`planet-activity-${p.id}`}><i aria-hidden />{activity === 'overdue' ? 'Überfällig' : activity === 'today' ? 'Heute' : 'Offen'}</span> : null}
+            {!quiet && mark?.watch ? <span className="ck-planet__ring" data-testid={`planet-ring-${p.id}`} aria-hidden /> : null}
+            {!quiet && mark?.overdue ? <span className="ck-planet__count" data-testid={`planet-count-${p.id}`} aria-label={`${mark.overdue} überfällig`}>{mark.overdue}</span> : null}
+            <b className={coreVisible ? 'ck-planet__label' : undefined}>
+              {cleanTitle}
+              {coreVisible ? (
+                <svg className="ck-planet__disclosure" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                  <path d="m4.5 2.5 3.5 3.5-3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              ) : null}
+            </b>
+            {quiet && quietStatus ? <span className="ck-planet__activity ck-planet__activity--quiet"><i aria-hidden />{quietStatus}</span> : null}
+            {!quiet && activity ? <span className="ck-planet__activity" data-testid={`planet-activity-${p.id}`}><i aria-hidden />{activity === 'overdue' ? 'Überfällig' : activity === 'today' ? 'Heute' : 'Offen'}</span> : null}
             {(() => {
-              const sig = signals?.get(p.id) ?? null;
+              const sig = quiet ? null : signal;
               if (!sig) return null;
               return (
                 <span

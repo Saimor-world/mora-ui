@@ -2,6 +2,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flightOffset, useMoraPresence } from '@/lib/mora/moraPresence';
 import { openOriginalMail } from '@/features/post/originalMail';
+import { dockFeed, dockFeedLabel } from '@/lib/mora/dockFeed';
 import { useScopedToday } from '@/lib/os/useScopedToday';
 import { openLegacyApp } from '@/lib/os-prototype/legacyApps';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
@@ -19,6 +20,7 @@ import { useOperationalBook } from '@/lib/queries/useOperationalBook';
 import { OperationalBook } from '@/features/werkstatt/ui/OperationalBook';
 import { BookOpen } from 'lucide-react';
 import Link from 'next/link';
+import { BridgeWindowList } from './BridgeWindowList';
 import './bridge-concept.css';
 
 type Light = { id:string; label:string; date:string; kind:'Termin'|'Eintrag'; target:'calendar'|'today' };
@@ -98,7 +100,7 @@ type Instrument={id:'post'|'today'|'team'|'next';col:'outer'|'inner';label:strin
 type Props={items:FeatureManifest[]; activeId:string; onNavigate:(id:string)=>void; onMora:()=>void; onAsk?:(text:string)=>void; onMore:()=>void; onNotifications:()=>void; onSearch:()=>void; onControl?:()=>void; mood:SpiritMood; moraOpen:boolean; attention:number; phone:boolean; showLegacy:boolean };
 const DISMISS_KEY='mora.bridge.dismissed';
 export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotifications,onSearch,onControl,mood,moraOpen,attention,phone,showLegacy}:Props) {
-  const { snapshot, refresh, refreshing }=useScopedToday({backgroundRefresh:true});
+  const { snapshot, refresh, refreshing, loading, loadError }=useScopedToday({backgroundRefresh:true});
   const { data: briefing } = useDailyBriefing();
   const operations = useOperationalBook(undefined, !phone && (activeId === 'home' || activeId === 'universe'));
   const [bookScope, setBookScope] = useState<string | null>(null);
@@ -180,6 +182,8 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
     return <button type="button" key={control.id} className="bridge__app" data-feature={control.id} data-tip={tip} data-active={control.id===activeId?'true':undefined} onClick={control.action} aria-label={tip} aria-current={control.id===activeId?'page':undefined}><span className="bridge__app-icon"><Icon size={22} strokeWidth={1.5} /></span>{typeof count==='number' && count>0 ? <b className="bridge__badge" data-alert={control.id==='notifications' && incidents>0 ? 'true' : undefined}>{count>99?'99+':count}</b> : null}</button>;
   };
 
+  const postFeed = dockFeed(snapshot, snapshot?.mail, Boolean(loading || loadError));
+  const todayFeed = dockFeed(snapshot, snapshot?.tasks, Boolean(loading || loadError));
   const inbox = snapshot && available(snapshot.mail) ? snapshot.mail.items : [];
   const featuredMail = inbox.find(message => !message.read) ?? inbox[0];
   const [post,today,team]=gauges;
@@ -192,7 +196,7 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
   const instruments:Instrument[]=[
     {id:'post',col:'outer',label:'Post',value:mail.unread===null?post.value:countLabel(mail.unread,'Mail','Mails'),detail:post.detail,tone:post.tone,frac:readFrac,lines:instrumentLines(snapshot,'post',now),offline:mail.unread===null,open:()=>onNavigate('post'),openLabel:'Postfach'},
     {id:'today',col:'inner',label:'Heute',value:today.value,detail:today.detail,tone:today.tone,frac:today.progress??0,lines:instrumentLines(snapshot,'today',now),offline:!tasks,open:()=>onNavigate('today'),openLabel:'Einträge'},
-    {id:'team',col:'inner',label:'Team',value:team.value,detail:team.detail,tone:team.tone,frac:team.tone==='calm'?1:.5,lines:instrumentLines(snapshot,'team',now),offline:!cal,open:()=>openLegacyApp('calendar'),openLabel:'Schichtplan'},
+    {id:'team',col:'inner',label:'Schichtplan',value:team.value,detail:team.detail,tone:team.tone,frac:team.tone==='calm'?1:.5,lines:instrumentLines(snapshot,'team',now),offline:!cal,open:()=>openLegacyApp('calendar'),openLabel:'Schichtplan'},
     {id:'next',col:'outer',label:'Als Nächstes',value:!cal?'—':upcoming.length?countLabel(upcoming.length,'Termin','Termine'):'Frei',detail:!cal?'':upcoming[0]?`${upcoming[0].when} ${upcoming[0].label}${upcoming[0].id===nextMark?.id&&until?` · ${until}`:''}`:'',tone:nextMark?.problem?'amber':'calm',frac:(now-DAY_START)/(DAY_END-DAY_START),lines:instrumentLines(snapshot,'next',now),offline:!cal,open:()=>openLegacyApp('calendar'),openLabel:'Kalender'},
   ];
   // 2–3 Lichtpunkte auf dem Wasser, nur wenn es etwas aus CORE gibt. Keine leeren Glas-Kacheln, kein „Nichts fällig“.
@@ -260,15 +264,17 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
       </section>
       <section className="bridge__deck" aria-label="Lage">
         {lakeLights.slice(0,2).map(light)}
-        {byId.has('post') && <button className="cockpit-module cockpit-module--post" type="button" onClick={() => featuredMail?.id ? openOriginalMail(featuredMail.id) : onNavigate('post')}>
+        {byId.has('post') && <button className="cockpit-module cockpit-module--post" data-testid="bridge-post" data-feed={postFeed} type="button" onClick={() => featuredMail?.id ? openOriginalMail(featuredMail.id) : onNavigate('post')}>
           <span><Mail size={15} aria-hidden /> Post</span>
           <strong>{mail.unread === null ? 'Quelle offen' : mail.unread === 0 ? 'Gelesen' : countLabel(mail.unread, 'ungelesen', 'ungelesen')}</strong>
           {featuredMail?.subject && <small>{featuredMail.subject}</small>}
+          {postFeed && <em className="cockpit-module__feed">{dockFeedLabel(postFeed)}</em>}
         </button>}
-        {byId.has('today') && <button className="cockpit-module cockpit-module--today" type="button" onClick={() => onNavigate('today')}>
+        {byId.has('today') && <button className="cockpit-module cockpit-module--today" data-testid="bridge-today" data-feed={todayFeed} type="button" onClick={() => onNavigate('today')}>
           <span><ListChecks size={15} aria-hidden /> Heute</span>
           <strong>{today.count === 0 ? 'Frei' : today.value}</strong>
           {tileSub('today', snapshot) && <small>{tileSub('today', snapshot)}</small>}
+          {todayFeed && <em className="cockpit-module__feed">{dockFeedLabel(todayFeed)}</em>}
         </button>}
         <div className="bridge__heart" data-mood={mood} data-attention={attention>0?'true':undefined}>
           <span className="bridge__beam" aria-hidden="true" />
@@ -311,6 +317,7 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
       </div>
       <div className="bridge__pill" role="toolbar" aria-label="Apps">{controls.map(renderControl)}</div>
       <div className="bridge__status" data-side="right">
+        <BridgeWindowList />
         {nightwatchReady ? <button type="button" className="bridge__chip bridge__duplicate-control" data-tone={nightwatch.tone} onClick={openNightwatch} title={`Nachtwache: ${nightwatch.value}${tileSub('nightwatch',snapshot)?` · ${tileSub('nightwatch',snapshot)}`:''}`} aria-label={`Nachtwache: ${nightwatch.value}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/nightwatch/eule.png" alt="" width={13} height={16} /><span>{nightwatch.value}</span></button> : null}

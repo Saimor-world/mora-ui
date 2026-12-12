@@ -14,7 +14,7 @@ jest.mock('@/lib/lea/useDayActions', () => ({
 }));
 
 // eslint-disable-next-line import/first
-import { WorkSurface, docKind, docMetaLine, docTitle } from '@/features/universe/ui/Workbench';
+import { FolderFileOrbit, WorkSurface, docKind, docMetaLine, docTitle } from '@/features/universe/ui/Workbench';
 // eslint-disable-next-line import/first
 import type { DeptWork } from '@/lib/universe/deptWork';
 
@@ -75,4 +75,43 @@ describe('Dev-Abzeichen liegt nicht über der Dock-Uhr', () => {
     const cfg = require('../../../next.config.js');
     expect(cfg.devIndicators).toBe(false);
   });
+});
+
+it('zeigt den tatsächlichen Ordnerinhalt auf Wunsch als Orbit und öffnet dieselbe Datei', async () => {
+  renderSurface();
+  expect(screen.queryByTestId('orbit-doc-n-plan')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Dateien im Orbit ansehen' }));
+  expect(screen.getByTestId('orbit-doc-n-plan')).toBeInTheDocument();
+  expect(screen.queryByTestId('work-doc-n-plan')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByTestId('orbit-doc-n-plan'));
+  await waitFor(() => expect(screen.getByTestId('work-doc-meta')).toHaveTextContent('Planung · Word'));
+});
+
+it('begrenzt auch bei tausend Dateien den Orbit; die zweite Seite öffnet die korrekte ID', () => {
+  const docs = Array.from({ length: 1000 }, (_, i) => ({ id: 'doc-' + i, name: 'Datei ' + i }));
+  const onOpen = jest.fn();
+  render(<FolderFileOrbit folder="Forschung" docs={docs} onOpen={onOpen} />);
+  expect(screen.getAllByTestId(/^orbit-doc-/)).toHaveLength(4);
+  expect(screen.getByText('1 / 250')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+  expect(screen.queryByTestId('orbit-doc-doc-0')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByTestId('orbit-doc-doc-4'));
+  expect(onOpen).toHaveBeenCalledWith('doc-4');
+  fireEvent.change(screen.getByRole('textbox', { name: 'Datei in diesem Ordner finden' }), { target: { value: '999' } });
+  expect(screen.getAllByTestId(/^orbit-doc-/)).toHaveLength(1);
+  expect(screen.getByTestId('orbit-doc-doc-999')).toBeInTheDocument();
+});
+
+it('kehrt mit Orbit, Entwurf und Fokus zum selben Ordner zurück', async () => {
+  renderSurface();
+  const draft = screen.getByTestId('work-new-title');
+  fireEvent.change(draft, { target: { value: 'Nur ein Entwurf' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Dateien im Orbit ansehen' }));
+  const file = screen.getByTestId('orbit-doc-n-plan');
+  fireEvent.click(file);
+  await screen.findByTestId('work-doc-meta');
+  fireEvent.click(screen.getByRole('button', { name: 'Zurück zu Planung' }));
+  expect(screen.getByRole('button', { name: 'Zur Dateiliste' })).toBeVisible();
+  expect(draft).toHaveValue('Nur ein Entwurf');
+  expect(file).toHaveFocus();
 });

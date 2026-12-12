@@ -131,6 +131,7 @@ describe('Ein Universe statt zwei + MÔRA-Größe im Dock', () => {
     expect(screen.getByTestId('universe-unified')).toBeInTheDocument();
     expect(screen.getByTestId('universe-unified')).toHaveAttribute('data-style', 'glas');
     expect(screen.getByTestId('planet-system')).toBeInTheDocument();
+    expect(screen.getByTestId('universe-company-core')).toHaveTextContent('Café Morgenrot');
     unmountUniverse();
 
     // 2. Einstieg Home (LiveCockpit mit initialView="universe" delegiert zur zentralen UniverseSurface)

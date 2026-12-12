@@ -3,7 +3,7 @@ import './workbench.css';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Check, FileText, Filter, Maximize2, MoreHorizontal, PenLine, Plus, StickyNote } from 'lucide-react';
+import { ArrowLeft, Check, FileText, Filter, Maximize2, PenLine, Plus, StickyNote } from 'lucide-react';
 import { GlassOrb, glassVariantFor } from '@/components/world/GlassOrb';
 import { CrewRelicAvatar } from '@/components/world/CrewRelicAvatar';
 import { planetColor } from '@/features/home/cockpit/Scene';
@@ -22,7 +22,6 @@ import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 import { useWorkScope } from '@/lib/hooks/useIsSaimorInternal';
 
 const ORB = 260;
-const MOON = 104;
 const clean = (s: string) => stripFiktiv(s) || s;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 export const kindLabel = (meta: string, name = '') => {
@@ -55,29 +54,6 @@ export const originOf = (el: Element | null | undefined): Origin | null => {
   return { x: b.left + b.width / 2, y: b.top + b.height / 2, r: Math.max(b.width, b.height) };
 };
 
-/** Monde links und rechts des Planeten, nie über oder unter ihm (dort stehen Name und See). */
-function moonSlots(n: number) {
-  const left = Math.ceil(n / 2), right = n - left;
-  const spread = (k: number, count: number, a0: number, a1: number) => (count === 1 ? (a0 + a1) / 2 : a0 + (k * (a1 - a0)) / (count - 1));
-  const out: { x: number; y: number }[] = [];
-  for (let i = 0; i < n; i++) {
-    const isLeft = i % 2 === 0, k = Math.floor(i / 2);
-    const deg = isLeft ? spread(k, left, 216, 146) : spread(k, right, -34, 34);
-    const a = (deg * Math.PI) / 180;
-    out.push({ x: Math.cos(a), y: Math.sin(a) });
-  }
-  return out;
-}
-
-/** Leuchten auf einem Bogen um einen Mittelpunkt (Grad, 0 = rechts, im Uhrzeigersinn). */
-function arc(count: number, from: number, to: number, r: number) {
-  return Array.from({ length: count }, (_, k) => {
-    const deg = count === 1 ? (from + to) / 2 : from + (k * (to - from)) / (count - 1);
-    const a = (deg * Math.PI) / 180;
-    return { x: Math.cos(a) * r, y: Math.sin(a) * r };
-  });
-}
-
 export type RoomKind = 'werkstatt' | 'studio' | 'bar';
 export type DeptMember = {
   id: string;
@@ -89,12 +65,12 @@ export type DeptMember = {
 
 /**
  * Die Abteilung als Arbeitsplatz:
- * - der Planet in der Mitte, seine echten Ordner als Monde,
+ * - der Planet in der Mitte, seine Ordner auf dem Abteilungsdeck,
  * - Captain (Abteilungsleitung) & Crew (Mitarbeiter) sichtbar an Bord,
  * - Räume der Abteilung (Werkstatt, Studio, Bar) direkt betretbar.
  */
 export function StationPlanet({
-  planet, work, space, crew = [], colorIndex, activeMoon, leaving, watch, onMoon, onTask, onOpenDept, onEnter, onEnterRoom,
+  planet, work, space, crew = [], colorIndex, activeMoon, surfaceOpen = false, leaving, watch, onMoon, onTask, onOpenDept, onEnter, onEnterRoom,
 }: {
   planet: DemoPlanet;
   work: DeptWork;
@@ -102,6 +78,7 @@ export function StationPlanet({
   crew?: DeptMember[];
   colorIndex?: number;
   activeMoon: string | null;
+  surfaceOpen?: boolean;
   leaving?: boolean;
   watch?: Set<string>;
   onMoon: (id: string, origin: Origin | null) => void;
@@ -114,8 +91,7 @@ export function StationPlanet({
 }) {
   const title = clean(planet.title);
   const variant = glassVariantFor(title);
-  const slots = useMemo(() => moonSlots(planet.moons.length), [planet.moons.length]);
-  const loose = arc(Math.min(work.loose.length, 9), 238, 302, ORB / 2 + 30);
+  const [sectionsOpen, setSectionsOpen] = useState(true);
   const docCount = useMemo(() => {
     let n = 0;
     work.moons.forEach((m) => { n += m.docs.length; });
@@ -144,8 +120,7 @@ export function StationPlanet({
   }, [leaving]);
 
   return (
-    <div className={`ck-open ck-open--orbit ws-station${leaving ? ' is-leaving' : ''}`} data-testid={`planet-${planet.id}`} style={colorIndex !== undefined ? planetColor(colorIndex) : undefined}>
-      <i className="ws-path" aria-hidden />
+    <div className={`ck-open ck-open--orbit ws-station${leaving ? ' is-leaving' : ''}`} data-testid={`planet-${planet.id}`} ref={(el) => { if (el) el.inert = surfaceOpen; }} style={colorIndex !== undefined ? planetColor(colorIndex) : undefined}>
       <div className="ck-open__core" aria-hidden>
         <GlassOrb size={ORB} variant={variant} className="ck-opal ck-opal--true">
           <span className="ck-opal__milk" aria-hidden />
@@ -154,52 +129,67 @@ export function StationPlanet({
         </GlassOrb>
       </div>
       {(onEnter || onEnterRoom) ? <button type="button" className="ws-enter" onClick={() => enterRoom(roomCtx.primaryRoom)} aria-label={`${title}: ${roomCtx.roomName} betreten`} data-testid="planet-enter" style={{ width: ORB, height: ORB }} /> : null}
-      {work.loose.slice(0, 9).map((t, k) => (
-        <button key={t.id} type="button" className="ws-light ws-light--planet" data-overdue={t.overdue ? '1' : undefined} data-testid={`task-light-${t.id}`}
-          style={{ left: `calc(50% + ${loose[k].x}px)`, top: `calc(20% + ${loose[k].y}px)`, ['--d' as string]: `${k * 0.7}s` }}
-          title={t.title} aria-label={t.title} onClick={(e) => onTask(t.id, originOf(e.currentTarget))}><i /></button>
-      ))}
-      <div className="ck-moons ws-moons">
-        {planet.moons.map((m, i) => {
-          const w = work.moons.get(m.id);
-          const s = slots[i];
-          const disabled = Boolean(m.loadError || m.disabled);
-          const docs = w?.docs ?? [];
-          const open = w?.open ?? [];
-          const docPts = arc(Math.min(docs.length, 7), 238, 302, MOON / 2 + 12);
-          const lights = arc(Math.min(open.length, 7), s.x < 0 ? 212 : -32, s.x < 0 ? 140 : 40, MOON / 2 + 24);
-          return (
-            <div key={m.id} className="ws-moon" style={{ left: `calc(50% + ${(s.x * 38).toFixed(2)}%)`, top: `calc(20% + ${Math.round(s.y * 120)}px)`, ['--i' as string]: i }} data-active={activeMoon === m.id ? '1' : undefined}>
-              <button type="button" className="ck-moon ws-moon__btn" aria-pressed={activeMoon === m.id} disabled={disabled} data-testid={`moon-${m.id}`}
-                data-watch={watch?.has(m.id) ? 'true' : undefined} title={disabled ? (m.hint || 'Ordner gerade nicht ladbar') : undefined}
-                onClick={disabled ? undefined : (e) => onMoon(m.id, originOf(e.currentTarget.querySelector('.glass-orb')))}>
-                <span className="ck-moon__body ws-moon__body">
-                  <GlassOrb size={MOON} variant={variant} className="ck-opal ck-opal--true" />
-                  {docs.slice(0, 7).map((f, k) => <i key={f.id} className="ck-moon__doc ws-doc" style={{ ['--bx' as string]: `${docPts[k].x}px`, ['--by' as string]: `${docPts[k].y}px` }} aria-hidden />)}
-                  {watch?.has(m.id) ? <span className="ck-planet__ring" data-testid={`moon-ring-${m.id}`} aria-hidden /> : null}
-                  {w?.overdue ? <span className="ck-planet__count" data-testid={`moon-count-${m.id}`} aria-label={`${w.overdue} überfällig`}>{w.overdue}</span> : null}
-                </span>
-                <b>{clean(m.title)}</b>
-                <small>{disabled ? (m.hint || 'Ordner gerade nicht ladbar') : [plural(docs.length, 'Dokument', 'Dokumente'), open.length ? `${open.length} offen` : ''].filter(Boolean).join(' · ')}</small>
-              </button>
-              {open.slice(0, 7).map((t, k) => (
-                <button key={t.id} type="button" className="ws-light" data-overdue={t.overdue ? '1' : undefined} data-testid={`task-light-${t.id}`}
-                  style={{ left: `${lights[k].x}px`, top: `${lights[k].y}px`, ['--d' as string]: `${(i * 3 + k) * 0.6}s` }}
-                  title={t.title} aria-label={t.title} onClick={(e) => onTask(t.id, originOf(e.currentTarget))}><i /></button>
-              ))}
-            </div>
-          );
-        })}
-      </div>
       <div className="ws-deck" data-testid="dept-deck">
         <div className="ws-deck__head">
           <span className="ws-deck__eyebrow">Abteilung</span>
-          <div className="ws-deck__title ws-title" style={onOpenDept ? { cursor: 'pointer' } : undefined} onClick={onOpenDept}>
-            <strong>{title}</strong>
-            {space ? <small>{clean(space)}</small> : null}
+          <div className="ws-deck__title ws-title">
+            <h2 tabIndex={-1} data-testid="dept-heading">{title}</h2>
+            {space && clean(space) !== title ? <small>{clean(space)}</small> : null}
             {work.open ? <span className="ws-title__n">{work.open} offen{work.overdue ? <em> · {work.overdue} überfällig</em> : null}</span> : null}
           </div>
         </div>
+        <div className="ws-deck__body">
+        {(onEnter || onEnterRoom) ? (
+          <nav className="ws-rooms ws-rooms--single" aria-label={`Raum in ${title}`} data-testid="dept-rooms">
+            <button
+              type="button"
+              className="ws-room-door ws-room-door--primary"
+              data-room={roomCtx.primaryRoom}
+              data-archetype={roomCtx.archetype}
+              onClick={() => enterRoom(roomCtx.primaryRoom)}
+              data-testid="dept-room-enter"
+            >
+              <div className="ws-room-door__main">
+                <span className="ws-room-door__tag">Arbeitsraum</span>
+                <b>{roomCtx.roomName === title ? 'Hier arbeiten' : roomCtx.roomName}</b>
+                <small>{roomCtx.roomSubtitle}</small>
+              </div>
+              <div className="ws-room-door__meta">
+                <span>{work.open ? `${work.open} ${work.open === 1 ? 'Eintrag' : 'Einträge'} offen` : 'Keine offenen Einträge'} · {plural(docCount, 'Dokument', 'Dokumente')} · {crew.length || 1} an Bord</span>
+                <span className="ws-room-door__go" aria-hidden>Öffnen ↗</span>
+              </div>
+            </button>
+          </nav>
+        ) : null}
+          <div className="ws-deck__folders">
+        <div className="ws-deck__tools">
+          {planet.moons.length > 0 ? <button type="button" aria-expanded={sectionsOpen} aria-controls="dept-folder-map" onClick={() => setSectionsOpen((v) => !v)}>{sectionsOpen ? 'Ordner ausblenden' : 'Ordner anzeigen'}</button> : null}
+          {onOpenDept ? <button type="button" onClick={onOpenDept}>Abteilungsdetails</button> : null}
+        </div>
+        {sectionsOpen && planet.moons.length > 0 ? (
+          <nav id="dept-folder-map" className="ws-folder-map" data-testid="department-folder-map" aria-label="Ordner dieser Abteilung">
+            {planet.moons.map((m) => {
+              const disabled = Boolean(m.loadError || m.disabled);
+              return <button key={m.id} type="button" data-testid={'moon-' + m.id} aria-pressed={activeMoon === m.id} disabled={disabled}
+                title={disabled ? m.hint || 'Ordner gerade nicht ladbar' : undefined}
+                onClick={(event) => onMoon(m.id, originOf(event.currentTarget))}>
+                <span className="ws-folder-map__node" data-watch={watch?.has(m.id) ? 'true' : undefined} aria-hidden />
+                <span>{clean(m.title)}</span>
+              </button>;
+            })}
+          </nav>
+        ) : null}
+
+          </div>
+        </div>
+        {work.loose.length > 0 ? (
+          <details className="ws-loose">
+            <summary>Einträge ohne Ordner</summary>
+            <div className="ws-loose__items">{work.loose.map((t) => (
+              <button key={t.id} type="button" data-testid={'task-light-' + t.id} onClick={(event) => onTask(t.id, originOf(event.currentTarget))}>{t.title}</button>
+            ))}</div>
+          </details>
+        ) : null}
         {crew.length > 0 ? (
           <div className="ws-crew" data-testid="dept-crew" aria-label={`Crew ${title}`}>
             {captain ? (
@@ -218,28 +208,7 @@ export function StationPlanet({
             ))}
           </div>
         ) : null}
-        {(onEnter || onEnterRoom) ? (
-          <nav className="ws-rooms ws-rooms--single" aria-label={`Raum in ${title}`} data-testid="dept-rooms">
-            <button
-              type="button"
-              className="ws-room-door ws-room-door--primary"
-              data-room={roomCtx.primaryRoom}
-              data-archetype={roomCtx.archetype}
-              onClick={() => enterRoom(roomCtx.primaryRoom)}
-              data-testid="dept-room-enter"
-            >
-              <div className="ws-room-door__main">
-                <span className="ws-room-door__tag">{roomCtx.roomTag}</span>
-                <b>{roomCtx.roomName}</b>
-                <small>{roomCtx.roomSubtitle}</small>
-              </div>
-              <div className="ws-room-door__meta">
-                <span>{work.open ? `${work.open} ${work.open === 1 ? 'Eintrag' : 'Einträge'} offen` : 'Keine offenen Einträge'} · {plural(docCount, 'Dokument', 'Dokumente')} · {crew.length || 1} an Bord</span>
-                <span className="ws-room-door__go" aria-hidden>{roomCtx.enterLabel}</span>
-              </div>
-            </button>
-          </nav>
-        ) : null}
+
       </div>
     </div>
   );
@@ -270,16 +239,20 @@ export function WorkSurface({
   const ref = useRef<HTMLElement>(null);
   const flushDoc = useRef<(() => void) | null>(null);
   const [vars, setVars] = useState<React.CSSProperties>({});
-  const qc = useQueryClient();
+  const returnDoc = useRef<string | null>(null);
+  const closeTimer = useRef<number | null>(null);
+  useEffect(() => () => { if (closeTimer.current !== null) window.clearTimeout(closeTimer.current); }, []);
 
-  // Inhalte vor dem Aufblenden laden, damit die Fläche nicht leer aufsitzt.
-  useEffect(() => {
-    const ids = new Set<string>();
-    work.moons.forEach((m) => m.docs.forEach((d) => ids.add(d.id)));
-    ids.forEach((id) => {
-      void qc.prefetchQuery({ queryKey: ['node', id], queryFn: () => fetchNodeDetails(id), staleTime: 30_000 });
-    });
-  }, [work, qc]);
+  useLayoutEffect(() => {
+    if (view.kind === 'doc') {
+      ref.current?.focus({ preventScroll: true });
+    } else if (view.kind === 'moon' && returnDoc.current) {
+      const match = Array.from(ref.current?.querySelectorAll<HTMLButtonElement>('[data-file-id]') ?? [])
+        .find((button) => button.dataset.fileId === returnDoc.current);
+      (match ?? ref.current)?.focus({ preventScroll: true });
+      returnDoc.current = null;
+    }
+  }, [view.kind]);
 
   // Anflug vom Objekt: Layout-Box ohne Transform, sonst landet der Startpunkt falsch.
   useLayoutEffect(() => {
@@ -412,14 +385,15 @@ export function WorkSurface({
   }, [rest]);
 
   const close = useCallback(() => {
+    if (closeTimer.current !== null) return;
     flushDoc.current?.();
     if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { onClose(); return; }
     setPhase('out');
-    window.setTimeout(onClose, 320);
+    closeTimer.current = window.setTimeout(onClose, 320);
   }, [onClose]);
   const back = useCallback(() => {
     if (view.kind === 'doc' && view.folio) { flushDoc.current?.(); setView({ kind: 'doc', id: view.id }); return; }
-    if (view.kind === 'doc') { flushDoc.current?.(); setView({ kind: 'moon' }); return; }
+    if (view.kind === 'doc') { flushDoc.current?.(); returnDoc.current = view.id; setView({ kind: 'moon' }); return; }
     if (view.kind === 'moon' && view.task) { setView({ kind: 'moon' }); return; }
     close();
   }, [view, close]);
@@ -430,7 +404,7 @@ export function WorkSurface({
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       if (document.querySelector('[data-ws-pop]')) return; // offener Datumswähler schließt zuerst sich selbst
       const t = e.target as HTMLElement | null;
-      if (t && t.tagName === 'INPUT' && (t as HTMLInputElement).value && t.dataset.clearOnEsc) { (t as HTMLInputElement).value = ''; e.preventDefault(); return; }
+      if (t && t.tagName === 'INPUT' && (t as HTMLInputElement).value && t.dataset.clearOnEsc) return;
       e.preventDefault();
       back();
     };
@@ -509,9 +483,11 @@ export function WorkSurface({
         <img className="ws-morph__glass" src={`/universe/glass/${glassVariantFor(clean(planet.title))}.png`} alt="" draggable={false} />
       </span>
       {rest ? createPortal(<span key={`${rest.x},${rest.y}`} className="mora-anchor mora-anchor--rest" data-mora-anchor="work" style={{ left: rest.x, top: rest.y }} aria-hidden />, document.body) : null}
-      {view.kind === 'moon' && moon ? (
-        <MoonDesk planet={planet} moon={moon} w={mw} companyId={companyId} owner={owner} expanded={view.task ?? null}
-          onBack={close} onDoc={(id) => setView({ kind: 'doc', id })} onTask={(id) => setView(view.task === id ? { kind: 'moon' } : { kind: 'moon', task: id })} />
+      {moon && !task ? (
+        <div className="ws-retained-moon" hidden={view.kind !== 'moon'}>
+        <MoonDesk planet={planet} moon={moon} w={mw} companyId={companyId} owner={owner} expanded={view.kind === 'moon' ? view.task ?? null : null}
+          onBack={close} onDoc={(id) => setView({ kind: 'doc', id })} onTask={(id) => setView(view.kind === 'moon' && view.task === id ? { kind: 'moon' } : { kind: 'moon', task: id })} />
+        </div>
       ) : null}
       {view.kind === 'doc' && moon ? (
         <DocDesk id={view.id} moon={moon} name={mw?.docs.find((d) => d.id === view.id)?.name ?? ''} folio={Boolean(view.folio)}
@@ -552,7 +528,7 @@ function WorkBar({ kind, task, owner, companyId, folders }: {
   folders: DemoMoon[];
 }) {
   const { setDone, assignFolder } = useDayActions(companyId);
-  const [more, setMore] = useState<null | 'more' | 'move' | 'assign'>(null);
+  const [more, setMore] = useState<null | 'move' | 'assign'>(null);
   const askMora = () => useOsShellStore.getState().setMoraOpen(true);
   const actions = kind === 'task' ? [
     { id: 'done', label: task?.done ? 'Wieder öffnen' : 'Erledigen', run: () => { if (task) void setDone(task.raw, !task.done); } },
@@ -567,11 +543,10 @@ function WorkBar({ kind, task, owner, companyId, folders }: {
     } },
   ] : [
     { id: 'edit', label: 'Bearbeiten', run: () => document.querySelector<HTMLButtonElement>('[data-testid="work-doc-edit"]')?.click() },
-    { id: 'ask', label: 'MÔRA fragen', run: askMora },
   ];
   return createPortal(
     <div className="ws-workbar" role="toolbar" aria-label="Aktionen zur offenen Fläche" data-testid="work-bar">
-      <button type="button" className="ws-workbar__mora" onClick={askMora} aria-label="MÔRA zur offenen Sache fragen" data-testid="work-bar-mora">
+      <button type="button" className="ws-workbar__mora" onClick={askMora} aria-label="MÔRA öffnen" data-testid="work-bar-mora">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/mora/jade-01.png" alt="" width={22} height={28} draggable={false} />
         <span>MÔRA</span>
@@ -581,15 +556,6 @@ function WorkBar({ kind, task, owner, companyId, folders }: {
           <button key={a.id} type="button" className="ws-workbar__btn" data-testid={`work-bar-${a.id}`} onClick={a.run}>{'Icon' in a && a.Icon ? <a.Icon size={15} strokeWidth={1.75} /> : null}{a.label}</button>
         ))}
       </span>
-      <button type="button" className="ws-workbar__btn ws-workbar__more" aria-expanded={more === 'more'} onClick={() => setMore((v) => v === 'more' ? null : 'more')} data-testid="work-bar-more">
-        <MoreHorizontal size={16} strokeWidth={1.75} />
-        <span>Mehr</span>
-      </button>
-      {more === 'more' ? (
-        <div className="ws-workbar__menu" role="menu">
-          <button type="button" role="menuitem" onClick={() => { setMore(null); askMora(); }}>MÔRA fragen</button>
-        </div>
-      ) : null}
       {more === 'assign' ? (
         <div className="ws-workbar__menu" role="menu">
           <p className="ws-workbar__hint">Zuständig: {owner || '–'}</p>
@@ -685,6 +651,7 @@ function MoonDesk({ planet, moon, w, companyId, owner, expanded, onBack, onDoc, 
   const { setDone, addTask } = useDayActions(companyId);
   // Gerade abgehakte bleiben durchgestrichen stehen (zurücknehmbar), bis die Fläche schließt.
   const [recent, setRecent] = useState<string[]>([]);
+  const [showFileMap, setShowFileMap] = useState(false);
   const [title, setTitle] = useState('');
   const [due, setDue] = useState('');
   const [busy, setBusy] = useState(false);
@@ -723,18 +690,54 @@ function MoonDesk({ planet, moon, w, companyId, owner, expanded, onBack, onDoc, 
           />
           <form className="ws-new" onSubmit={(e) => { e.preventDefault(); void create(); }}>
             <span className="ws-check ws-check--ghost" aria-hidden />
-            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Neuer Eintrag" aria-label="Neuer Eintrag" data-clear-on-esc="1" data-testid="work-new-title" />
+            <input value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape' && title) { e.preventDefault(); setTitle(''); } }} placeholder="Neuer Eintrag" aria-label="Neuer Eintrag" data-clear-on-esc="1" data-testid="work-new-title" />
             <DueDate value={due || null} onChange={(v) => setDue(v ?? '')} clearable testId="work-new-due" />
           </form>
         </div>
         <div className="ws-col ws-col--docs" data-testid="work-docs">
           <h3>Dokumente <span>{docs.length}</span></h3>
-          <div className="ws-list">
-            {docs.map((d) => <ShelfDoc key={d.id} doc={d} onOpen={onDoc} />)}
-          </div>
+          {docs.length > 0 ? <button type="button" className="ws-map-switch" aria-pressed={showFileMap} onClick={() => setShowFileMap((v) => !v)}>{showFileMap ? 'Zur Dateiliste' : 'Dateien im Orbit ansehen'}</button> : null}
+          {showFileMap && docs.length > 0 ? <FolderFileOrbit folder={clean(moon.title)} docs={docs} onOpen={onDoc} /> : (
+            <div className="ws-list">{docs.map((d) => <ShelfDoc key={d.id} doc={d} onOpen={onDoc} />)}</div>
+          )}
         </div>
       </div>
     </>
+  );
+}
+
+/** Nur die vorhandene Ordnerzuordnung, keine zusätzlichen Zugriffe oder behaupteten Verknüpfungen. */
+export function FolderFileOrbit({ folder, docs, onOpen }: { folder: string; docs: { id: string; name: string }[]; onOpen: (id: string) => void }) {
+  const pageSize = 4;
+  const [requested, setRequested] = useState(0);
+  const [search, setSearch] = useState('');
+  const needle = search.trim().toLocaleLowerCase('de');
+  const results = needle ? docs.filter((doc) => clean(doc.name).toLocaleLowerCase('de').includes(needle)) : docs;
+  const pages = Math.ceil(results.length / pageSize);
+  const page = Math.max(0, Math.min(requested, pages - 1));
+  return (
+    <div className="ws-file-map" aria-label={'Dateien in ' + folder}>
+      {docs.length > pageSize ? (
+        <input aria-label="Datei in diesem Ordner finden" placeholder="Datei finden" data-clear-on-esc="1" value={search}
+          onKeyDown={(event) => { if (event.key === 'Escape' && search) { event.preventDefault(); setSearch(''); setRequested(0); } }}
+          onChange={(event) => { setSearch(event.currentTarget.value); setRequested(0); }} />
+      ) : null}
+      {!pages ? <p role="status">Keine passende Datei</p> : null}
+      <div className="ws-file-map__sky">
+        <span className="ws-file-map__center" title={folder}>{folder}</span>
+        {results.slice(page * pageSize, (page + 1) * pageSize).map((doc, index) => (
+          <button type="button" key={doc.id} data-slot={index} data-file-id={doc.id} data-testid={'orbit-doc-' + doc.id} onClick={() => onOpen(doc.id)} title={clean(doc.name)}>
+            <span className="ws-file-map__node" aria-hidden><FileText size={13} /></span>
+            <span>{clean(doc.name)}</span>
+          </button>
+        ))}
+      </div>
+      {pages > 1 ? <div className="ws-file-map__pager">
+        <button type="button" disabled={page === 0} onClick={() => setRequested(page - 1)}>Zurück</button>
+        <span aria-live="polite">{page + 1} / {pages}</span>
+        <button type="button" disabled={page === pages - 1} onClick={() => setRequested(page + 1)}>Weiter</button>
+      </div> : null}
+    </div>
   );
 }
 
@@ -744,7 +747,7 @@ function ShelfDoc({ doc, onOpen }: { doc: { id: string; name: string; meta: stri
   const kind = docKind(doc.meta, doc.name, q.data as DocNode | undefined);
   const title = docTitle(clean(doc.name), kind);
   return (
-    <button type="button" className="ws-row ws-row--doc" onClick={() => onOpen(doc.id)} data-testid={`work-doc-${doc.id}`} title={title}>
+    <button type="button" className="ws-row ws-row--doc" onClick={() => onOpen(doc.id)} data-testid={`work-doc-${doc.id}`} data-file-id={doc.id} title={title}>
       {kind === 'Notiz' ? <StickyNote size={15} aria-hidden /> : <FileText size={15} aria-hidden />}
       <span className="ws-shelf__txt">
         <b>{title}</b>

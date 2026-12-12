@@ -1076,3 +1076,101 @@ html[data-os-work] .bridge__body::after {
   .os-shell:is([data-place='home'], [data-place='universe']) .bridge__now i { opacity: 0; }
   .os-shell:is([data-place='home'], [data-place='universe']) .bridge__now:hover i { opacity: 1; }
 }
+
+/* Helle Tagesphasen: Original-Erdaufgang der Website, ohne Eingriff ins Dock. */
+html[data-dock='c']:is([data-phase='flow'],[data-phase='build'],[data-phase='lounge']) {
+  --dw-top:#696481; --dw-mid:#49485e; --dw-bot:#272c43;
+  --dw-rim:#ffdcc6; --dw-rim-hi:#fff0dc;
+  --dw-plate:rgba(48,41,66,.37); --dw-plate-hi:rgba(255,215,181,.21);
+  --br-glass:rgba(46,43,64,.58); --br-line:rgba(255,240,217,.25);
+  --br-text:#fff8ee; --br-mute:#eee2e0; --br-faint:#e2d3d9;
+  --br-accent:#a8e7d6;
+}
+
+/* One fixed horizon for the Universe and its working surfaces. Night and Klar
+   still use their own settings; the old Pixel universe keeps its artwork. */
+html[data-dock='c'] .os-root[data-look='kosmos']:is([data-phase='flow'],[data-phase='build'],[data-phase='lounge']) {
+  --shared-horizon: url('/universe/hero-earthrise.webp');
+}
+html[data-dock='c'] .os-root[data-look='kosmos']:is([data-phase='flow'],[data-phase='build'],[data-phase='lounge'])
+  .os-atmo {
+  filter:none !important;
+  background:linear-gradient(180deg,#30233b4d 0%,#36274728 42%,#22243846 77%,#2925467a 100%),var(--shared-horizon) center 53% / cover no-repeat !important;
+  background-size:cover !important;
+}
+html[data-dock='c'] .os-root[data-look='kosmos']:is([data-phase='flow'],[data-phase='build'],[data-phase='lounge'])
+  .os-atmo :is(.os-atmo__living,.os-atmo__base,.os-atmo__motion,.os-atmo__veil) { opacity:0 !important; }
+html[data-dock='c'] .os-root[data-look='kosmos']:is([data-phase='flow'],[data-phase='build'],[data-phase='lounge'])
+  .ck-space:not(.ck-universe-unified[data-style='pixel'] .ck-space) { background:none !important; filter:none !important; }
+html[data-dock='c'] .os-root[data-look='kosmos']:is([data-phase='flow'],[data-phase='build'],[data-phase='lounge'])
+  .os-shell:not([data-place='home']):not([data-place='universe']) .os-shell__main {
+  background:linear-gradient(90deg,rgba(29,25,44,.68),rgba(40,34,53,.42) 60%,transparent);
+}
+html[data-dock='c'] .os-root[data-look='kosmos']:is([data-phase='flow'],[data-phase='build'],[data-phase='lounge'])
+  :is(.ck-planet b,.wd-planet .wd-name) { text-shadow:0 1px 5px #271c34,0 1px 2px #271c34; }
+
+.bridge__status:has(.bridge-windows__list) { z-index:12 !important; }
+.bridge-windows { position:relative; pointer-events:auto; }
+.bridge-windows__list {
+  position:absolute; bottom:calc(100% + 10px); right:0; z-index:1;
+  width: min(292px, 85vw); max-height: min(360px, 60dvh); overflow:auto;
+  color:#fff8ee; background:#272739; border:1px solid #c8b3cf66;
+  border-radius:14px; padding:6px; margin:0; list-style:none; box-shadow:0 12px 28px #15152480;
+}
+.bridge-windows__list button {
+  display:flex; text-align:left; align-items:center; justify-content:space-between; gap:10px;
+  min-height:44px; width:100%; padding:6px 10px; border:0; background:none; color:inherit; border-radius:9px;
+}
+.bridge-windows__list button:is(:hover,:focus-visible,[aria-current='true']) { background:#444056; }
+.bridge-windows__list small { color:#eee0ed; font-size:11px; flex:none; }
+.bridge-windows__list span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+@media (max-width: 1180px) { .bridge-windows .bridge__chip span { display:none; } }
+html[data-dock='c'] .os-root[data-look='kosmos']:is([data-phase='flow'],[data-phase='build'],[data-phase='lounge'])
+  .ck:not(.ck-universe-unified[data-style='pixel']) { background:transparent !important; }
+/* Arbeitsansichten dürfen das kompakte Dock verkleinern, aber nicht den
+   Rückweg zu einem minimierten Fenster verstecken. */
+@media (min-width: 700px) {
+  html:not([data-mora-stage]) .os-shell:not([data-place='home'], [data-place='universe'])
+    .bridge__body > .bridge__status[data-side='right']:has(.bridge-windows) { display:flex; bottom:14px; }
+  html:not([data-mora-stage]) .os-shell:not([data-place='home'], [data-place='universe'])
+    .bridge__status[data-side='right']:has(.bridge-windows) > :not(.bridge-windows) { display:none; }
+  .bridge__status .bridge-windows > .bridge__chip { display:inline-flex !important; }
+}
+
+/* Fill the usable depth of the existing bridge. The rail is quiet in work views. */
+.cockpit-module__feed { display:none; }
+.ck-core-feed { color:#eee0ed; font-size:11px; line-height:1.2; letter-spacing:.015em; }
+@media (min-width:1000px) and (min-height:640px) {
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge__deck {
+    --console-module-height: clamp(100px, 16dvh, 156px);
+    grid-template-columns: repeat(2,minmax(0,1.08fr)) minmax(225px,2.1fr) repeat(2,minmax(0,1fr));
+    gap:0;
+  }
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge__deck::before {
+    height: calc(var(--console-module-height) + 8px);
+    background:color-mix(in srgb,var(--console-surface) 92%,transparent);
+  }
+  .os-shell:is([data-place='home'],[data-place='universe']) .cockpit-module {
+    align-self:end; height:var(--console-module-height); box-sizing:border-box;
+    padding:clamp(8px,1vw,16px); gap:5px; justify-content:center;
+    border-radius:0; border-inline-end-color:var(--console-line);
+  }
+  .os-shell:is([data-place='home'],[data-place='universe']) .cockpit-module > span { font-size:clamp(13px,1.12vw,16px); font-weight:620; gap:7px; }
+  .os-shell:is([data-place='home'],[data-place='universe']) .cockpit-module strong { font-size:clamp(16px,1.7vw,23px); font-weight:640; letter-spacing:-.026em; }
+  .os-shell:is([data-place='home'],[data-place='universe']) .cockpit-module small {
+    display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
+    white-space:normal; overflow-wrap:anywhere; font-size:12px; line-height:1.24;
+  }
+  .cockpit-module__feed {
+    display:flex; align-items:center; gap:5px; color:#e4cddd;
+    font:500 10px/1.2 var(--br-font); margin-top:3px;
+  }
+  .cockpit-module__feed::before { content:''; width:12px; height:1px; background:currentColor; flex:none; }
+  .os-shell[data-place='universe']:has(.ck-core-feed):has(.cockpit-module[data-feed]:is(:hover,:focus-visible)) .ck-core-feed {
+    color:#fff9ed; text-decoration:underline; text-decoration-color:#eccecf9e; text-underline-offset:4px;
+  }
+  .os-shell[data-place='universe']:has(.ck-core-feed):has(.cockpit-module[data-feed]:is(:hover,:focus-visible)) .ck-core-field {
+    filter:drop-shadow(0 0 15px #e6cef47a);
+  }
+  .os-shell[data-place='universe']:has(.ck-core-feed):has(.cockpit-module[data-feed]:is(:hover,:focus-visible)) .cockpit-module[data-feed]:is(:hover,:focus-visible) .cockpit-module__feed {color:#fff9ed}
+}
