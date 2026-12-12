@@ -1,6 +1,6 @@
 'use client';
 
-import { journal } from "@/lib/universe/journalSample";
+import { projectUpdates } from '@/lib/universe/caseSamples';
 import { useJournal } from "./JournalPreview";
 import { useMemo, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { fetchTodaySnapshot, type TodaySnapshot } from '@/lib/api/todayClient';
@@ -187,17 +187,9 @@ export function useScopedToday({ backgroundRefresh = false, enabled = true }: Sc
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [backgroundRefresh, enabled, refresh]);
 
-  const received = useJournal()?.desk.received;
-  const projected = useMemo(() => {
-    if (!received || !snapshot || activeCompanyId !== 'company-local-demo') return snapshot;
-    const { mail } = snapshot;
-    const original = mail.items.find(m => m.id === journal.mail);
-    if (!original || mail.items.some(m => m.id === journal.reply)) return snapshot;
-    const latest = { ...original, id: journal.reply, subject: 'Sommerjournal · Budget bestätigt',
-      received_at: received, body_text: journal.followUp };
-    return { ...snapshot, mail: { ...mail, items: [latest, ...mail.items], inbox_loaded: mail.items.length + 1,
-      total: (mail.total ?? mail.items.length) + 1, unread_count: (mail.unread_count ?? 0) + 1 } };
-  }, [snapshot, activeCompanyId, received]);
+  const arrivals = useJournal()?.arrivals;
+  const projected = useMemo(() => snapshot && arrivals && activeCompanyId === 'company-local-demo'
+    ? projectUpdates(snapshot, arrivals) : snapshot, [snapshot, activeCompanyId, arrivals]);
 
   return {
     snapshot: projected,

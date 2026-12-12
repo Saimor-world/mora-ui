@@ -1,8 +1,8 @@
 'use client';
 import './workbench.css';
 import { useJournal } from '@/lib/os/JournalPreview';
-import { journal } from '@/lib/universe/journalSample';
-import { JournalDesk, Offer } from './JournalDesk';
+import { forDoc, forTask } from '@/lib/universe/caseSamples';
+import { CaseDesk, CasePaper } from './JournalDesk';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -244,14 +244,17 @@ export function WorkSurface({
   const [view, setView] = useState<View>(task ? { kind: 'task', id: task.id } : { kind: 'moon' });
   const [phase, setPhase] = useState<'from' | 'in' | 'out'>('from');
   const ref = useRef<HTMLElement>(null);
-  const trial = useJournal();
+  const item = forTask(task?.id);
+  const trial = useJournal(item);
   const [details, setDetails] = useState(false);
-  const related = trial && companyId === 'company-local-demo' && task?.id === journal.task && planet.id === journal.planet;
+  const related = trial && companyId === 'company-local-demo' && item && planet.id === item.planet;
   const journalView = related && !details && view.kind === 'task' ? trial : null;
   const flushDoc = useRef<(() => void) | null>(null);
   const [vars, setVars] = useState<React.CSSProperties>({});
   const [minimized, minimize] = useState<Extract<View, {kind: 'doc'}> | null>(null);
   const doc = view.kind === 'doc' ? view : minimized;
+  const paper = forDoc(doc?.id);
+  const paperTrial = useJournal(paper);
   const openDoc = (id: string) => {
     if (minimized && minimized.id !== id) flushDoc.current?.();
     setView(minimized?.id === id ? minimized : {kind: 'doc', id});
@@ -561,13 +564,13 @@ export function WorkSurface({
       ) : null}
       {doc && moon ? (
         <div className="ws-retained-doc" hidden={view.kind !== 'doc'}>
-          {trial && doc.id === journal.doc ? <>
+          {paperTrial && paper ? <>
             <Head onBack={back} backLabel={task ? 'Aufgabe' : clean(moon.title)} actions={<>
               <button type="button" className="ws-back" aria-label="Dokument minimieren" onClick={()=>{minimize(doc);leaveDoc(doc.id);}}><Minus size={17}/></button>
               <button type="button" className="ws-back" aria-label={doc.folio?'Normalgröße':'Dokument maximieren'} onClick={()=>setView({...doc,folio:!doc.folio})}><Maximize2 size={17}/></button>
               <button type="button" className="ws-back" aria-label="Dokument schließen" onClick={()=>leaveDoc(doc.id)}><X size={17}/></button>
-            </>}>Angebot · Entwurf in diesem Tab</Head>
-            <div className="journal-paper"><Offer trial={trial}/></div>
+            </>}>{paper.paper} · Entwurf in diesem Tab</Head>
+            <div className="journal-paper"><CasePaper trial={paperTrial}/></div>
           </> : <DocDesk key={doc.id} backLabel={task ? "Aufgabe" : undefined} id={doc.id} moon={moon} name={mw?.docs.find(d => d.id === doc.id)?.name ?? ''} folio={Boolean(doc.folio)}
             onBack={back} onFolio={() => setView({ ...doc, folio: !doc.folio })} flushRef={flushDoc}
             onMinimize={() => { minimize(doc); leaveDoc(doc.id); }}
@@ -575,7 +578,7 @@ export function WorkSurface({
         </div>
       ) : null}
       {journalView && current ? (
-        <JournalDesk trial={journalView} task={current} ready={phase==='in'} onBack={back}
+        <CaseDesk trial={journalView} task={current} ready={phase==='in'} onBack={back}
           back={returnLabel ?? clean(planet.title)} onDetails={() => setDetails(true)}/>
       ) : view.kind === 'task' && current ? (
         <TaskDesk
@@ -592,7 +595,7 @@ export function WorkSurface({
       ) : null}
       {phase === 'in' ? (
         <WorkBar
-          kind={view.kind === 'task' ? 'task' : view.kind === 'doc' ? trial && view.id === journal.doc ? 'offer' : 'doc' : 'list'}
+          kind={view.kind === 'task' ? 'task' : view.kind === 'doc' ? paperTrial && paper ? 'offer' : 'doc' : 'list'}
           task={current}
           owner={owner}
           companyId={companyId}

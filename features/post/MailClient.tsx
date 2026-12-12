@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ExternalLink, Inbox, Plug, RotateCw, Sparkles } from 'lucide-react';
 import { Button, Text } from '@/components/os-kit';
-import { journal } from '@/lib/universe/journalSample';
+import { forMail } from '@/lib/universe/caseSamples';
 import { useJournal } from '@/lib/os/JournalPreview';
 import type { TodayTask } from '@/lib/api/todayClient';
 import { openLegacyApp } from '@/lib/os-prototype/legacyApps';
@@ -44,7 +44,6 @@ export function MailClient({ items, live, relatedTasks = [], onOpenRelatedTask }
   const sourceKey = usePersonalSourceKey();
   const sourceCurrent = capturePersonalSourceScope(sourceKey);
   const draftScope = currentMailDraftScope();
-  const trial = useJournal();
   const [openId, setOpenId] = useState<string | null>(requestedId);
   const [originalId, setOriginalId] = useState<string | null>(requestedId);
   const [back, setBack] = useState<PostReturn | null>(requestedBack);
@@ -66,6 +65,8 @@ export function MailClient({ items, live, relatedTasks = [], onOpenRelatedTask }
   const original = useOriginalMail(originalId === openId ? originalId : null, live);
   const open = (live && originalId === openId && original.data) || summary;
   // A list summary or a stale result for a different mail is not the original.
+  const item = open && forMail(open.id);
+  const trial = useJournal(item);
   const replyMail = live && originalId === openId && original.data && original.data.id === openId
     && !original.isError && !original.isFetching && plainText(original.data.body_text)
     && companyId === navCompanyId && sourceCurrent() ? original.data : null;
@@ -149,7 +150,7 @@ export function MailClient({ items, live, relatedTasks = [], onOpenRelatedTask }
               </section>
             ) : null}
             <div className="os-mail__actions">
-              {!live && trial && [journal.mail, journal.reply].includes(open.id) && <Button size="sm" onClick={trial.open}>Angebot und Aufgabe öffnen</Button>}
+              {!live && trial && item && <Button size="sm" onClick={trial.open}>{item.paper ? item.paper+' und Aufgabe öffnen' : 'Aufgabe öffnen'}</Button>}
               <Button size="sm" disabled={!replyMail} onClick={prepareReply}><Sparkles size={14} aria-hidden /> Antwort mit MÔRA</Button>
               <Button size="sm" variant="ghost" onClick={() => openLegacyApp('mail')}><ExternalLink size={14} aria-hidden /> Zum Postfach</Button>
             </div>

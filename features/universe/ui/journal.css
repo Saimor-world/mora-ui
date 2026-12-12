@@ -91,3 +91,11 @@
 .journal-check button {color:#215e54;font-weight:600;text-decoration:underline}
 .journal-mail textarea {min-height:110px;field-sizing:content;height:auto;max-height:14em}
 .journal-mail textarea::selection,.offer-copy textarea::selection{background:#b6dfcf;color:#132f29}
+.report-paper{padding:7%;background:#faf8ed;box-shadow:0 5px 22px #20352516}
+.report-paper small{font-size:12px;letter-spacing:.13em;text-transform:uppercase;color:#685137}
+.report-paper h2{margin:16px 0 24px;padding-bottom:22px;border-bottom:3px double #b8afa0;font:470 clamp(32px,3.8vw,60px)/1 Journal,Georgia,serif}
+.report-paper label,.case-event{display:flex;align-items:center;gap:8px}
+.report-paper textarea {margin-top:14px;background:none;border:none;font:inherit;width:100%;color:#24332f;line-height:1.6;resize:vertical}
+.journal-mail .case-event{margin-top:12px;color:#2e5b54;font-size:.95em;flex-wrap:wrap}
+.journal-mail .case-sim{color:#41665e;font-size:13px;text-decoration:underline;text-underline-offset:4px}
+.ws-surface[data-journal]:has(.journal-split[data-layout=mail]){width:min(740px,86vw)}

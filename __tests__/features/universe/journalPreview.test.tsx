@@ -1,3 +1,4 @@
+import { complaint, forMail, forDoc, question, projectUpdates } from "@/lib/universe/caseSamples";
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { JournalPreview, useJournal } from '@/lib/os/JournalPreview';
@@ -34,7 +35,7 @@ it('does not expose local state to another company or outside local preview',()=
 it('restores a tab draft and ignores damaged data',()=>{
   const existing=renderSample();fireEvent.click(screen.getByText('Neu'));existing.unmount();
   const next=renderSample();expect(screen.getByText('Mein Entwurf')).toBeVisible();next.unmount();
-  sessionStorage.setItem('saimor.local.journal.v1:sample','{"bad"');
+  sessionStorage.setItem('saimor.local.cases.v2:sample','{"bad"');
   renderSample();expect(screen.getByText('Neu')).toBeVisible();
 });
 it('links the exact task, mail and document in the local ship world',()=>{
@@ -46,4 +47,26 @@ it('links the exact task, mail and document in the local ship world',()=>{
   expect(snapshot.mail.items.find(m=>m.id===task?.source?.mail_id)?.subject).toBe(journal.subject);
   expect(snapshot.mail.items.some(m=>m.id===journal.reply)).toBe(false);
   expect([16,20,24].map(quote)).toEqual([2400,2720,3040]);
+});
+it('drops the mounted desk on a scope switch',()=>{
+  const existing=renderSample();
+  fireEvent.click(screen.getByText('Neu'));
+  jest.mocked(useScopeCompanyId).mockReturnValue('customer-1');
+  existing.rerender(<JournalPreview preview navigate={jest.fn()}><Probe/></JournalPreview>);
+  expect(screen.getByText('Kein Beispiel')).toBeVisible();
+  expect(screen.queryByText('Mein Entwurf')).toBeNull();
+});
+it('only projects linked updates in local HQ, without matching missing evidence',()=>{
+  expect(forMail('ship-mail-2')).toBeUndefined();
+  expect(forMail(question.mail)?.doc).toBeUndefined();
+  expect(forDoc(undefined)).toBeUndefined();
+  const original=buildShipTodaySnapshot('company-local-demo','user-demo-local','tenant-demo');
+  const arrivals={[complaint.task]:'2026-12-12T11:24:00Z'};
+  const now=projectUpdates(original,arrivals);
+  expect(now.mail.items[0].id).toBe(complaint.reply);
+  expect(now.calendar.events.find(e=>e.id===complaint.event?.id)?.time).toBe('16:00');
+  expect(original.calendar.events.find(e=>e.id===complaint.event?.id)?.time).toBe('14:30');
+  expect(projectUpdates(now,arrivals)).toBe(now);
+  const foreign={...original,requested_scope:{...original.requested_scope,company_id:'customer-1'}};
+  expect(projectUpdates(foreign,arrivals)).toBe(foreign);
 });

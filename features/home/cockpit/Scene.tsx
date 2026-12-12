@@ -6,7 +6,8 @@ import { skyLayout } from '@/lib/universe/skyLayout';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { GlassOrb, glassVariantFor } from '@/components/world/GlassOrb';
 import { useJournal } from '@/lib/os/JournalPreview';
-import { ArrowUpRight, MailPlus } from 'lucide-react';
+import { FileText, Mail, MailPlus, CheckCheck, CalendarClock } from 'lucide-react';
+import { openOriginalMail } from '@/features/post/originalMail';
 import { PixelSphere } from '@/components/universe/PlanetSphere';
 import type { DemoPlanet } from '@/lib/demo/morgenrot/structure';
 import { stripFiktiv } from '@/lib/demo/morgenrot/stripFiktiv';
@@ -153,10 +154,10 @@ export function companyCoreSlots(count: number, width: number, height: number): 
     const onSide = right ? Math.floor(count / 2) : perSide;
     const inBand = Math.min(4, onSide - band * 4);
     const t = inBand === 1 ? 0 : (row / (inBand - 1) - .5) * (count === 5 && right ? 1.25 : 2);
-    const rx = (tight ? .32 : .37) + band / Math.max(1, bands - 1) * .13;
+    const rx = (tight ? .32 : .349) + band / Math.max(1, bands - 1) * .13;
     return {
       x: width * (.5 + (right ? 1 : -1) * rx * (1 - .30 * t * t)),
-      y: height * (.54 + .32 * t),
+      y: height * (.55 + .31 * t + (right ? .04 : 0)),
       size: Math.round(diameter * (1 - .21 * Math.abs(t))),
     };
   });
@@ -171,19 +172,31 @@ function tintForGlass(glass: DemoPlanet['glass']): string {
   }
 }
 
-function SessionPoint({company}: {company: string}) {
-  const trial = useJournal();
-  if (!trial) return <><strong>{company}</strong><small>CORE <span aria-hidden="true">·</span> Digitaler Zwilling</small></>;
-  const { desk, change, open } = trial;
-  return <div className="journal-point">
-    <small>{company} &nbsp; / &nbsp; {desk.started ? 'Arbeit fortsetzen' : 'Design & Studio'}</small>
-    <strong>Sommerjournal</strong>
-    <button type="button" onClick={open} data-testid="journal-continue">
-      {desk.received && !desk.reviewed ? 'Neue Budgetvorgabe ansehen' : desk.started ? 'Angebot fortsetzen' : 'Haus am See · Angebot öffnen'} <ArrowUpRight size={18}/>
+function SessionPoint({company,slots,planets,width,height}: {company:string;slots:PlanetSlot[];planets:DemoPlanet[];width:number;height:number}) {
+  const trial=useJournal();
+  const origin=trial && slots[planets.findIndex(p=>p.id===trial.item.planet)];
+  if (!trial || !origin || !width || !height) return <small>{company}</small>;
+  const { desk, item, change, open } = trial;
+  const fresh=desk.received && !desk.reviewed;
+  const side=origin.x<width/2?1:-1;
+  const x=origin.x/width*100, y=origin.y/height*100;
+  const sourceX=50-13.5*side, paperX=50+13.5*side;
+  const source=desk.received?item.reply:item.mail;
+  return <div className="case-path" aria-label={item.client+' · '+item.project}>
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+      <path d={`M${x} ${y} Q${sourceX-8*side} 28 ${sourceX} 33 Q${sourceX+9*side} 35 50 58`}/>
+      {item.doc && <path d={`M50 58 Q${paperX-3*side} 61 ${paperX} 34`}/>}
+    </svg>
+    <button className="path-stop path-source" type="button" style={{left:sourceX+'%'}} data-testid="case-source"
+      onClick={()=>openOriginalMail(source)}><span data-source-anchor="" aria-hidden/><i><Mail size={20}/></i>{fresh?'Neue Mail':'Originalmail'}</button>
+    <button className="path-stop path-task" type="button" onClick={open} data-testid="journal-continue">
+      <i><CheckCheck size={19}/></i><span>{item.client}<b>{item.project}</b></span>
     </button>
-    {desk.started && !desk.received && <button type="button" data-testid="journal-simulate" onClick={() => change({ received: new Date().toISOString() })}>
-      <MailPlus size={16}/> Rückmeldung simulieren
-    </button>}
+    {item.doc && <button className="path-stop path-doc" type="button" style={{left:paperX+'%'}}
+      onClick={()=>{change({layout:'paper'});open();}}><i><FileText size={20}/></i>{item.paper}</button>}
+    {desk.started && !desk.received && <button type="button" className="path-event" data-testid="journal-simulate"
+      onClick={()=>change({received:new Date().toISOString()})}><MailPlus size={16}/> Rückmeldung simulieren</button>}
+    {item.event && desk.received && <span className="path-event"><CalendarClock size={17}/>{item.event.before} → {item.event.after} Uhr</span>}
   </div>;
 }
 
@@ -250,6 +263,7 @@ export function PlanetSystem({
     return () => ro.disconnect();
   }, []);
 
+  const focusCase = useJournal()?.item;
   const coreVisible = quiet && !compact && !strip;
   const slots = useMemo(() => {
     if (coreVisible) return companyCoreSlots(planets.length, size.width, size.height);
@@ -284,7 +298,7 @@ export function PlanetSystem({
         coreVisible ? (
           <div className="ck-sys__identity" data-testid="universe-company-core">
             <div className="ck-sys__identity-text">
-              <SessionPoint company={stripFiktiv(company) || company} />
+              <SessionPoint slots={slots} planets={planets} width={size.width} height={size.height} company={stripFiktiv(company) || company} />
               {coreDataLabel && <span className="ck-core-feed" data-testid="universe-core-feed">{coreDataLabel}</span>}
             </div>
           </div>
@@ -313,7 +327,7 @@ export function PlanetSystem({
             data-active={active ? 'true' : undefined}
             data-activity={activity}
             data-watch={!quiet && mark?.watch ? 'true' : undefined}
-            data-planet-key={p.id}
+            data-planet-key={p.id} data-context={coreVisible && focusCase?.planet===p.id ? 'true' : undefined}
             data-depth={sky ? (sky.depth >= 0.5 ? 'near' : 'far') : undefined}
             style={{
               left: `${s.x}px`,

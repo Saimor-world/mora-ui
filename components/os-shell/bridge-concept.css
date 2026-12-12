@@ -1023,16 +1023,12 @@ html[data-dock='c'] .os-root[data-look='kosmos']:is([data-phase='flow'],[data-ph
 .os-calendar-layout [aria-label="Termin entwerfen"] svg{width:18px;height:18px}
 
 @font-face{font-family:Journal;src:url('/fonts/newsreader.woff2') format('woff2');font-display:swap;font-weight:300 800}
-.journal-point,.bridge-next {display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;pointer-events:auto}
-.journal-point button,.bridge-next button,.bridge-letter button {
+.bridge-next {display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;pointer-events:auto}
+.bridge-next button,.bridge-letter button {
   display:inline-flex;gap:9px;justify-content:center;align-items:center;
   font:550 clamp(14px,1vw,17px)/1.2 var(--br-font,sans-serif);border-radius:24px;
   min-height:42px;padding:5px 16px;cursor:pointer
 }
-.journal-point button {background:#fffaf048;border:1px solid #fff9ec88;color:#342736}
-.journal-point button:hover,.journal-point button:focus-visible {background:#fff8ea9c}
-.journal-point button + button {background:transparent;border-color:transparent;font-size:14px}
-.journal-point button + button:hover {text-decoration:underline}
 .bridge-next button {background:#b4eddf;color:#16332f;margin-top:3px}
 .bridge-next button:hover {background:#eafff8}
 .bridge-next strong {font:550 clamp(17px,1.35vw,23px)/1.12 var(--br-font)}
@@ -1044,13 +1040,9 @@ html[data-dock='c'] .os-root[data-look='kosmos']:is([data-phase='flow'],[data-ph
 .bridge-letter p {font:450 clamp(14px,1.08vw,19px)/1.46 var(--br-font)}
 .bridge__deck[data-reading] .cockpit-module--post {display:none}
 @media(min-width:1000px) and (min-height:640px) {
-  html[data-dock=c] .os-root[data-look=kosmos] .os-shell[data-place=universe]:has(.journal-point) .os-atmo {
+  html[data-dock=c] .os-root[data-look=kosmos] .os-shell[data-place=universe]:has(.case-path) .os-atmo {
     background:linear-gradient(180deg,#3025418c,#b87b6d06 24%,#ffb96a1c 46%,#20253633 71%), var(--shared-horizon) center 67% / cover no-repeat!important;
   }
-  .ck-sys .ck-sys__identity:has(.journal-point){width:43%;top:48%}
-  html[data-dock=c] .ck-sys .journal-point {width:100%;color:#302535;text-shadow:none;gap:12px}
-  html[data-dock=c] .ck-sys .journal-point strong {font:420 clamp(39px,4.35vw,86px)/1 Journal,Georgia,serif;letter-spacing:-.05em;margin:7px 0 -7px}
-  html[data-dock=c] .ck-sys .journal-point small {font:620 clamp(10px,.8vw,15px)/1.3 var(--br-font,sans-serif);letter-spacing:.17em}
   html[data-dock=c] .os-root .ck-sys.ck-sys--big .ck-planet b.ck-planet__label{
     color:#fff9ef;background:linear-gradient(#392c436e,#2c283f9e);backdrop-filter:blur(16px);
     border:1px solid #fff4e538;letter-spacing:.01em;text-shadow:0 1px 5px #1f113c;
@@ -1076,14 +1068,100 @@ html[data-dock='c'] .os-root[data-look='kosmos']:is([data-phase='flow'],[data-ph
 }
 /* Only the explicit preview relation is highlighted, in place, while reading. */
 @media(min-width:1000px) and (min-height:640px) {
-  .os-shell[data-place=universe]:has(.bridge-letter) .ck-planet[data-planet-key=dept-studio] .glass-orb {
-    outline:1.5px solid #fff9e6;outline-offset:6px;border-radius:50%;
-  }
-  html[data-dock=c] .os-root .os-shell:has(.bridge-letter) .ck-sys.ck-sys--big [data-planet-key=dept-studio] b.ck-planet__label {
-    color:#203932;background:#daf2e4;text-shadow:none;
-  }
   .os-shell[data-place=universe] .bridge__deck .cockpit-queue li[data-connected] button {
     background:#bcf5dc14;color:#c2f6e5;box-shadow:inset 2px 0 #9de0c9
   }
   .os-shell[data-place=universe] .bridge__deck .cockpit-queue li[data-connected] button svg:first-child {opacity:1;flex:none}
+}
+/* Orbit of the current selection. The controls stay anchored to the same planet. */
+.ck-sys .ck-sys__identity:has(.case-path),.ck-sys .ck-sys__identity-text:has(.case-path),.case-path{
+  position:absolute;inset:0;width:100%;height:100%;transform:none;padding:0;pointer-events:none;display:block
+}
+.case-path > svg{width:100%;height:100%;fill:none;stroke:#fff8dfc7;stroke-width:1.5;filter:drop-shadow(0 1px 2px #40263455)}
+.case-path path{vector-effect:non-scaling-stroke}
+.case-path .path-stop,.case-path .path-event{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;
+  display:flex;align-items:center;gap:8px;white-space:nowrap;justify-content:center;min-height:44px;
+  color:#292737;font:550 clamp(13px,1vw,17px)/1.2 var(--br-font,system-ui);letter-spacing:0;text-shadow:0 1px 5px #fff3e799;
+  border:none;background:transparent;cursor:pointer}
+.case-path .path-stop{flex-direction:column;top:40%;margin-top:13px}
+.case-path .path-doc{top:42%}
+.path-stop i{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#fffaef78;backdrop-filter:blur(14px);border:1px solid #fff9efc2;box-shadow:0 5px 16px #42214024,inset 0 2px 6px #fff8}
+.case-path .path-task{top:55%;left:50%;margin:0;flex-direction:row;text-align:left;background:#fff9edab;backdrop-filter:blur(19px);border:1px solid #fff9edda;box-shadow:0 6px 25px #3a284122;gap:12px;padding:10px 20px 10px 10px;border-radius:40px;font-size:13px}
+.path-task b{display:block;font:560 clamp(18px,1.43vw,25px)/1.18 var(--br-font,system-ui);letter-spacing:-.025em}
+.path-task i {background:#335851;color:#fff4da;box-shadow:inset 0 1px 4px #fff5}
+.case-path .path-event{top:75%;left:50%;background:#392942a6;text-shadow:none;color:#fffaf0;border-radius:22px;padding:6px 15px;font-size:14px}
+.case-path button:hover i,.path-stop:focus-visible i{outline:2px solid #fff7db;outline-offset:3px}
+.case-path button.path-event:hover{background:#33243bde}
+html[data-dock=c] .os-root .ck-sys.ck-sys--big [data-context=true].ck-planet b.ck-planet__label{background:#dceee4;color:#183932;text-shadow:none}
+.ck-planet[data-context] .glass-orb{outline:1.5px solid #fff8eb;outline-offset:6px;border-radius:50%}
+@media(min-width:1000px) and (min-height:640px) {
+  html[data-dock=c] .os-root .ck-scene--system .ck-sys.ck-sys--big:not(.ck-sys--strip){inset:64px 4% calc(var(--face) + 10px) 7%!important}
+  .os-shell[data-place=universe] .bridge__body .bridge-rail{
+    position:fixed;inset:calc(47dvh - 60px) auto auto 18px;transform:translateY(-50%);
+    display:flex;flex-direction:column;border-radius:32px;padding:6px;gap:clamp(2px,.55vh,8px);
+    background:linear-gradient(180deg,#30213766,#20304499);backdrop-filter:blur(18px);border:1px solid #fff5;box-shadow:0 10px 40px #33304824
+  }
+  .os-shell[data-place=universe] .bridge-rail .bridge__app .bridge__app-icon {border-radius:50%;background:none;border:none;color:white}
+  .os-shell[data-place=universe] .bridge-rail .bridge__app[data-active] .bridge__app-icon{color:#243d39;background:#d6f1e7}
+  .os-shell[data-place=universe] .bridge-rail .bridge__app:is(:hover,:focus-visible) .bridge__app-icon {background:#fff3}
+  .bridge-rail .bridge__app:hover::before,.bridge-rail .bridge__app:focus-visible::before {display:block;position:absolute;top:50%;left:115%;bottom:auto;transform:translateY(-50%);padding:7px 12px;color:#fff8ed;background:#24283df5;font-size:14px;border-radius:18px;content:attr(data-tip);white-space:nowrap}
+  .os-shell[data-place=universe] .bridge__body .bridge__hull{--dw-top:#806785;--dw-mid:#3c3854;--dw-bot:#152638;--dw-rim-hi:#ffebb9}
+  .os-shell[data-place=universe] .bridge__body .bridge__deck{
+    left:6%;right:9%;grid-template-columns:37% 23% 34%;gap:3%;grid-template-rows:minmax(0,1fr)
+  }
+  .os-shell[data-place=universe] .bridge__body .cockpit-module h2 {border:0}
+  .os-shell[data-place=universe] .bridge__body .cockpit-module h2 button {font-size:clamp(20px,1.6vw,29px);font-weight:500;gap:10px}
+  .os-shell[data-place=universe] .bridge__body .cockpit-module h2 small {margin-left:auto;font-size:clamp(13px,1vw,18px);color:#bfefdf}
+  .os-shell[data-place=universe] .bridge__body .cockpit-module h2 button svg:last-child{margin-left:0}
+  .os-shell[data-place=universe] .bridge__body .cockpit-module--post {transform:translateY(-.6dvh)}
+  .os-shell[data-place=universe] .bridge__body .cockpit-module--today {transform:translateY(1dvh)}
+  .os-shell[data-place=universe] .bridge__deck .cockpit-queue li{border-top:1px solid #fef6e623}
+  .os-shell[data-place=universe] .bridge__deck .cockpit-module--post li:nth-child(2){margin-left:4%}
+  .os-shell[data-place=universe] .bridge__deck .cockpit-module--post li:nth-child(3){margin-left:9%}
+  .os-shell[data-place=universe] .bridge__deck .cockpit-module--today li:nth-child(1){margin-left:6%}
+  .os-shell[data-place=universe] .bridge__deck .cockpit-module--today li:nth-child(2){margin-left:3%}
+  .os-shell[data-place=universe] .bridge__body .bridge__heart {transform:translateX(4.5%)}
+  .os-shell[data-place=universe] .bridge__body .bridge__heart .bridge__ask {width:140%;left:-20%}
+  .os-shell[data-place=universe] .bridge__body .bridge__heart .bridge__ask button{background:#15253596;border-color:#fff4}
+  .os-shell[data-place=universe] .bridge__body .bridge-next small {letter-spacing:.13em;text-transform:uppercase;font-size:11px;color:#ffddb4}
+  .os-shell[data-place=universe] .bridge__body .bridge-next strong {font:480 clamp(19px,1.65vw,31px)/1.08 Journal,serif;margin:4px 0}
+  .os-shell[data-place=universe] .bridge__body .bridge-next button {background:#c9f3df;min-height:41px;padding:5px 15px}
+  .os-shell[data-place=universe] .bridge__body .bridge__curve-control{top:5%}
+  .os-shell[data-place=universe] .bridge__body .cockpit-agents{width:9%;bottom:calc(var(--foot) + 1.7dvh)}
+  .os-shell[data-place=universe] .bridge__body .cockpit-agent img{width:clamp(43px,3.8vw,72px)}
+  .os-shell[data-place=universe] .bridge__body .cockpit-agent__perch{width:92%;bottom:34%;left:0}
+  html[data-os-work] .os-shell[data-place=universe] .bridge__body .bridge-rail,html[data-mora-stage] .os-shell[data-place=universe] .bridge__body .bridge-rail{display:none}
+  .bridge__body[data-guide] .bridge__mora[data-flying]{pointer-events:auto;cursor:pointer}
+}
+@media(prefers-reduced-motion:reduce){.bridge .bridge__mora,.bridge .bridge__mora *{animation:none!important;transition:none!important}}
+.case-path .path-source{top:33%}
+.case-path .path-doc{top:34%}
+.case-path .path-task{top:58%}
+.case-path .path-event{top:79%}
+.case-path [data-source-anchor]{position:absolute;width:4px;height:4px;left:50%;top:-38px}
+@media(min-width:1000px) and (min-height:640px) {
+  .os-shell[data-place=universe] .bridge__body .cockpit-module--today{transform:none}
+  .os-shell[data-place=universe] .bridge__body .bridge__heart{transform:translateX(-1%)}
+  .os-shell[data-place=universe] .bridge__body .bridge__deck{grid-template-columns:37% 23% 34%;bottom:calc(var(--foot) + 2px)}
+  .os-shell[data-place=universe] .bridge__body .bridge__deck[data-reading] .cockpit-module--today li:not([data-connected]){opacity:.79}
+  .os-shell[data-place=universe] .bridge__body .bridge__deck .cockpit-module--today li[data-connected] button {color:#b8ffe6}
+  .os-shell[data-place=universe] .bridge__body .cockpit-queue li button {line-height:1.24}
+  .os-shell[data-place=universe] .bridge__body .bridge__mark,.os-shell[data-place=universe] .bridge__body .bridge__now {z-index:2}
+  .os-shell[data-place=universe] .bridge__body .bridge__day :is(.bridge__mark,.bridge__now){translate:0 -14px}
+  .os-shell[data-place=universe] .bridge__body .bridge-rail .bridge__badge {display:none}
+  .os-shell[data-place=universe] .bridge__body .bridge__day .bridge__curve-control{top:5%;max-width:29%}
+  .os-shell[data-place=universe] .bridge__body .bridge__curve-control--schedule{left:4%}
+  .os-shell[data-place=universe] .bridge__body .bridge__curve-control--focus{right:4%}
+  .os-shell[data-place=universe] .bridge__body .bridge__deck[data-reading] .cockpit-module--today{transform:translateY(-3px)}
+  .os-shell[data-place=universe] .bridge__body .bridge__deck[data-reading] .bridge-letter{align-content:start}
+  .os-shell[data-place=universe] .bridge__body .bridge__deck[data-reading] .bridge-letter strong{color:#fff3dc}
+  .os-shell[data-place=universe] .bridge__body .bridge__deck[data-reading] .bridge-letter p{font-size:clamp(14px,1.12vw,20px)}
+}
+@media(min-width:1000px) and (min-height:640px) {
+  .os-shell[data-place=universe] .bridge__body .bridge__deck{grid-template-columns:37% 35% 22%}
+  .os-shell[data-place=universe] .bridge__body .bridge__deck .cockpit-module--today{grid-area:1/2;transform:translateY(.7dvh)}
+  .os-shell[data-place=universe] .bridge__body .bridge__deck .bridge__heart{grid-area:1/3;transform:none}
+  /* Heart starts at 6vw + 78% of the 85vw deck. Keep Jade and input at screen centre. */
+  .os-shell[data-place=universe] .bridge__body .bridge__heart > .bridge__mora:has(.jade-mora){left:-22.3vw}
+  .os-shell[data-place=universe] .bridge__body .bridge__heart .bridge__ask{left:-37.3vw;width:30vw}
 }

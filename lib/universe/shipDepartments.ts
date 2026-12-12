@@ -1,3 +1,4 @@
+import { complaint,question,forTask } from './caseSamples';
 import { journal, originalOffer } from './journalSample';
 import type { FFolder, FNode } from '@/lib/lea/finder';
 import type { WorldDepartment, WorldTask } from '@/lib/lea/world';
@@ -89,6 +90,7 @@ export const CANONICAL_SHIP_DEPARTMENTS: ShipDepartmentSeed[] = [
     tasks: [
       { id: 'ship-task-k1', title: 'Quartalsplanung im Team abstimmen', folderId: 'f-strategie', assignee: 'Marius', dueOffsetDays: 0, priority: 'high' },
       { id: 'ship-task-k2', title: 'Quartalsziele mit allen Captains abstimmen', folderId: 'f-strategie', assignee: 'Elena V.', dueOffsetDays: 2, priority: 'medium' },
+      {id:question.task,title:question.title,folderId:question.folder,assignee:'Marius',dueOffsetDays:1,priority:'high'},
       { id: 'ship-task-k3', title: 'Kooperationsvertrag Pilotkunde gegenlesen', folderId: 'f-vertraege', assignee: 'Marius', dueOffsetDays: 4, priority: 'medium' },
     ],
     crew: [
@@ -213,6 +215,10 @@ export const CANONICAL_SHIP_DEPARTMENTS: ShipDepartmentSeed[] = [
     spaceName: 'Deck-Betrieb & Projekte',
     folders: [
       {
+        id: complaint.folder, name: complaint.client,
+        docs: [{id:complaint.doc!,title:complaint.paper+' · '+complaint.project,content:complaint.scope}],
+      },
+      {
         id: 'f-projekte',
         name: 'Aktuelle Projekte',
         docs: [
@@ -246,6 +252,7 @@ export const CANONICAL_SHIP_DEPARTMENTS: ShipDepartmentSeed[] = [
       },
     ],
     tasks: [
+      {id:complaint.task,title:complaint.title,folderId:complaint.folder,assignee:'Marius',dueOffsetDays:0,priority:'high'},
       { id: 'ship-task-b1', title: 'Pilot-Onboarding für erstes Partner-Team vorbereiten', folderId: 'f-kunden', assignee: 'Tarek B.', dueOffsetDays: 1, priority: 'medium' },
       { id: 'ship-task-b2', title: 'Wochenübergabe für die Bar zusammenstellen', folderId: 'f-projekte', assignee: 'Lena K.', dueOffsetDays: 2, priority: 'low' },
     ],
@@ -634,7 +641,7 @@ function buildWorldFromSeeds(seeds: ShipDepartmentSeed[], now = new Date()): {
       const iso = `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, '0')}-${String(due.getDate()).padStart(2, '0')}`;
       tasks.push({
         id: t.id,
-        ...(t.id === journal.task ? {source: {kind: 'mail' as const, mail_id: journal.mail}} : {}),
+        ...(forTask(t.id) ? {source: {kind: 'mail' as const, mail_id: forTask(t.id)!.mail}} : {}),
         title: t.title,
         status: 'open',
         due_date: iso,
@@ -1004,15 +1011,20 @@ export function buildShipTodaySnapshot(
     scope: { level: 'company' as const, tenant_id: tenantId, user_id: userId, company_id: companyId },
   });
   const at = (h: string) => `${date}T${h}:00`;
-  const mails: Array<[string, string, string, string]> = [
-    [journal.subject, journal.sender, journal.planet, '09:15'],
-    ['ORIGIN // 001 Material-Manifest finalisiert', 'Sorel M. · Design & Studio', 'dept-studio', '08:40'],
-    ['Pilotkunde Kooperationsvertrag zur Freigabe', 'Elena V. · Leitung', 'dept-kommando', '08:05'],
-    ['OS v15 Abteilungs-Decks & Räume bereit zur Abnahme', 'Kaito R. · Produkt & Technik', 'dept-produkt', '09:15'],
+  const mails = [
+    { ...journal, time:'09:15' },
+    { ...complaint,time:'09:10' },
+    { mail:'ship-mail-2',subject:'Pilotkunde Kooperationsvertrag zur Freigabe',sender:'Elena V. · Leitung',planet:'dept-kommando',time:'08:05',
+      request:'Hallo Marius,\n\nkannst du den Kooperationsvertrag für den Pilotkunden prüfen? Mir geht es vor allem um den Starttermin und den Umfang der ersten Testphase.\n\nGib mir bitte kurz Bescheid, ob beides für dich passt.\n\nElena' },
+    {...question,time:'08:00'},
+    {mail:'ship-mail-1',subject:'ORIGIN // 001 Material-Manifest finalisiert',sender:'Sorel M. · Design & Studio',planet:'dept-studio',time:'07:55',
+      request:'Hallo Marius, die Materialliste für ORIGIN ist fertig. Bitte prüfe noch die Fassung mit Basalt und Quarz, bevor wir die Auswahl abschließen.'},
+    {mail:'ship-mail-0',subject:'OS v15 Abteilungs-Decks & Räume bereit zur Abnahme',sender:'Kaito R. · Produkt & Technik',planet:'dept-produkt',time:'07:45',
+      request:'Hallo Marius, die Abteilungsräume sind bereit für die Abnahme. Kannst du vor dem Review prüfen, ob man aus einem Dokument wieder im richtigen Ordner landet?'},
   ];
   const events: Array<[string, string, string]> = [
     ['Teamrunde', '10:00', 'dept-kommando'],
-    ['Designkritik · Studio', '14:30', 'dept-produkt'],
+    [complaint.event!.title, complaint.event!.before, complaint.planet],
     ['Redaktionsschluss besprechen', '17:30', 'dept-betrieb'],
   ];
   const allTasks = CANONICAL_SHIP_DEPARTMENTS.flatMap((dept) =>
@@ -1021,7 +1033,7 @@ export function buildShipTodaySnapshot(
       const dueIso = `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, '0')}-${String(due.getDate()).padStart(2, '0')}`;
       return {
         id: t.id,
-        ...(t.id === journal.task ? {source: {kind: 'mail' as const, mail_id: journal.mail}} : {}),
+        ...(forTask(t.id) ? {source: {kind: 'mail' as const, mail_id: forTask(t.id)!.mail}} : {}),
         title: t.title,
         status: 'open',
         due_date: dueIso,
@@ -1043,21 +1055,10 @@ export function buildShipTodaySnapshot(
       inbox_loaded: mails.length,
       sample_limit: 20,
       unread_count: mails.length,
-      total: 18,
-      items: mails.map(([subject, from, department_id, t], i) => ({
-        id: [journal.mail, 'ship-mail-1', 'ship-mail-2', 'ship-mail-0'][i],
-        subject,
-        from,
-        from_addr: from,
-        read: false,
-        received_at: at(t),
-        body_text: [
-          'Hallo Marius,\n\n' + journal.request + '\n\nLiebe Grüße\nLea',
-          'Hallo Marius,\n\ndie Materialliste für ORIGIN ist fertig. Bitte prüfe noch die Fassung mit Basalt und Quarz, bevor wir die Auswahl abschließen.\n\nSorel',
-          'Hallo Marius,\n\nkannst du den Kooperationsvertrag für den Pilotkunden prüfen? Mir geht es vor allem um den Starttermin und den Umfang der ersten Testphase.\n\nGib mir bitte kurz Bescheid, ob beides für dich passt.\n\nElena',
-          'Hallo Marius,\n\ndie Abteilungsräume sind bereit für die Abnahme. Kannst du vor dem Review prüfen, ob man aus einem Dokument wieder im richtigen Ordner landet?\n\nKaito',
-        ][i],
-        department_id,
+      total: mails.length,
+      items: mails.map(m=>({
+        id:m.mail, subject:m.subject, from:m.sender, from_addr:m.sender, read:false,
+        received_at:at(m.time), body_text:m.request, department_id:m.planet,
       })),
     },
     calendar: {
