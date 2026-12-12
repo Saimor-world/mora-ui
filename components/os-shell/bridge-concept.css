@@ -1131,9 +1131,8 @@ html[data-dock=c] .os-root .ck-sys.ck-sys--big [data-context=true].ck-planet b.c
   .os-shell[data-place=universe] .bridge__body .cockpit-agent img{width:clamp(43px,3.8vw,72px)}
   .os-shell[data-place=universe] .bridge__body .cockpit-agent__perch{width:92%;bottom:34%;left:0}
   html[data-os-work] .os-shell[data-place=universe] .bridge__body .bridge-rail,html[data-mora-stage] .os-shell[data-place=universe] .bridge__body .bridge-rail{display:none}
-  .bridge__body[data-guide] .bridge__mora[data-flying]{pointer-events:auto;cursor:pointer}
+  .bridge__body[data-guide] .bridge__mora[data-flying]{pointer-events:auto;cursor:pointer;animation:none}
 }
-@media(prefers-reduced-motion:reduce){.bridge .bridge__mora,.bridge .bridge__mora *{animation:none!important;transition:none!important}}
 .case-path .path-source{top:33%}
 .case-path .path-doc{top:34%}
 .case-path .path-task{top:58%}

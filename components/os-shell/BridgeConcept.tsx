@@ -207,7 +207,7 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
     const next=snapshot?.calendar.next_event;
     const status=control.id==='calendar' && available(snapshot?.calendar) && next?.time ? `Heute ${next.time}` : null;
     const tip=status ? `${control.name} · ${status}` : control.name;
-    return <button type="button" key={control.id} className="bridge__app" data-feature={control.id} title={tip} data-tip={tip} data-active={control.id===activeId?'true':undefined} onClick={control.action} aria-label={inRail && ['universe','more','finance'].includes(control.id) ? tip + " öffnen" : tip} aria-current={control.id===activeId?'page':undefined}><span className="bridge__app-icon"><Icon size={22} strokeWidth={1.5} /></span>{typeof count==='number' && count>0 ? <b className="bridge__badge" data-alert={control.id==='notifications' && incidents>0 ? 'true' : undefined}>{count>99?'99+':count}</b> : null}</button>;
+    return <button type="button" key={control.id} className="bridge__app" data-feature={control.id} title={tip} data-tip={tip} data-active={control.id===activeId?'true':undefined} onClick={control.action} aria-label={inRail && ['universe','more','finance','post','today'].includes(control.id) ? tip + " öffnen" : tip} aria-current={control.id===activeId?'page':undefined}><span className="bridge__app-icon"><Icon size={22} strokeWidth={1.5} /></span>{typeof count==='number' && count>0 ? <b className="bridge__badge" data-alert={control.id==='notifications' && incidents>0 ? 'true' : undefined}>{count>99?'99+':count}</b> : null}</button>;
   };
 
   const postFeed = dockFeed(snapshot, snapshot?.mail, Boolean(loading || loadError));
