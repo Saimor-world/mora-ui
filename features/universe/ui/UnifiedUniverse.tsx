@@ -10,7 +10,7 @@ import { universeNavigationScope, useUniverseFocus } from '@/lib/lea/universeFoc
 import { DepartmentSheet } from '@/features/home/cockpit/Sheets';
 import { StationPlanet, WorkSurface, type DeptMember, type Origin, type RoomKind } from '@/features/universe/ui/Workbench';
 import { dayMoonsFor } from '@/lib/universe/dayMoons';
-import { deptWork, unassignedHomeId } from '@/lib/universe/deptWork';
+import { deptWork, unassignedHomeId, toWorkTask } from '@/lib/universe/deptWork';
 import { getDepartmentRoomContext, getShipDepartmentCrew } from '@/lib/universe/shipDepartments';
 import { Werkstatt, placeFromParam, roomKindFromParam, type Place } from '@/features/werkstatt/ui/Werkstatt';
 import { localISO } from '@/lib/lea/world';
@@ -481,8 +481,17 @@ export function UnifiedUniverse({
     if (!taskId) return null;
     let hit = work.loose.find((t) => t.id === taskId) ?? null;
     work.moons.forEach((w) => { hit = hit ?? [...w.open, ...w.done].find((t) => t.id === taskId) ?? null; });
+    // Completed tasks without a folder are absent from the open-only department list.
+    if (!hit && planet) {
+      const row = world.tasks.find(t => t.id === taskId && t.status === 'done');
+      if (row && !planets.some(p => p.moons.some(m => m.id === row.folder_id))) {
+        const dept = (row as {department_id?: string}).department_id;
+        const home = planets.some(p => p.id === dept) ? dept : unassignedHomeId(world.planets) ?? unassignedHomeId(planets);
+        if (home === planet.id) return toWorkTask(row, localISO(new Date()));
+      }
+    }
     return hit;
-  }, [taskId, work]);
+  }, [taskId, work, world.tasks, world.planets, planets, planet]);
   const watchMoons = useMemo(() => {
     const set = new Set<string>();
     if (!planet) return set;

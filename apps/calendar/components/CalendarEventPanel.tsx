@@ -7,22 +7,29 @@ import type { CalendarEvent } from '../hooks/useCalendarEvents';
 interface Props {
   selectedDate: Date;
   events: CalendarEvent[];
-  onAddEvent: (title: string) => void;
+  onAddEvent: (title: string) => Promise<void>;
 }
 
 export function CalendarEventPanel({ selectedDate, events, onAddEvent }: Props) {
-  const [showForm, setShowForm] = useState(false);
-  const [title, setTitle] = useState('');
+  const day = selectedDate.toDateString();
+  const [drafts, setDrafts] = useState<Record<string, {title:string; open:boolean}>>({});
+  const [pending, setPending] = useState<string | null>(null);
+  const { title = '', open: showForm = false } = drafts[day] ?? {};
+  const draft = (value:string, open = true) => setDrafts(prev => ({ ...prev, [day]: {title:value, open} }));
 
   const dateEvents = events.filter(
     e => new Date(e.date).toDateString() === selectedDate.toDateString()
   );
 
-  const handleAdd = () => {
-    if (!title.trim()) return;
-    onAddEvent(title.trim());
-    setTitle('');
-    setShowForm(false);
+  const handleAdd = async () => {
+    if (!title.trim() || pending) return;
+    setPending(day);
+    try {
+      await onAddEvent(title.trim());
+      draft('', false);
+    } catch {
+      // The events hook displays the error. Keep this day's draft for retry.
+    } finally { setPending(null); }
   };
 
   return (
@@ -32,7 +39,7 @@ export function CalendarEventPanel({ selectedDate, events, onAddEvent }: Props) 
           {selectedDate.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}
         </span>
         <button
-          aria-label="Termin entwerfen" onClick={() => setShowForm(true)}
+          aria-label="Termin entwerfen" onClick={() => draft(title)}
           className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 transition-colors"
         >
           <Plus size={12} />
@@ -70,16 +77,16 @@ export function CalendarEventPanel({ selectedDate, events, onAddEvent }: Props) 
             <input
               type="text"
               value={title}
-              onChange={e => setTitle(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && handleAdd()}
+              disabled={pending === day} onChange={e => draft(e.target.value)}
+              aria-label="Terminentwurf"
               placeholder="Neuer Termin..."
               className="flex-1 bg-black/30 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-emerald-50 placeholder:text-emerald-500/30 focus:outline-none focus:border-emerald-500/30"
               autoFocus
             />
-            <button aria-label="Termin anlegen" onClick={handleAdd} disabled={!title.trim()} className="px-2.5 py-1.5 bg-emerald-500/20 text-emerald-400 rounded-lg text-xs hover:bg-emerald-500/30 disabled:opacity-50 transition-colors">
-              +
+            <button aria-label="Termin anlegen" onClick={handleAdd} disabled={!title.trim() || pending !== null} className="px-2.5 py-1.5 bg-emerald-500/20 text-emerald-400 rounded-lg text-xs hover:bg-emerald-500/30 disabled:opacity-50 transition-colors">
+              Anlegen
             </button>
-            <button aria-label="Entwurf ausblenden" onClick={() => setShowForm(false)} className="p-1.5 rounded-lg hover:bg-white/5 text-white/40">
+            <button aria-label="Entwurf ausblenden" onClick={() => draft(title, false)} className="p-1.5 rounded-lg hover:bg-white/5 text-white/40">
               <X size={12} />
             </button>
           </motion.div>

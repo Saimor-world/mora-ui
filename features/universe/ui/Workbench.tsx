@@ -1,4 +1,5 @@
 'use client';
+import './workbench.css';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -572,16 +573,18 @@ function WorkBar({ kind, task, companyId, folders, restore }: {
 }) {
   const { assignFolder } = useDayActions(companyId);
   const [more, setMore] = useState(false);
+  const [urgent, setUrgent] = useState(false);
   const [moveError, setMoveError] = useState(false);
   const askMora = () => useOsShellStore.getState().setMoraOpen(true);
   const actions = kind === 'task' ? [
     ...(folders.length > 1 ? [{ id: 'move', label: 'Verschieben', run: () => { setMoveError(false); setMore(!more); } }] : []),
   ] : kind === 'list' ? [
     { id: 'new', label: 'Neuer Eintrag', Icon: Plus, run: () => document.querySelector<HTMLInputElement>('[data-testid="work-new-title"]')?.focus() },
-    { id: 'filter', label: 'Filter', Icon: Filter, run: () => {
+    { id: 'filter', label: urgent ? 'Alle Aufgaben' : 'Bis heute', Icon: Filter, run: () => {
       const el = document.querySelector<HTMLElement>('.ws-surface');
       if (!el) return;
-      el.dataset.filter = el.dataset.filter === 'open' ? '' : 'open';
+      el.dataset.filter = urgent ? '' : 'open';
+      setUrgent(!urgent);
     } },
   ] : [
     { id: 'edit', label: 'Bearbeiten', run: () => document.querySelector<HTMLButtonElement>('[data-testid="work-doc-edit"]')?.click() },
@@ -702,15 +705,20 @@ function MoonDesk({ planet, moon, w, companyId, owner, expanded, onBack, onDoc, 
   const [due, setDue] = useState('');
   const [busy, setBusy] = useState(false);
   const docs = w?.docs ?? [];
+  const [resolvedKinds, setResolvedKinds] = useState<Record<string,string>>({});
+  const noteKind = useCallback((id: string, kind: string) => {
+    setResolvedKinds(old => old[id] === kind ? old : {...old, [id]:kind});
+  }, []);
+  const kindOf = (doc: {id:string; name:string; meta:string}) => resolvedKinds[doc.id] ?? docKind(doc.meta,doc.name);
   const [fileSearch, setFileSearch] = useState('');
   const [fileKind, setFileKind] = useState('');
   const [listPageRequested, setListPage] = useState(0);
   const [orbitPage, setOrbitPage] = useState(0);
   const filterNeedle = fileSearch.trim().toLocaleLowerCase('de');
-  const fileKinds = [...new Set(docs.map((doc) => docKind(doc.meta, doc.name)))];
+  const fileKinds = [...new Set(docs.map(kindOf))];
   const selectedKind = fileKinds.some(kind => kind === fileKind) ? fileKind : '';
   const visibleDocs = docs.filter((doc) => (!filterNeedle || clean(doc.name).toLocaleLowerCase('de').includes(filterNeedle)) &&
-    (!selectedKind || docKind(doc.meta, doc.name) === selectedKind));
+    (!selectedKind || kindOf(doc) === selectedKind));
   const listPages = Math.ceil(visibleDocs.length / 12);
   const listPage = Math.max(0, Math.min(listPageRequested, listPages - 1));
   const resetList = () => { setListPage(0); setOrbitPage(0); };
@@ -777,7 +785,7 @@ function MoonDesk({ planet, moon, w, companyId, owner, expanded, onBack, onDoc, 
               <FolderFileOrbit key={JSON.stringify([filterNeedle, fileKind])} folder={clean(moon.title)} docs={visibleDocs} onOpen={onDoc} sharedFilter pageIndex={orbitPage} onPage={setOrbitPage} />
             ) : (
               <>
-                <div className="ws-list">{visibleDocs.slice(listPage * 12, (listPage + 1) * 12).map((d) => <ShelfDoc key={d.id} doc={d} onOpen={onDoc} />)}</div>
+                <div className="ws-list">{visibleDocs.slice(listPage * 12, (listPage + 1) * 12).map((d) => <ShelfDoc noteKind={noteKind} key={d.id} doc={d} onOpen={onDoc} />)}</div>
                 {listPages > 1 && <div className="ws-file-map__pager">
                   <button type="button" disabled={listPage === 0} onClick={() => setListPage(listPage - 1)}>Vorherige Dateien</button>
                   <span aria-live="polite">{listPage + 1} / {listPages}</span>
@@ -829,9 +837,16 @@ export function FolderFileOrbit({ folder, docs, onOpen, sharedFilter, pageIndex,
 }
 
 /** Ein Dokument im Regal: Titel bis zwei Zeilen (Silbentrennung), Art als eigene leise Zeile darunter. */
-function ShelfDoc({ doc, onOpen }: { doc: { id: string; name: string; meta: string }; onOpen: (id: string) => void }) {
-  const q = useQuery({ queryKey: ['node', doc.id], queryFn: () => fetchNodeDetails(doc.id), staleTime: 30_000 });
+async function readWorkNode(id: string) {
+  const node = await fetchNodeDetails(id);
+  if (!node || (node.id && node.id !== id)) throw new Error('Das Dokument ist nicht verfügbar.');
+  return node;
+}
+
+function ShelfDoc({ doc, onOpen, noteKind }: { noteKind: (id:string, kind:string) => void; doc: { id: string; name: string; meta: string }; onOpen: (id: string) => void }) {
+  const q = useQuery({ queryKey: ['work-node', universeNavigationScope(), doc.id], queryFn: () => readWorkNode(doc.id), staleTime: 30_000 });
   const kind = docKind(doc.meta, doc.name, q.data as DocNode | undefined);
+  useEffect(() => { if (q.data) noteKind(doc.id, kind); }, [doc.id,kind,noteKind,q.data]);
   const title = docTitle(clean(doc.name), kind);
   return (
     <button type="button" className="ws-row ws-row--doc" onClick={() => onOpen(doc.id)} data-testid={`work-doc-${doc.id}`} data-file-id={doc.id} title={title}>
@@ -857,10 +872,12 @@ function DocDesk({ id, moon, name, folio, onBack, onFolio, flushRef, backLabel, 
 }) {
   const qc = useQueryClient();
   const [editing, setEditing] = useState(false);
-  const q = useQuery({ queryKey: ['node', id], queryFn: () => fetchNodeDetails(id), staleTime: 30_000 });
+  const scope = universeNavigationScope();
+  const q = useQuery({ queryKey: ['work-node', scope, id], queryFn: () => readWorkNode(id), staleTime: 30_000 });
   const upd = useUpdateNode(moon.id);
   const [title, setTitle] = useState<string | null>(null);
   const [body, setBody] = useState<string | null>(null);
+  const [saveFailed,setSaveFailed] = useState(false);
   const [saved, setSaved] = useState<string | null>(null);
   const dirty = useRef(false);
   const readRef = useRef<HTMLDivElement>(null);
@@ -868,19 +885,21 @@ function DocDesk({ id, moon, name, folio, onBack, onFolio, flushRef, backLabel, 
   const t = title ?? (node?.title || name);
   const c = body ?? (node?.content ?? '');
   const fileName = node?.name || name;
-  const pdf = isPdfDoc(fileName, node?.type);
+  const pdf = isPdfDoc(fileName, node?.type) || docKind('', name, node) === 'PDF';
   const headings = useMemo(() => (pdf || editing ? [] : extractHeadings(c)), [c, pdf, editing]);
   const save = useCallback(() => {
     if (!dirty.current) return;
     dirty.current = false;
     upd.mutate({ id, payload: { title: t, content: c } }, {
+      onError: () => { setSaveFailed(true); setSaved(null); },
       onSuccess: () => {
+        setSaveFailed(false);
         setSaved(new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }));
-        qc.setQueryData(['node', id], (old: object | undefined) => ({ ...(old ?? {}), title: t, content: c }));
+        qc.setQueryData(['work-node', scope, id], (old: object | undefined) => ({ ...(old ?? {}), title: t, content: c }));
         qc.invalidateQueries({ queryKey: ['lea-world', 'nodes'] });
       },
     });
-  }, [id, t, c, upd, qc]);
+  }, [id, t, c, upd, qc, scope]);
   flushRef.current = save;
   useEffect(() => {
     if (!dirty.current) return;
@@ -912,7 +931,7 @@ function DocDesk({ id, moon, name, folio, onBack, onFolio, flushRef, backLabel, 
     <>
       <Head onBack={onBack} backLabel={backLabel ?? clean(moon.title)} actions={<>
         {pdf ? null : (
-          <button type="button" className="ws-back" aria-pressed={editing} aria-label={editing ? 'Fertig' : 'Bearbeiten'} onClick={() => { if (editing) save(); setEditing((v) => !v); }} data-testid="work-doc-edit">{editing ? <Check size={16} /> : <PenLine size={16} />}</button>
+          <button type="button" className="ws-back" disabled={!node || q.isError} aria-pressed={editing} aria-label={editing ? 'Fertig' : 'Bearbeiten'} onClick={() => { if (editing) save(); setEditing((v) => !v); }} data-testid="work-doc-edit">{editing ? <Check size={16} /> : <PenLine size={16} />}</button>
         )}
         <button type="button" className="ws-back" aria-label="Dokument minimieren" onClick={onMinimize} data-testid="work-doc-minimize"><Minus size={17}/></button>
         <button type="button" className="ws-back" aria-label={folio ? 'Normalgröße' : 'Dokument maximieren'} onClick={onFolio} data-testid="work-doc-open">{folio ? <Minimize2 size={16}/> : <Maximize2 size={16}/>}</button>
@@ -923,6 +942,7 @@ function DocDesk({ id, moon, name, folio, onBack, onFolio, flushRef, backLabel, 
         )}
         <p data-testid="work-doc-meta">{docMetaLine(clean(moon.title), kind, saved, edited)}</p>
       </Head>
+      {saveFailed && <p role="alert">Änderung nicht gespeichert. <button type="button" className="ws-action" onClick={() => {dirty.current = true; save();}}>Erneut versuchen</button></p>}
       <div className="ws-docview" data-folio={folio ? '1' : undefined} data-pdf={pdf ? '1' : undefined} data-editing={editing ? '1' : undefined}>
         {folio && headings.length > 1 ? (
           <nav className="ws-docview__toc" aria-label="Inhalt">
@@ -937,7 +957,7 @@ function DocDesk({ id, moon, name, folio, onBack, onFolio, flushRef, backLabel, 
           </nav>
         ) : null}
         <div className="ws-docview__main" ref={readRef}>
-          {pdf ? (
+          {q.isError ? <p role="alert">Dokument konnte nicht geladen werden. <button className="ws-action" type="button" onClick={() => void q.refetch()}>Erneut versuchen</button></p> : pdf ? (
             /^data:application\/pdf;base64,JVBERi0/.test(c)
               ? <iframe className="ws-doc__pdf" title={t} src={c} data-testid="work-doc-pdf" />
               : <p role="status">{q.isLoading ? 'PDF wird geladen …' : 'Keine PDF-Vorschau verfügbar.'}</p>

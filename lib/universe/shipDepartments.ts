@@ -1066,7 +1066,7 @@ export function buildShipTodaySnapshot(
     },
     tasks: {
       ...meta('local-hq'),
-      counts: { open: allTasks.length, in_progress: 3, due_today: dueToday.length, overdue: 0 },
+      counts: { open: allTasks.length, in_progress: allTasks.filter(task => task.status === 'in_progress').length, due_today: dueToday.length, overdue: 0 },
       due_today: dueToday,
       overdue: [],
       items: restItems,

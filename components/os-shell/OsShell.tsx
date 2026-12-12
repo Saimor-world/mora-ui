@@ -42,7 +42,9 @@ function lazyFor(m: FeatureManifest) {
 
 function readHash(): string | null {
   if (typeof window === 'undefined') return null;
-  return window.location.hash.replace(/^#/, '').split(':')[0] || null;
+  const feature = window.location.hash.replace(/^#/, '').split(':')[0];
+  if (feature || window.location.search) return feature || null;
+  return window.matchMedia?.('(min-width: 1000px) and (min-height: 640px)')?.matches ? 'universe' : null;
 }
 
 /**

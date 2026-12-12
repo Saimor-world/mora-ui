@@ -1018,3 +1018,6 @@ html[data-dock='c'] .os-root[data-look='kosmos']:is([data-phase='flow'],[data-ph
   .os-shell[data-place=post] .os-post-grid .os-mail__pane-subject {text-wrap:balance}
   .os-shell[data-place=post] .os-post-grid .os-mail__row {align-items:start}
 }
+.os-calendar-layout input {min-height:42px;font-size:15px;min-width:0;color:#fff}
+.os-calendar-layout [aria-label="Termin anlegen"]{min-height:42px;color:#b5f7df;font-size:14px}
+.os-calendar-layout [aria-label="Termin entwerfen"] svg{width:18px;height:18px}

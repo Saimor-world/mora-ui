@@ -205,7 +205,7 @@ export default function CalendarApp({ paneId, initialData }: AppProps) {
                     {selectedDate ? (
                       <>
                         <button type="button" onClick={() => setSelectedDate(null)} className="mb-4 font-mono text-[10px] uppercase tracking-[0.2em] text-white/45 transition-colors hover:text-[#D6A848]">← Nächste Termine</button>
-                        <CalendarEventPanel selectedDate={selectedDate} events={events} onAddEvent={(title) => { void addEvent(title, localISO(selectedDate)).catch(() => undefined); }} />
+                        <CalendarEventPanel selectedDate={selectedDate} events={events} onAddEvent={(title) => addEvent(title, localISO(selectedDate))} />
                       </>
                     ) : uvView === 'week' ? (
                       <WeekBoard anchor={currentDate} events={events} onSelect={setSelectedDate} />
@@ -230,9 +230,7 @@ export default function CalendarApp({ paneId, initialData }: AppProps) {
                   <CalendarEventPanel
                     selectedDate={selectedDate}
                     events={events}
-                    onAddEvent={(title) => {
-                      void addEvent(title, localISO(selectedDate)).catch(() => undefined);
-                    }}
+                    onAddEvent={(title) => addEvent(title, localISO(selectedDate))}
                   />
                 )}
               </div>
