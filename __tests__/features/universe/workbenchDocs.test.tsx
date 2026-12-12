@@ -154,3 +154,32 @@ it('begrenzt die Dateiliste bei 100 Dokumenten und sucht über alle Seiten', () 
   expect(screen.getByTestId('work-doc-bulk-99')).toBeVisible();
   expect(screen.getByText('1 von 100 Dateien')).toBeVisible();
 });
+
+it('lässt beim Minimieren und Maximieren einer Datei den offenen Ordner und den Entwurf bestehen', async () => {
+  renderSurface();
+  const draft = screen.getByTestId('work-new-title');
+  fireEvent.change(draft, {target:{value:'Noch nicht anlegen'}});
+  const file = screen.getByTestId('work-doc-n-plan');
+  fireEvent.click(file);
+  await screen.findByTestId('work-doc-read');
+  fireEvent.click(screen.getByTestId('work-doc-open'));
+  expect(screen.getByTestId('work-surface')).toHaveClass('ws-surface--folio');
+  fireEvent.click(screen.getByTestId('work-doc-minimize'));
+  expect(draft).toBeVisible();
+  expect(draft).toHaveValue('Noch nicht anlegen');
+  expect(file).toHaveFocus();
+  fireEvent.click(await screen.findByTestId('work-doc-restore'));
+  expect(screen.getByTestId('work-surface')).toHaveClass('ws-surface--folio');
+  fireEvent.click(screen.getByTestId('work-doc-close'));
+  expect(draft).toHaveValue('Noch nicht anlegen');
+  expect(file).toHaveFocus();
+});
+
+it('filtert nach der aufgelösten Dokumentart aus dem Regal', async () => {
+  renderSurface();
+  await waitFor(() => expect(screen.getByTestId('work-doc-kind-n-plan')).toHaveTextContent('Word'));
+  const kind = screen.getByRole('combobox', {name:'Dateityp filtern'});
+  fireEvent.change(kind, {target:{value:'Word'}});
+  expect(screen.getByTestId('work-doc-n-plan')).toBeVisible();
+  expect(screen.queryByTestId('work-doc-n-pdf')).toBeNull();
+});

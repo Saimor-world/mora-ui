@@ -7,7 +7,9 @@ const url = process.env.BRIDGE_URL || 'http://127.0.0.1:3011/os#universe';
 assert.ok(['localhost','127.0.0.1'].includes(new URL(url).hostname));
 fs.mkdirSync(out,{recursive:true});
 async function check(browser,width,height,touch) {
-  const page = await browser.newPage({viewport:{width,height},locale:'de-DE',timezoneId:'Europe/Berlin',
+  const page = await browser.newPage({
+    ...(process.env.RECORD && width===1440 ? {recordVideo:{dir:process.env.RECORD,size:{width,height}}}:{}),
+    viewport:{width,height},locale:'de-DE',timezoneId:'Europe/Berlin',
     reducedMotion:touch?'reduce':'no-preference',hasTouch:touch});
   const errors = [];
   page.on('pageerror',err=>errors.push(err.message));
