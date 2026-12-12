@@ -181,7 +181,7 @@ function SessionPoint({company,slots,planets,width,height}: {company:string;slot
   const side=origin.x<width/2?1:-1;
   const x=origin.x/width*100, y=origin.y/height*100;
   const sourceX=50-13.5*side, paperX=50+13.5*side;
-  const source=desk.received?item.reply:item.mail;
+  const source=fresh?item.reply:item.mail;
   return <div className="case-path" aria-label={item.client+' · '+item.project}>
     <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
       <path d={`M${x} ${y} Q${sourceX-8*side} 28 ${sourceX} 33 Q${sourceX+9*side} 35 50 58`}/>

@@ -234,9 +234,20 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
   const guide = !!sample && !!(readingId || unreadChange) && !moraOpen;
   useEffect(()=>{
     if (!guide) return;
-    if(document.documentElement.hasAttribute('data-os-work'))return;
-    useMoraPresence.getState().goTo('[data-source-anchor]','evidence');
-    return ()=>{const t=useMoraPresence.getState().target;if(t.kind==='anchor' && t.reason==='evidence')useMoraPresence.getState().goHome()};
+    const root = document.documentElement;
+    const release = () => {
+      const {target, goHome} = useMoraPresence.getState();
+      if (target.kind === 'anchor' && target.reason === 'evidence') goHome();
+    };
+    const position = () => {
+      if (root.hasAttribute('data-os-work')) release();
+      else useMoraPresence.getState().goTo('[data-source-anchor]', 'evidence');
+    };
+    // A reply may arrive while the editor covers the original source.
+    const observer = new MutationObserver(position);
+    observer.observe(root, {attributes:true, attributeFilter:['data-os-work']});
+    position();
+    return () => { observer.disconnect(); release(); };
   },[guide,readingId,activeId,sample?.item.task]);
   const closePeek = () => {
     setPeek('');
