@@ -1,0 +1,22 @@
+/* Organische Formen (Dezember 2026): keine Rechtecke. Kiesel, Blätter, Tropfen. Funktion unverändert. */
+/* Abteilung nach dem Flug: das Deck ist ein großer, flacher Kiesel */
+.ws-deck { border-radius:46% 54% 44% 56% / 26% 22% 30% 34% !important; padding:34px clamp(40px,6%,64px) 34px !important;
+  background:radial-gradient(120% 90% at 30% 0%,rgba(200,180,255,.12),transparent 55%),linear-gradient(170deg,rgba(44,32,66,.9),rgba(18,14,30,.93)) !important;
+  border:1px solid rgba(200,180,255,.3) !important; box-shadow:0 0 60px rgba(169,160,255,.12),0 30px 70px rgba(6,4,16,.55) !important; }
+.ws-deck::-webkit-scrollbar { width:0; }
+.ws-deck__head { padding:0 4%; }
+.ws-deck .ws-title h2:focus-visible, .ws-deck .ws-title h2:focus { border-radius:999px; outline-offset:4px; }
+/* Arbeitsraum: ein Blatt */
+.ws-room-door { border-radius:22px 110px 22px 110px / 22px 80px 22px 80px !important; padding:18px 26px !important;
+  background:linear-gradient(150deg,rgba(80,60,118,.5),rgba(30,22,48,.78)) !important; }
+.ws-room-door__go { border-radius:60% 40% 55% 45% / 70% 60% 40% 30% !important; padding:9px 18px !important; }
+/* Ordner: Kiesel in einer Reihe */
+.ws-folder-map button { border-radius:999px !important; padding:6px 16px 6px 12px !important; background:rgba(255,255,255,.04); border:1px solid rgba(200,180,255,.16) !important; }
+.ws-folder-map button:nth-child(odd) { border-radius:58% 42% 52% 48% / 62% 56% 44% 38% !important; }
+.ws-folder-map button:nth-child(even) { border-radius:44% 56% 46% 54% / 52% 64% 36% 48% !important; }
+.ws-folder-map { border:0 !important; gap:8px !important; }
+.ws-deck__tools button { border-radius:60% 40% 55% 45% / 65% 60% 40% 35% !important; min-height:40px; padding-inline:16px !important; }
+.ws-loose { border-radius:40px / 28px !important; }
+.ws-loose button { border-radius:999px !important; }
+.ws-crew { border-top-color:transparent !important; }
+.ws-crew__chip { border-radius:60% 40% 55% 45% / 70% 60% 40% 30% !important; }

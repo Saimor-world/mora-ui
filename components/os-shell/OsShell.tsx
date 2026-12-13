@@ -1,4 +1,5 @@
 'use client';
+import '@/components/os-kit/organic.css';
 import { useDemoStore } from '@/lib/demo/demoStore';
 import Link from 'next/link';
 import React, { Suspense, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';

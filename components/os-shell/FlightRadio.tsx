@@ -3,6 +3,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {Mic,ArrowUpRight,AudioLines,X} from 'lucide-react';
 import {destination,visiblePlanets,flyToPlanet,stopFlight} from '@/lib/mora/planetFlight';
 import {universeNavigationScope} from '@/lib/lea/universeFocus';
+import {moraIntent,requestMoraIntent} from '@/lib/mora/moraHome';
 
 type Speech={lang:string;processLocally?:boolean;start():void;abort():void;onend:()=>void;onerror:()=>void;onresult:(e:{results:ArrayLike<ArrayLike<{transcript:string}>>})=>void};
 type Browser={SpeechRecognition?:new()=>Speech;webkitSpeechRecognition?:new()=>Speech};
@@ -16,6 +17,9 @@ export function FlightRadio({ask}:{ask:()=>void}){
   stop();
   if(scope!==universeNavigationScope())return;
   const planets=visiblePlanets(),matches=destination(line,planets);
+  // Kein eindeutiger Planet, aber ein Werkzeug (Post, Termine, …): MÔRA zeigt es aus ihrem Körper.
+  const intent=matches.length!==1?moraIntent(line):null;
+  if(intent&&document.querySelector('[data-testid="mora-home"]')){set('');say('');input.current?.blur();requestMoraIntent(intent);return}
   if(matches.length!==1){say(!planets.length?'Zurück ins Universe, um einen Planeten zu wählen.':matches.length?'Bitte den ganzen Namen nennen.':'Sichtbare Abteilung nennen, z. B. „'+planets[0].name+'“.');return}
   const target=matches[0];
   fly(true);say('Anflug · '+target.name);

@@ -1,5 +1,6 @@
 'use client';
 import './workbench.css';
+import './organic.css';
 import { useJournal } from '@/lib/os/JournalPreview';
 import { forDoc, forTask } from '@/lib/universe/caseSamples';
 import { CaseDesk, CasePaper } from './JournalDesk';

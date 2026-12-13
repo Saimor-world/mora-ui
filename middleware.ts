@@ -90,6 +90,13 @@ export async function middleware(request: NextRequest) {
         return NextResponse.next();
     }
 
+    // Protected Vercel preview build (Vercel Authentication in front): /os with sample data only.
+    // The flag is inlined by next.config.js solely when VERCEL_ENV=preview; production builds never carry it.
+    if (pathname === "/os" && process.env.SAIMOR_VERCEL_PREVIEW === "1" && process.env.VERCEL_ENV !== "production"
+        && /^[a-z0-9-]+\.vercel\.app$/i.test(hostname)) {
+        return NextResponse.next();
+    }
+
     const isApiRoute = pathname.startsWith("/api/");
 
     // mora_auth_token is the readable bridge for website-entry preview sessions

@@ -1,0 +1,23 @@
+/* Organische Formen im OS (Dezember 2026): Flächen als Kiesel, Zeilen als Steine, Knöpfe als Tropfen.
+   Nur Form und Farbe, keine Funktion. Lila/Violett als warme Grundwelt. */
+.os-shell .os-surface { border-radius:64px 88px 72px 96px / 56px 70px 64px 80px; padding-inline:max(14px, 1.2%); }
+.os-shell .os-surface > :first-child { padding-top:6px; }
+.os-shell .os-mail__row { border-radius:36px 44px 40px 32px / 30px 38px 34px 28px; }
+.os-shell .os-mail__row:nth-child(even) { border-radius:44px 34px 32px 42px / 36px 30px 30px 38px; }
+.os-shell .os-mail__filters { border-radius:58% 42% 52% 48% / 70% 60% 40% 30%; }
+.os-shell .os-list-row { border-radius:30px / 24px; }
+.os-shell .bridge__pill { border-radius:50% / 60% 60% 40% 40%; }
+.os-shell .os-quiet-status { border-radius:999px; }
+/* Aufgaben: ein heller Kiesel in Lila-Perlmutt statt weißer Tafel */
+.task-agenda { border-radius:72px 96px 80px 104px / 60px 76px 68px 88px !important; padding:clamp(26px,3vw,44px) clamp(30px,3.4vw,52px) !important;
+  background:linear-gradient(125deg,#faf6fdf7,#efe8f6f3 60%,#e9eef3f0) !important; box-shadow:0 16px 70px #20182e40, inset 0 1px 0 #ffffffb0 !important; --hair:#3b2d5a1f; }
+.task-agenda :is(button,input,select) { border-radius:999px !important; }
+.task-agenda header > button:not(.ta-primary) { border-radius:58% 42% 52% 48% / 70% 60% 40% 30% !important; }
+.task-agenda .ta-primary { background:linear-gradient(160deg,#5b4791,#3d2f68) !important; border-radius:42% 58% 48% 52% / 60% 70% 30% 40% !important; padding-inline:18px !important; }
+.task-agenda button:hover:not(.ta-primary), .task-agenda [aria-pressed=true] { background:#e6dcf3 !important; color:#3a2a62 !important; }
+.task-agenda [data-agenda-id] { border-top:0 !important; border-radius:40px 52px 46px 36px / 34px 40px 38px 30px !important; margin:3px 0; padding:14px 20px !important; background:#ffffff55; }
+.task-agenda [data-agenda-id]:nth-child(even) { border-radius:52px 38px 36px 48px / 40px 32px 32px 40px !important; }
+.task-agenda [data-agenda-id]:hover { background:#ece3f7 !important; }
+.task-agenda i { border-color:#6d5a96 !important; }
+.task-agenda i[data-status=done], .task-agenda i[data-status=in_progress] { background:#5b4791 !important; }
+.task-agenda :is(input,select,button):focus-visible { outline-color:#5b4791 !important; }

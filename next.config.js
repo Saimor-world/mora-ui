@@ -23,6 +23,9 @@ const STATIC_ASSET_CACHE = 'public, max-age=86400, stale-while-revalidate=604800
 const STATIC_ASSET_SOURCE = '/:asset((?!api/|_next/).+\\.(?:png|jpe?g|webp|avif|gif|svg|ico|mp3|woff2?))';
 
 const nextConfig = {
+  // Nur Vercel-Preview-Builds (hinter Vercel Authentication) bekommen die Beispieldaten-Vorschau von /os.
+  // Production und lokale Builds: leer. Wird beim Build fest eingesetzt.
+  env: { SAIMOR_VERCEL_PREVIEW: process.env.VERCEL_ENV === 'preview' ? '1' : '' },
   reactStrictMode: false,
   // Kein Next-Dev-Abzeichen: es lag als „N“ unten links über der Dock-Uhr und verfälschte jede Bildprüfung.
   devIndicators: false,
