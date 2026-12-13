@@ -934,7 +934,16 @@ html[data-dock='c'] .os-root[data-look='kosmos']:is([data-phase='flow'],[data-ph
   .cockpit-module h2 button {width:auto;flex:1}
   .cockpit-module h2 .cockpit-module__feed {font-weight:450;font-size:11px;white-space:normal;max-width:35%;text-align:right}
   .os-shell[data-place=universe] .cockpit-module h2 button {width:100%}
-  .cockpit-queue li {border-top:1px solid var(--line)}
+  .cockpit-queue {
+    max-height:calc(3 * var(--row));
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+    scrollbar-color:#c3dfda85 transparent;
+    scroll-snap-type:y proximity;
+  }
+  .cockpit-queue li {border-top:1px solid var(--line);scroll-snap-align:start}
+  .cockpit-queue button:focus-visible {outline:2px solid #b4e7da;outline-offset:-3px}
   .cockpit-queue li button {min-height:0;height:calc(var(--row) - 1px)}
   .cockpit-queue i {flex:none;width:7px;height:7px;border-radius:50%}
   .cockpit-queue i[data-unread=true]{background:#9befda;box-shadow:0 0 9px #88ecce60}
@@ -1163,4 +1172,8 @@ html[data-dock=c] .os-root .ck-sys.ck-sys--big [data-context=true].ck-planet b.c
   /* Heart starts at 6vw + 78% of the 85vw deck. Keep Jade and input at screen centre. */
   .os-shell[data-place=universe] .bridge__body .bridge__heart > .bridge__mora:has(.jade-mora){left:-22.3vw}
   .os-shell[data-place=universe] .bridge__body .bridge__heart .bridge__ask{left:-37.3vw;width:30vw}
+}
+@media(min-width:1000px) and (min-height:640px) and (pointer:coarse) {
+  /* 44px touch target and one pixel for the dividing line. */
+  html[data-dock='c'] .os-root {--row:clamp(45px,4.9dvh,54px)}
 }

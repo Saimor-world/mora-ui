@@ -104,6 +104,15 @@ const CHANNEL_ICON={post:Mail,today:ListChecks,team:Users,next:CalendarClock} as
 type Instrument={id:'post'|'today'|'team'|'next';col:'outer'|'inner';label:string;value:string;detail:string;tone:Station['tone'];frac:number;lines:InstrumentLine[];offline:boolean;open:()=>void;openLabel:string};
 type Props={items:FeatureManifest[]; activeId:string; onNavigate:(id:string)=>void; onMora:()=>void; onAsk?:(text:string)=>void; onMore:()=>void; onNotifications:()=>void; onSearch:()=>void; onControl?:()=>void; mood:SpiritMood; moraOpen:boolean; attention:number; phone:boolean; showLegacy:boolean };
 const DISMISS_KEY='mora.bridge.dismissed';
+function uniqueRows<T extends { id: string }>(entries: T[]): T[] {
+  const seen = new Set<string>();
+  return entries.filter(({ id }) => {
+    if (!id || seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
 export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotifications,onSearch,onControl,mood,moraOpen,attention,phone,showLegacy}:Props) {
   const { snapshot, refresh, refreshing, loading, loadError }=useScopedToday({backgroundRefresh:true});
   const { data: briefing } = useDailyBriefing();
@@ -216,12 +225,10 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
   const [post,today,team]=gauges;
   const tasks=snapshot&&todayFeed&&available(snapshot.tasks)?snapshot.tasks:null;
   const cal=snapshot&&available(snapshot.calendar)?snapshot.calendar:null;
-  const mailRows = [...inbox.filter((entry) => !entry.read), ...inbox.filter((entry) => entry.read)]
-    .filter((entry, index, list) => Boolean(entry.id) && list.findIndex((other) => other.id === entry.id) === index)
-    .slice(0, 3);
-  const dueRows: TodayTask[] = [...(tasks?.overdue ?? []), ...(tasks?.due_today ?? [])]
-    .filter((entry, index, list) => entry.status !== 'done' && Boolean(entry.id && entry.title) && list.findIndex((other) => other.id === entry.id) === index)
-    .slice(0, 3);
+  const mailRows = uniqueRows([...inbox.filter(m => !m.read), ...inbox.filter(m => m.read)]);
+  const dueRows = uniqueRows([...(tasks?.overdue ?? []), ...(tasks?.due_today ?? [])]
+    .filter(entry => entry.status !== 'done' && entry.title));
+  const bridgeScope = universeNavigationScope();
   const [peek, setPeek] = useState('');
   const trial = useJournal(forMail(peek));
   const sample = trial && activeId === 'universe' && inbox.some(entry => entry.id === trial.item.mail) ? trial : null;
@@ -230,7 +237,7 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
   const readingId = reading ? reading.id : null;
   const unreadChange = sample?.desk.received && !sample.desk.reviewed;
   const currentTask = sample && [...(tasks?.items??[]),...(tasks?.due_today??[]),...(tasks?.overdue??[])].find(t=>t.id===sample.item.task);
-  const rows = reading && currentTask ? [currentTask,...dueRows.filter(t=>t.id!==currentTask.id)].slice(0,3) : dueRows;
+  const rows = reading && currentTask ? [currentTask,...dueRows.filter(t=>t.id!==currentTask.id)] : dueRows;
   const guide = !!sample && !!(readingId || unreadChange) && !moraOpen;
   useEffect(()=>{
     if (!guide) return;
@@ -253,7 +260,7 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
     setPeek('');
     requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="bridge-mail-' + peek + '"]')?.focus());
   };
-  useEffect(() => { setPeek(''); }, [activeId]);
+  useEffect(() => { setPeek(''); }, [activeId, bridgeScope]);
   useEffect(() => {
     if (!readingId) return;
     trial?.select();
@@ -278,13 +285,14 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
       if (origin.scope !== universeNavigationScope()) return;
       const button = document.querySelector<HTMLElement>('[data-testid="bridge-mail-' + CSS.escape(origin.id) + '"]')
         ?? document.querySelector<HTMLElement>('[data-testid="bridge-post"] button');
-      if (button?.getClientRects().length) button.focus({ preventScroll: true });
+      if (button?.getClientRects().length) button.focus();
       else if (++attempts < 90) frame = requestAnimationFrame(restore);
     };
     frame = requestAnimationFrame(restore);
     return () => cancelAnimationFrame(frame);
   }, [activeId]);
   const openDueRow = (entry: TodayTask) => {
+    if (bridgeScope !== universeNavigationScope()) return;
     setPeek('');
     if (!entry.department_id) { onNavigate('today'); return; }
     useUniverseFocus.getState().show({ planetId: entry.department_id, taskId: entry.id, from: 'bridge', scopeKey: universeNavigationScope() });
@@ -381,7 +389,7 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
           </button>
           {postFeed && <em className="cockpit-module__feed">{dockFeedLabel(postFeed)}</em>}
           </h2>
-          <ul className="cockpit-queue">
+          <ul className="cockpit-queue" key={bridgeScope} aria-label="Nachrichten">
             {mailRows.map(entry => <li key={entry.id}>
               <button type="button" onClick={() => sample && forMail(entry.id) ? setPeek(entry.id) : openMail(entry.id)} data-testid={`bridge-mail-${entry.id}`} title={[entry.from, clean(entry.subject)].filter(Boolean).join(' · ')}>
                 <i data-unread={!entry.read} aria-hidden /><span>{clean(entry.subject) || '(ohne Betreff)'}</span>
@@ -397,7 +405,7 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
           </button>
           {todayFeed && <em className="cockpit-module__feed">{dockFeedLabel(todayFeed)}</em>}
           </h2>
-          <ul className="cockpit-queue">
+          <ul className="cockpit-queue" key={bridgeScope + (readingId ?? '')} aria-label="Aufgaben">
             {rows.map(entry => <li key={entry.id} data-connected={reading && entry.id === sample?.item.task ? "yes" : undefined}>
               <button type="button" onClick={() => openDueRow(entry)} data-testid={`bridge-entry-${entry.id}`} title={clean(entry.title)}>
                 {reading && entry.id === sample?.item.task ? <Link2 size={17} aria-label="Mit dieser Nachricht verknüpft" /> :
