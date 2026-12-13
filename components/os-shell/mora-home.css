@@ -92,3 +92,50 @@ body:has(.mh[data-zone='work']) .ws-workbar__mora { display:none !important; }
   background:linear-gradient(0deg,rgba(143,230,192,.42),rgba(143,230,192,.12) 50%,transparent); }
 body:has(.bridge__mora--home[data-crossing='true']) .mh :is(.mh-cone,.mh-emitter) { opacity:.1; }
 @media (prefers-reduced-motion: reduce) { .bridge__mora--home[data-holo='true'] .jade-mora { animation:none; } .bridge__mora.bridge__mora--home { transition:none; } }
+
+/* --- Arbeitsuniversum: Dinge, die im Raum liegen bleiben --- */
+.mh > .au { position:static; }
+.au-sheet { position:fixed; pointer-events:auto; touch-action:none; user-select:none; -webkit-user-select:none; cursor:grab; box-sizing:border-box; width:210px;
+  display:flex; flex-direction:column; gap:5px; padding:12px 16px 14px; color:#1d2a26;
+  border-radius:18px 22px 20px 24px / 20px 18px 24px 20px; background:linear-gradient(172deg,rgba(251,250,244,.94),rgba(236,240,232,.88));
+  box-shadow:0 18px 40px rgba(0,0,0,.34), 0 2px 0 rgba(255,255,255,.6) inset; transition:box-shadow .2s, translate 0s; animation:au-in .35s ease both; }
+.au-sheet[data-kind='mail'] { background:linear-gradient(172deg,rgba(244,248,252,.94),rgba(228,236,244,.88)); }
+.au-sheet[data-kind='event'] { background:linear-gradient(172deg,rgba(246,244,252,.94),rgba(232,228,244,.88)); }
+.au-sheet:hover, .au-sheet:focus-visible { outline:none; box-shadow:0 22px 46px rgba(0,0,0,.4), 0 0 0 1.5px rgba(143,230,192,.6); }
+.au-sheet[data-drag='true'] { cursor:grabbing; box-shadow:0 28px 60px rgba(0,0,0,.45); }
+.au-sheet[data-drop='home'] { opacity:.5; }
+.au-sheet[data-pinned='true'] { cursor:pointer; }
+.au-k { display:flex; align-items:center; gap:6px; font-size:10.5px; letter-spacing:.05em; color:#55706a; min-width:0; padding-right:18px; }
+.au-k em { font-style:normal; color:#7a8d86; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing:0; }
+.au-k em::before { content:'·'; margin-right:6px; }
+.au-sheet b { font-size:14px; font-weight:600; line-height:1.3; color:#14211d; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.au-sheet p { margin:0; font-size:12px; line-height:1.42; color:#44574f; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+.au-pin { position:absolute; top:9px; right:10px; width:24px; height:24px; display:grid; place-items:center; border:0; border-radius:50%; background:transparent; color:#90a49c; cursor:pointer; opacity:.55; }
+.au-sheet:hover .au-pin, .au-pin:focus-visible, .au-pin[aria-pressed='true'] { opacity:1; }
+.au-pin[aria-pressed='true'] { color:#2f7a5d; background:rgba(143,230,192,.25); }
+@keyframes au-in { from { opacity:0; scale:.92; } }
+html[data-os-work] .au, body:has(.os-shell:not([data-place='universe'])) .au { display:none; }
+[data-pulling='true'] { z-index:60 !important; cursor:grabbing; transition:none !important; filter:drop-shadow(0 18px 30px rgba(0,0,0,.4)); }
+@media (prefers-reduced-motion: reduce) { .au-sheet { animation:none; } }
+.au-sheet[data-open='true'] { box-shadow:0 18px 40px rgba(0,0,0,.34), 0 0 0 1.5px rgba(143,230,192,.7); }
+.au-win { position:fixed; pointer-events:auto; display:flex; flex-direction:column; box-sizing:border-box; color:#17231f; outline:none;
+  border-radius:26px 30px 28px 32px / 28px 26px 32px 28px; background:linear-gradient(175deg,#fafaf5,#ebf0e9);
+  box-shadow:0 30px 80px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.8); animation:au-in .3s ease both; overflow:hidden; }
+.au-win__head { display:flex; align-items:center; gap:4px; padding:12px 12px 4px 20px; cursor:grab; touch-action:none; user-select:none; }
+.au-win__head .au-k { flex:1; padding:0; }
+.au-win__head button { width:30px; height:30px; display:grid; place-items:center; border:0; border-radius:50%; background:transparent; color:#5d736b; cursor:pointer; }
+.au-win__head button:hover, .au-win__head button:focus-visible { background:rgba(47,122,93,.12); color:#1f5a44; outline:none; }
+.au-win__body { flex:1; overflow:auto; padding:2px 24px 8px; }
+.au-win__body h3 { margin:2px 0 10px; font:500 21px/1.2 Journal,Georgia,serif; color:#14211d; }
+.au-win__body p { margin:0 0 10px; font-size:14px; line-height:1.55; color:#33463f; }
+.au-win__none { color:#7a8d86 !important; font-style:italic; }
+.au-win__foot { padding:8px 18px 16px; display:flex; justify-content:flex-end; }
+.au-win__foot button { display:inline-flex; align-items:center; gap:6px; border:0; border-radius:999px; padding:8px 14px; background:rgba(47,122,93,.12); color:#1f5a44; font-size:13px; font-weight:600; cursor:pointer; }
+.au-win__foot button:hover { background:rgba(47,122,93,.2); }
+.au-win__size { position:absolute; right:6px; bottom:6px; width:22px; height:22px; cursor:nwse-resize; touch-action:none;
+  background:radial-gradient(circle at 70% 70%, rgba(47,122,93,.35) 0 2px, transparent 2.5px), radial-gradient(circle at 30% 70%, rgba(47,122,93,.25) 0 1.6px, transparent 2px), radial-gradient(circle at 70% 30%, rgba(47,122,93,.25) 0 1.6px, transparent 2px); }
+.au-horizon { position:fixed; left:58%; top:calc(57dvh - 16px); display:flex; gap:14px; pointer-events:none; z-index:35; }
+.au-pebble { pointer-events:auto; width:40px; height:28px; display:grid; place-items:center; border:0; cursor:pointer; color:#1f4a3c;
+  border-radius:52% 48% 46% 54% / 60% 58% 42% 40%; background:radial-gradient(ellipse at 40% 30%, #f3f6ef, #b9c9bf 70%, #8da597);
+  box-shadow:0 6px 14px rgba(0,0,0,.4), 0 10px 18px -6px rgba(143,230,192,.25); animation:au-in .3s ease both; }
+.au-pebble:hover, .au-pebble:focus-visible { outline:2px solid rgba(143,230,192,.8); outline-offset:3px; }

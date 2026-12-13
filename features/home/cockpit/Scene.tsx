@@ -8,6 +8,7 @@ import { GlassOrb, glassVariantFor } from '@/components/world/GlassOrb';
 import { useJournal } from '@/lib/os/JournalPreview';
 import { FileText, Mail, MailPlus, CheckCheck, CalendarClock } from 'lucide-react';
 import { openOriginalMail } from '@/features/post/originalMail';
+import { pullHandlers } from '@/components/os-shell/pullOut';
 import { PixelSphere } from '@/components/universe/PlanetSphere';
 import type { DemoPlanet } from '@/lib/demo/morgenrot/structure';
 import { stripFiktiv } from '@/lib/demo/morgenrot/stripFiktiv';
@@ -178,25 +179,33 @@ function SessionPoint({company,slots,planets,width,height}: {company:string;slot
   if (!trial || !origin || !width || !height) return <small>{company}</small>;
   const { desk, item, change, open } = trial;
   const fresh=desk.received && !desk.reviewed;
-  const side=origin.x<width/2?1:-1;
   const x=origin.x/width*100, y=origin.y/height*100;
-  const sourceX=50-13.5*side, paperX=50+13.5*side;
-  const source=fresh?item.reply:item.mail;
-  return <div className="case-path" aria-label={item.client+' · '+item.project}>
+    const source=fresh?item.reply:item.mail;
+  // Der Fall als kleiner Arbeitshaufen: Titel und die echten Dinge (Mail, Aufgabe, Angebot) – tippen öffnet, ziehen legt in den Raum.
+  const scopeLine=(item.scope||'').split(/(?<=\.)\s/)[0];
+  return <div className="case-path case-cluster" aria-label={item.client+' · '+item.project}>
     <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-      <path d={`M${x} ${y} Q${sourceX-8*side} 28 ${sourceX} 33 Q${sourceX+9*side} 35 50 58`}/>
-      {item.doc && <path d={`M50 58 Q${paperX-3*side} 61 ${paperX} 34`}/>}
+      <path d={`M${x} ${y} Q${(x+50)/2} ${Math.min(y,40)-6} 50 41`}/>
     </svg>
-    <button className="path-stop path-source" type="button" style={{left:sourceX+'%'}} data-testid="case-source"
-      onClick={()=>openOriginalMail(source)}><span data-source-anchor="" aria-hidden/><i><Mail size={20}/></i>{fresh?'Neue Mail':'Originalmail'}</button>
-    <button className="path-stop path-task" type="button" onClick={open} data-testid="journal-continue">
-      <i><CheckCheck size={19}/></i><span>{item.client}<b>{item.project}</b></span>
-    </button>
-    {item.doc && <button className="path-stop path-doc" type="button" style={{left:paperX+'%'}}
-      onClick={()=>{change({layout:'paper'});open();}}><i><FileText size={20}/></i>{item.paper}</button>}
-    {desk.started && !desk.received && <button type="button" className="path-event" data-testid="journal-simulate"
-      onClick={()=>change({received:new Date().toISOString()})}><MailPlus size={16}/> Rückmeldung simulieren</button>}
-    {item.event && desk.received && <span className="path-event"><CalendarClock size={17}/>{item.event.before} → {item.event.after} Uhr</span>}
+    <div className="cc">
+      <p className="cc-eyebrow">Fall · {item.department}</p>
+      <h3 className="cc-title">{item.client}<span> · {item.project}</span></h3>
+      <div className="cc-sheets">
+        <button className="path-stop path-source cc-sheet" type="button" data-testid="case-source" data-kind="mail"
+          {...pullHandlers(()=>({id:source,kind:'mail',mailId:source,title:fresh?item.project+' · '+item.topic:item.subject,meta:item.sender}))}
+          onClick={()=>openOriginalMail(source)}><span data-source-anchor="" aria-hidden/>
+          <small><Mail size={12} aria-hidden/>{fresh?'Neue Mail':'Originalmail'}</small><b>{fresh?item.topic:item.subject}</b><em>{item.sender}</em></button>
+        <button className="path-stop path-task cc-sheet" type="button" onClick={open} data-testid="journal-continue" data-kind="task"
+          {...pullHandlers(()=>({id:item.task,kind:'task',title:item.title,meta:item.client+' · '+item.project}))}>
+          <small><CheckCheck size={12} aria-hidden/>Aufgabe{desk.started?' · begonnen':''}</small><b>{item.title}</b><em>weiterarbeiten</em></button>
+        {item.doc && <button className="path-stop path-doc cc-sheet" type="button" data-kind="doc"
+          {...pullHandlers(()=>({id:item.doc!,kind:'doc',title:(item.paper??'Dokument')+(item.number?' '+item.number:''),meta:item.client,excerpt:scopeLine}))}
+          onClick={()=>{change({layout:'paper'});open();}}><small><FileText size={12} aria-hidden/>{item.paper}{item.number?' '+item.number:''}</small><b>{scopeLine||item.project}</b><em>Dokument</em></button>}
+      </div>
+      {desk.started && !desk.received && <button type="button" className="path-event" data-testid="journal-simulate"
+        onClick={()=>change({received:new Date().toISOString()})}><MailPlus size={16}/> Rückmeldung simulieren</button>}
+      {item.event && desk.received && <span className="path-event"><CalendarClock size={17}/>{item.event.before} → {item.event.after} Uhr</span>}
+    </div>
   </div>;
 }
 

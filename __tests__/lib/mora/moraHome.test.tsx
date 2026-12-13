@@ -1,3 +1,4 @@
+import { __resetDesk, deskItems } from '@/lib/mora/desk';
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { buildShipTodaySnapshot } from '@/lib/universe/shipDepartments';
@@ -76,5 +77,20 @@ describe('MoraHome: Gesten', () => {
     act(() => { fireEvent.keyDown(window, { key: 'Escape' }); jest.runAllTimers(); });
     expect(screen.queryByTestId('mora-hand')).toBeNull();
     jest.useRealTimers();
+  });
+  it('Ziehen in den freien Raum legt das Objekt dort ab; Tippen öffnet es als Fenster mit echtem Inhalt', () => {
+    localStorage.clear(); __resetDesk();
+    render(<MoraHome geo={geo} snapshot={snap} onNavigate={jest.fn()} place="universe" />);
+    act(() => { requestMoraFetch('ich möchte das Angebot sehen'); });
+    const card = screen.getByTestId('mora-card-ship-doc-journal');
+    fireEvent.pointerDown(card, { clientX: 700, clientY: 400 });
+    fireEvent.pointerMove(card, { clientX: 760, clientY: 300 });
+    fireEvent.pointerMove(card, { clientX: 300, clientY: 200 });
+    fireEvent.pointerUp(card, { clientX: 300, clientY: 200 });
+    const sheet = screen.getByTestId('desk-ship-doc-journal');
+    expect(deskItems()).toHaveLength(1);
+    fireEvent.pointerDown(sheet, { clientX: 320, clientY: 210 });
+    fireEvent.pointerUp(sheet, { clientX: 320, clientY: 210 });
+    expect(screen.getByTestId('desk-win-ship-doc-journal')).toHaveTextContent(/Angebot A-026/);
   });
 });

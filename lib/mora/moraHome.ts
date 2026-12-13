@@ -48,7 +48,7 @@ export function excerptOf(text?: string | null, title = '', n = 150): string {
 export function mailRows(s: TodaySnapshot | null, n = 5): Row[] {
   if (!s || !ok(s.mail)) return [];
   return [...s.mail.items].sort((a, b) => (b.received_at ?? '').localeCompare(a.received_at ?? '')).slice(0, n)
-    .map((m: TodayMailItem) => ({ id: m.id, kind: 'mail', title: clean(m.subject) || '(ohne Betreff)', unread: !m.read, excerpt: excerptOf((m as { snippet?: string }).snippet),
+    .map((m: TodayMailItem) => ({ id: m.id, kind: 'mail', title: clean(m.subject) || '(ohne Betreff)', unread: !m.read, excerpt: excerptOf((m as { snippet?: string }).snippet || (m as { body_text?: string }).body_text),
       meta: [clean(m.from).split('·')[0].trim(), hm(m.received_at), deptName(m.department_id)].filter(Boolean).join(' · ') }));
 }
 export function eventRows(s: TodaySnapshot | null, n = 5): Row[] {
@@ -176,4 +176,30 @@ export function requestMoraFetch(line: string): boolean {
   const detail = { line, handled: false };
   window.dispatchEvent(new CustomEvent(MORA_FETCH_EVENT, { detail }));
   return detail.handled;
+}
+
+/** Der echte Inhalt eines Objekts für sein Fenster im Raum – nur, was in den Daten steht. */
+export type ObjectText = { head: string; meta: string; body: string[] };
+export function objectText(o: { id: string; kind: Row['kind']; mailId?: string }, s: TodaySnapshot | null): ObjectText | null {
+  if (o.kind === 'mail') {
+    const m = s && ok(s.mail) ? s.mail.items.find(x => x.id === (o.mailId ?? o.id)) : undefined;
+    if (!m) return null;
+    const text = (m as { body_text?: string }).body_text || (m as { snippet?: string }).snippet || '';
+    return { head: clean(m.subject) || '(ohne Betreff)', meta: [clean(m.from), hm(m.received_at)].filter(Boolean).join(' · '), body: text.split(/\n{2,}/).map(t => t.trim()).filter(Boolean) };
+  }
+  if (o.kind === 'event') {
+    const e = s && ok(s.calendar) ? s.calendar.events.find(x => x.id === o.id) : undefined;
+    if (!e) return null;
+    return { head: clean(e.title), meta: [e.date?.split('-').reverse().join('.'), e.time ? `${e.time} Uhr` : 'ganztägig'].filter(Boolean).join(' · '), body: [clean(e.location), deptName(e.department_id)].filter(Boolean) };
+  }
+  if (o.kind === 'task') {
+    const t = allTasks(s).find(x => x.id === o.id);
+    if (!t) return null;
+    return { head: clean(t.title), meta: [t.due_date ? `fällig ${t.due_date.split('-').reverse().join('.')}` : '', deptName(t.department_id)].filter(Boolean).join(' · '), body: [] };
+  }
+  for (const d of CANONICAL_SHIP_DEPARTMENTS) for (const f of d.folders ?? []) for (const doc of f.docs) if (doc.id === o.id) {
+    const lines = (doc.content ?? '').split(/\n{2,}/).map(l => l.replace(/^#+\s*|\*\*|__|`/gm, '').trim()).filter(Boolean);
+    return { head: clean(doc.title), meta: `${d.name} · ${clean(f.name)}`, body: lines.filter((l, i) => !(i === 0 && norm(doc.title).includes(norm(l)))) };
+  }
+  return null;
 }

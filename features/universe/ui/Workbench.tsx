@@ -26,6 +26,7 @@ import type { DeptWork, MoonWork, WorkTask } from '@/lib/universe/deptWork';
 import { getDepartmentRoomContext } from '@/lib/universe/shipDepartments';
 import { useMoraPresence } from '@/lib/mora/moraPresence';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
+import { pullHandlers } from '@/components/os-shell/pullOut';
 import { useWorkScope } from '@/lib/hooks/useIsSaimorInternal';
 
 const ORB = 260;
@@ -104,6 +105,8 @@ export function StationPlanet({
     work.moons.forEach((m) => { n += m.docs.length; });
     return n;
   }, [work]);
+  // Ein paar echte Unterlagen liegen auf dem Boden (tippen öffnet, ziehen legt sie in den Arbeitsraum).
+  const groundDocs = useMemo(() => planet.moons.flatMap((m) => (work.moons.get(m.id)?.docs ?? []).map((d) => ({ ...d, name: clean(d.name), folder: clean(m.title) }))).slice(0, 3), [planet.moons, work]);
   const enterRoom = (k: RoomKind) => {
     if (onEnterRoom) onEnterRoom(k);
     else if (onEnter) onEnter();
@@ -136,6 +139,18 @@ export function StationPlanet({
         </GlassOrb>
       </div>
       {(onEnter || onEnterRoom) ? <button type="button" className="ws-enter" onClick={() => enterRoom(roomCtx.primaryRoom)} aria-label={`${title}: ${roomCtx.roomName} betreten`} data-testid="planet-enter" style={{ width: ORB, height: ORB }} /> : null}
+      {/* Gelandet: Material, Farbe und Licht des Planeten werden die Umgebung – Himmel, gekrümmter Horizont, Boden. */}
+      <div className="ws-land" aria-hidden>
+        <span className="ws-land__sky" />
+        <span className="ws-land__sun" />
+        <span className="ws-land__ring" />
+        <span className="ws-land__haze" />
+        <span className="ws-land__ground">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`/universe/glass/${variant}.png`} alt="" draggable={false} />
+        </span>
+        <span className="ws-land__rim" />
+      </div>
       <div className="ws-deck" data-testid="dept-deck">
         <div className="ws-deck__head">
           <span className="ws-deck__eyebrow">Abteilung</span>
@@ -188,6 +203,12 @@ export function StationPlanet({
         ) : null}
 
           </div>
+          {groundDocs.length ? <div className="ws-ground" aria-label={`Unterlagen in ${title}`}>
+            {groundDocs.map((d) => <button key={d.id} type="button" className="ws-ground__doc" data-testid={'ground-doc-' + d.id} title={d.name}
+              {...pullHandlers(() => ({ id: d.id, kind: 'doc', title: d.name, meta: `${title} · ${d.folder}` }))}
+              onClick={() => openLegacyApp('document', { nodeId: d.id })}>
+              <small><FileText size={11} aria-hidden />{d.folder}</small><b>{d.name}</b></button>)}
+          </div> : null}
         </div>
         {work.loose.length > 0 ? (
           <details className="ws-loose">

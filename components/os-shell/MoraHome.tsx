@@ -9,6 +9,8 @@ import { flyToPlanet, visiblePlanets } from '@/lib/mora/planetFlight';
 import { universeNavigationScope } from '@/lib/lea/universeFocus';
 import { MORA_FETCH_EVENT, busiest, moraFetch, releases, traces, type Row } from '@/lib/mora/moraHome';
 import { JadeMora } from '@/components/world/JadeMora';
+import { deskPlace } from '@/lib/mora/desk';
+import { WorkDesk } from './WorkDesk';
 import './mora-home.css';
 
 /**
@@ -49,7 +51,7 @@ export function useMoraHome(heart: React.RefObject<HTMLElement | null>, enabled:
     const measure = () => {
       const zone = zoneNow();
       const h = heart.current?.getBoundingClientRect();
-      const areaEl = zone === 'deck' ? document.querySelector('.ws-station .ck-open__core > .glass-orb') : zone === 'work' ? document.querySelector('[data-testid="work-surface"]') : null;
+      const areaEl = zone === 'deck' ? document.querySelector('.ws-station .ws-room-door') : zone === 'work' ? document.querySelector('[data-testid="work-surface"]') : null;
       const a = areaEl?.getBoundingClientRect();
       const g = moraGeometry(window.innerWidth, window.innerHeight, h && h.width ? h : null, zone, a && a.width ? a : null, zone === 'universe' && document.documentElement.hasAttribute(MORA_BRIDGE_ATTR));
       const sig = JSON.stringify(g); if (sig !== last) { last = sig; setGeo(g); }
@@ -162,7 +164,7 @@ export function MoraHome({ geo, snapshot, onNavigate, onMora, place }: Props) {
   useEffect(() => {
     if (!objs.length && !choice) return;
     const key = (e: KeyboardEvent) => { if (e.key !== 'Escape') return; e.stopPropagation(); if (choice) setChoice(null); else putAway(); };
-    const down = (e: PointerEvent) => { if (!(e.target as HTMLElement).closest('.mh-obj,.mh-choice,.flight-radio')) putAway(); };
+    const down = (e: PointerEvent) => { if (!(e.target as HTMLElement).closest('.mh-obj,.mh-choice,.flight-radio,.au-sheet,.au-win,.au-pebble')) putAway(); };
     window.addEventListener('keydown', key, true); window.addEventListener('pointerdown', down, true);
     return () => { window.removeEventListener('keydown', key, true); window.removeEventListener('pointerdown', down, true); };
   }, [objs.length, choice, putAway]);
@@ -187,7 +189,7 @@ export function MoraHome({ geo, snapshot, onNavigate, onMora, place }: Props) {
 
   const near = (x: number, y: number) => Math.hypot(x - cx, y - cy) < r * 2.2;
   const planetAt = (x: number, y: number) => {
-    for (const el of document.elementsFromPoint(x, y)) { const b = (el as HTMLElement).closest?.<HTMLElement>('[data-planet-key]'); if (b?.dataset.planetKey) return { id: b.dataset.planetKey, name: b.dataset.planetName || '' }; }
+    for (const el of document.elementsFromPoint?.(x, y) ?? []) { const b = (el as HTMLElement).closest?.<HTMLElement>('[data-planet-key]'); if (b?.dataset.planetKey) return { id: b.dataset.planetKey, name: b.dataset.planetName || '' }; }
     return null;
   };
   const start = useRef<{ x: number; y: number; id: string; moved: boolean } | null>(null);
@@ -209,7 +211,12 @@ export function MoraHome({ geo, snapshot, onNavigate, onMora, place }: Props) {
     if (!s.moved) { open(o); return; }
     const d = drag; setDrag(null);
     if (d?.home) { const rest = objs.filter(x => x.id !== o.id); if (rest.length) setObjs(rest); else putAway(); return; }
-    if (d?.target) setChoice({ obj: o, planet: d.target.id, name: d.target.name, x: e.clientX, y: e.clientY });
+    if (d?.target) { setChoice({ obj: o, planet: d.target.id, name: d.target.name, x: e.clientX, y: e.clientY }); return; }
+    // Freier Raum: hier ablegen. Es bleibt liegen (auch nach Neuladen), bis du es wegräumst.
+    if (zone === 'universe' && (o.kind === 'mail' || o.kind === 'doc' || o.kind === 'event' || o.kind === 'task')) {
+      deskPlace({ id: o.id, kind: o.kind, title: o.title, meta: o.meta, excerpt: o.excerpt, mailId: o.mailId, date: o.date, x: e.clientX / window.innerWidth - 0.08, y: e.clientY / window.innerHeight - 0.05 });
+      const rest = objs.filter(x => x.id !== o.id); setObjs(rest);
+    }
   };
 
   // Neben ihrem Licht: eine kleine, ruhige Spalte echter Objekte (höchstens drei).
@@ -222,6 +229,7 @@ export function MoraHome({ geo, snapshot, onNavigate, onMora, place }: Props) {
 
   const body = <div className="mh" style={style} data-zone={zone} data-state={state} data-holo={geo.holo ? 'true' : undefined} data-portrait={portrait ? 'true' : undefined} data-testid="mora-home">
     {geo.holo ? <><span className="mh-emitter" aria-hidden /><span className="mh-cone" aria-hidden /></> : null}
+    {zone === 'universe' ? <WorkDesk mora={{ cx, cy, r }} onNavigate={onNavigate} snapshot={snapshot} /> : null}
     {beat ? <span key={beat} className="mh-beam" aria-hidden /> : null}
     {zone !== 'universe' ? <button type="button" className="mh-self" data-state={state} style={{ left: cx - r, top: cy - r, width: r * 2, height: r * 2 }} onClick={onMora} aria-label="MÔRA" title="MÔRA" data-testid="mora-here">
       <JadeMora size={r * 2} />

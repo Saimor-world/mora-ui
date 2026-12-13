@@ -1,43 +1,113 @@
-/* Abteilung = im Inneren des Planeten. Die Kamera fliegt hinein: der Planet wird zum runden Rahmen,
-   innen nur Name, wenige Räume, ein Weg zurück. Funktion unverändert, nur Form und Ruhe. */
-.ws-station { --in: min(80vmin, 700px); --k: calc(var(--in) / 260px); }
-.ws-station .ck-open__core > .glass-orb { top:50% !important; transform:translate(-50%,-50%) scale(2.7) !important; animation:ws-into .95s cubic-bezier(.3,.6,.2,1) both; }
-@media (min-height: 1000px) { .ws-station .ck-open__core > .glass-orb { transform:translate(-50%,-50%) scale(2.75) !important; } }
-@media (max-height: 760px) { .ws-station .ck-open__core > .glass-orb { transform:translate(-50%,-50%) scale(2.35) !important; } }
-@keyframes ws-into { from { scale:.26; opacity:.85; } to { scale:1; opacity:1; } }
-/* Ruhe: keine Bahnen, Lichter oder zweiten Eingänge um den Planeten */
-.ws-station .ws-path, .ws-station .ws-moons, .ws-station .ws-light, .ws-station > .ws-enter { display:none !important; }
+/* Abteilung = gelandet. Material, Farbe und Licht des Planeten sind die ganze Umgebung:
+   Himmel in seiner Farbe, gekrümmter Horizont, Boden aus seinem Glas. Räume sind Orte (eine Lichtung),
+   Ordner liegen als Steine mit Namen da, Unterlagen als Blätter. Funktion und Test-IDs unverändert. */
+.ws-station { --hz: 46dvh; }
+.ws-station .ck-open__core, .ws-station .ws-path, .ws-station .ws-moons, .ws-station .ws-light, .ws-station > .ws-enter, .ws-station .ws-crew { display:none !important; }
 
-/* Das Innere: ein dunkler, runder Raum, der Rand des Planeten bleibt als Rahmen sichtbar */
-.ws-deck { left:50% !important; top:50% !important; translate:-50% -50% !important; width:calc(var(--in) * .74) !important; height:calc(var(--in) * .74) !important; max-height:none !important;
-  border-radius:50% !important; padding:0 9% !important; border:0 !important; overflow:hidden !important;
-  display:flex !important; flex-direction:column !important; justify-content:center !important; align-items:center !important; gap:14px !important; padding-bottom:7% !important;
-  background:radial-gradient(circle,rgba(14,11,26,.9) 0 58%,rgba(14,11,26,.72) 70%,rgba(14,11,26,0) 100%) !important;
-  box-shadow:inset 0 0 60px rgba(185,168,255,.1) !important; animation:ws-inside .6s ease both .5s; }
-@keyframes ws-inside { from { opacity:0; scale:.92; } }
+/* --- Landschaft --- */
+.ws-land { position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
+.ws-land > span { position:absolute; display:block; }
+.ws-land__sky { inset:0; background:
+  radial-gradient(1px 1px at 12% 18%, #fff9 50%, transparent 51%), radial-gradient(1px 1px at 33% 9%, #fff7 50%, transparent 51%),
+  radial-gradient(1.2px 1.2px at 58% 14%, #fffa 50%, transparent 51%), radial-gradient(1px 1px at 81% 22%, #fff8 50%, transparent 51%),
+  radial-gradient(1px 1px at 91% 8%, #fff6 50%, transparent 51%), radial-gradient(1px 1px at 47% 27%, #fff5 50%, transparent 51%),
+  radial-gradient(120% 70% at 50% 100%, var(--pg, rgba(190,170,255,.32)) 0%, transparent 62%),
+  linear-gradient(180deg, #07070f 0%, #0d0c1c 40%, #1b1830 var(--hz), #1b1830 100%);
+  animation:ws-sky 1.1s ease both; }
+.ws-land__sun { left:50%; top:var(--hz); width:min(70vw,900px); aspect-ratio:1; translate:-50% -54%; border-radius:50%;
+  background:radial-gradient(circle, rgba(255,255,255,.26) 0%, var(--pg, rgba(190,170,255,.32)) 22%, transparent 62%); filter:blur(8px); animation:ws-sky 1.4s ease both; }
+.ws-land__ground { left:50%; top:var(--hz); width:340vmax; aspect-ratio:1; translate:-50% 0; border-radius:50%; overflow:hidden;
+  box-shadow:0 0 60px 10px var(--pg, rgba(190,170,255,.32)); animation:ws-land 1.1s cubic-bezier(.2,.7,.2,1) both; }
+.ws-land__ground img { position:absolute; left:50%; top:0; width:max(170vw,1500px); height:auto; translate:-50% -44%; filter:var(--pf, none) brightness(.86) saturate(1.1) contrast(1.08) blur(.4px); }
+.ws-land__ground::after { content:''; position:absolute; inset:0; border-radius:50%;
+  background:
+    radial-gradient(ellipse 40% 5% at 50% 0%, rgba(255,250,240,.32), transparent 70%),
+    linear-gradient(180deg, rgba(24,18,40,.05) 0px, rgba(24,18,40,.22) 120px, rgba(14,10,28,.5) 380px, rgba(8,6,18,.72) 700px); }
+.ws-land__ring { left:50%; top:calc(var(--hz) - 34dvh); width:150vw; height:46dvh; translate:-50% 0; rotate:-7deg; border-radius:50%;
+  border-top:1.5px solid rgba(255,255,255,.22); box-shadow:0 -6px 18px -8px var(--pg, rgba(190,170,255,.32)) inset, 0 -2px 30px -12px rgba(255,255,255,.25);
+  -webkit-mask:linear-gradient(90deg, transparent 4%, #000 30%, #000 70%, transparent 96%); mask:linear-gradient(90deg, transparent 4%, #000 30%, #000 70%, transparent 96%); animation:ws-sky 1.8s ease both; }
+.ws-land__haze { left:0; right:0; top:calc(var(--hz) - 9dvh); height:14dvh; background:linear-gradient(180deg, transparent, var(--pg, rgba(190,170,255,.32)) 70%, transparent); opacity:.55; filter:blur(10px); }
+.ws-land__rim { left:0; right:0; top:calc(var(--hz) - 40px); height:80px; background:radial-gradient(60% 50% at 50% 50%, rgba(255,255,255,.12), transparent 70%); filter:blur(6px); }
+@keyframes ws-land { from { translate:-50% 38dvh; } }
+@keyframes ws-sky { from { opacity:0; } }
+
+/* --- Bühne: alles auf einer Ebene über der Landschaft --- */
+.ws-station .ws-deck { position:fixed !important; inset:0 !important; left:0 !important; top:0 !important; translate:none !important; transform:none !important; width:auto !important; height:auto !important; max-height:none !important;
+  margin:0 !important; padding:0 !important; border:0 !important; border-radius:0 !important; background:none !important; box-shadow:none !important; overflow:visible !important;
+  display:block !important; z-index:2; pointer-events:none; animation:ws-sky .8s ease both .35s; }
 .ws-deck::-webkit-scrollbar { width:0; }
-.ws-deck__head { padding:0; }
-.ws-deck__eyebrow { color:rgba(200,190,240,.6) !important; letter-spacing:.2em !important; }
-.ws-deck .ws-title h2 { font-weight:500; }
-.ws-deck .ws-title h2:focus, .ws-deck .ws-title h2:focus-visible { outline:none !important; box-shadow:none !important; border-color:transparent !important; }
-.ws-deck__body { display:flex !important; flex-direction:column !important; align-items:center !important; gap:12px !important; width:100%; }
-/* Weniger: keine Werkzeugleiste, keine Crew, keine losen Einträge, keine Zahlenzeile im Raum */
-.ws-deck .ws-crew, .ws-deck .ws-room-door__meta, .ws-deck .ws-room-door small { display:none !important; }
-/* Liste und Details bleiben erreichbar, nur leiser */
-.ws-deck .ws-deck__tools { display:flex !important; justify-content:center; gap:6px !important; order:3; }
-.ws-deck .ws-deck__tools button { border:0 !important; background:none !important; color:rgba(220,212,245,.62) !important; font-size:12px !important; padding:4px 10px !important; min-height:0 !important; }
-.ws-deck .ws-deck__tools button:hover, .ws-deck .ws-deck__tools button:focus-visible { color:#f1ecff !important; }
-.ws-deck .ws-loose { background:none !important; border:0 !important; font-size:12px; color:rgba(220,212,245,.62); }
-/* Räume als ruhige Formen: ein Hauptraum, höchstens drei Ordner */
-.ws-deck .ws-rooms { width:auto !important; }
-.ws-room-door { border-radius:999px !important; padding:12px 26px !important; min-height:0 !important; width:auto !important;
-  background:rgba(200,190,240,.1) !important; border:1px solid rgba(200,190,240,.28) !important; box-shadow:none !important; }
-.ws-room-door__tag { display:none !important; }
-.ws-room-door b { font-weight:500; }
-.ws-deck__folders { width:100%; }
-.ws-folder-map { display:flex !important; flex-wrap:wrap !important; justify-content:center !important; border:0 !important; gap:8px !important; padding:0 !important; background:none !important; }
-.ws-folder-map button { border-radius:999px !important; padding:7px 16px 7px 12px !important; background:rgba(255,255,255,.035) !important; border:1px solid rgba(200,190,240,.16) !important; }
-/* Ruhiger Start, aber keine künstliche Obergrenze: mehr Ordner scrollen innen. */
-.ws-deck__folders { max-height:calc(var(--in) * .3); overflow:auto; scrollbar-width:none; }
+.ws-station .ws-deck__body, .ws-station .ws-deck__folders, .ws-station .ws-rooms, .ws-station .ws-folder-map { display:contents !important; }
+.ws-station .ws-deck button, .ws-station .ws-deck details, .ws-station .ws-deck__head { pointer-events:auto; }
 
-@media (prefers-reduced-motion: reduce) { .ws-station .ck-open__core > .glass-orb, .ws-deck { animation:none !important; } }
+/* Name leise oben */
+.ws-station .ws-deck__head { position:absolute !important; left:50%; top:clamp(28px,7dvh,70px); translate:-50% 0; text-align:center; padding:0 !important; }
+.ws-station .ws-deck__eyebrow { color:rgba(255,255,255,.5) !important; letter-spacing:.24em !important; font-size:10.5px !important; }
+.ws-station .ws-deck .ws-title { align-items:center !important; text-align:center; }
+.ws-station .ws-deck .ws-title h2 { font:420 clamp(26px,2.6vw,40px)/1.1 Journal,Georgia,serif !important; color:#fffaf2 !important; letter-spacing:-.01em; text-shadow:0 2px 24px rgba(0,0,0,.5); }
+.ws-station .ws-deck .ws-title h2:focus, .ws-station .ws-deck .ws-title h2:focus-visible { outline:none !important; box-shadow:none !important; }
+.ws-station .ws-deck .ws-title small, .ws-station .ws-deck .ws-title__n { color:rgba(255,255,255,.6) !important; font-size:12.5px !important; }
+
+/* Ein leiser Zugang zu Listen & Suche, oben rechts */
+.ws-station .ws-deck__tools { position:absolute !important; right:clamp(18px,2.4vw,36px); top:clamp(22px,3.2dvh,34px); display:flex !important; gap:0 !important; }
+.ws-station .ws-deck__tools button[aria-controls='dept-folder-map'] { display:none !important; }
+.ws-station .ws-deck__tools button { border:1px solid rgba(255,255,255,.16) !important; background:rgba(10,8,22,.28) !important; backdrop-filter:blur(10px); color:rgba(255,255,255,.78) !important;
+  font-size:12.5px !important; padding:8px 14px !important; min-height:0 !important; border-radius:999px !important; }
+.ws-station .ws-deck__tools button:hover, .ws-station .ws-deck__tools button:focus-visible { color:#fff !important; border-color:rgba(255,255,255,.4) !important; }
+
+/* Der Raum als Ort: eine Lichtung mit Lichtsäule */
+.ws-station .ws-room-door { position:absolute !important; left:50% !important; top:calc(var(--hz) + 15dvh) !important; translate:-50% -50%; width:clamp(260px,30vw,420px) !important; height:clamp(96px,14dvh,140px) !important;
+  min-height:0 !important; padding:0 !important; margin:0 !important; border:0 !important; border-radius:50% !important; display:grid !important; place-items:center !important; cursor:pointer;
+  background:radial-gradient(ellipse at 50% 50%, rgba(255,246,222,.42) 0%, rgba(255,236,200,.16) 45%, transparent 72%) !important;
+  box-shadow:none !important; color:#fffaf0 !important; transition:filter .3s ease; }
+.ws-station .ws-room-door::before { content:''; position:absolute; left:50%; bottom:50%; width:46%; height:22dvh; translate:-50% 0; pointer-events:none;
+  background:radial-gradient(ellipse 50% 100% at 50% 100%, rgba(255,244,214,.18), rgba(255,244,214,0) 70%); filter:blur(6px); }
+.ws-station .ws-room-door::after { content:''; position:absolute; left:50%; top:50%; width:clamp(70px,7vw,104px); height:clamp(52px,7dvh,76px); translate:-50% -100%; pointer-events:none;
+  border:2px solid rgba(255,244,214,.85); border-bottom:0; border-radius:999px 999px 0 0;
+  box-shadow:0 0 24px rgba(255,236,196,.55), inset 0 0 22px rgba(255,236,196,.35); background:linear-gradient(180deg, rgba(255,244,214,.14), rgba(255,244,214,.03)); }
+.ws-station .ws-room-door:hover, .ws-station .ws-room-door:focus-visible { filter:brightness(1.18); outline:none !important; }
+.ws-station .ws-room-door__main { position:absolute; top:calc(100% - 8px); left:50%; translate:-50% 0; display:flex; flex-direction:column; align-items:center; gap:2px; white-space:nowrap; }
+.ws-station .ws-room-door__tag { display:block !important; font-size:10px !important; letter-spacing:.2em; text-transform:uppercase; color:rgba(255,240,214,.7) !important; background:none !important; padding:0 !important; }
+.ws-station .ws-room-door b { font:500 clamp(15px,1.3vw,19px)/1.2 var(--br-font,system-ui) !important; color:#fffaf0 !important; text-shadow:0 2px 12px rgba(0,0,0,.6); }
+.ws-station .ws-room-door small, .ws-station .ws-room-door__meta { display:none !important; }
+
+/* Ordner: Steine mit Namen, verstreut auf dem Boden (weiter hinten kleiner) */
+.ws-station .ws-folder-map button { position:absolute !important; translate:-50% -50%; display:flex !important; flex-direction:column !important; align-items:center !important; gap:7px !important;
+  padding:0 !important; margin:0 !important; border:0 !important; background:none !important; box-shadow:none !important; border-radius:0 !important; min-height:0 !important; width:auto !important;
+  color:rgba(255,255,255,.86) !important; font-size:12.5px !important; white-space:nowrap; cursor:pointer; scale:var(--s,1); }
+.ws-station .ws-folder-map button::before { content:''; display:block; width:64px; height:34px; border-radius:52% 48% 46% 54% / 64% 60% 40% 36%;
+  background:radial-gradient(ellipse at 38% 26%, rgba(255,255,255,.55), rgba(205,198,214,.42) 36%, rgba(70,60,80,.7) 80%), var(--pg, rgba(190,170,255,.32));
+  box-shadow:0 10px 14px -4px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.18) inset; transition:translate .25s ease, box-shadow .25s ease; }
+.ws-station .ws-folder-map button:hover::before, .ws-station .ws-folder-map button:focus-visible::before, .ws-station .ws-folder-map button[aria-pressed='true']::before { translate:0 -3px; box-shadow:0 14px 18px -4px rgba(0,0,0,.6), 0 0 0 2px rgba(255,246,222,.7); }
+.ws-station .ws-folder-map button:focus-visible { outline:none !important; }
+.ws-station .ws-folder-map button > span:last-child { text-shadow:0 1px 8px rgba(0,0,0,.7); max-width:180px; overflow:hidden; text-overflow:ellipsis; }
+.ws-station .ws-folder-map__node { position:absolute !important; top:-4px; right:calc(50% - 36px); width:8px !important; height:8px !important; margin:0 !important; }
+.ws-station .ws-folder-map__node:not([data-watch='true']) { display:none !important; }
+.ws-station .ws-folder-map button:nth-child(1) { left:22%; top:calc(var(--hz) + 9dvh); --s:.92; }
+.ws-station .ws-folder-map button:nth-child(2) { left:78%; top:calc(var(--hz) + 10dvh); --s:.92; }
+.ws-station .ws-folder-map button:nth-child(3) { left:33%; top:calc(var(--hz) + 4.5dvh); --s:.8; }
+.ws-station .ws-folder-map button:nth-child(4) { left:67%; top:calc(var(--hz) + 4.5dvh); --s:.8; }
+.ws-station .ws-folder-map button:nth-child(5) { left:11%; top:calc(var(--hz) + 20dvh); --s:1; }
+.ws-station .ws-folder-map button:nth-child(6) { left:89%; top:calc(var(--hz) + 20dvh); --s:1; }
+.ws-station .ws-folder-map button:nth-child(7) { left:44%; top:calc(var(--hz) + 2.5dvh); --s:.72; }
+.ws-station .ws-folder-map button:nth-child(8) { left:56%; top:calc(var(--hz) + 2.5dvh); --s:.72; }
+.ws-station .ws-folder-map button:nth-child(n+9) { left:calc(8% + (var(--i,0) * 1%)); top:calc(var(--hz) + 32dvh); --s:.9; }
+
+/* Unterlagen: Blätter, die vorne auf dem Boden liegen */
+.ws-ground { position:absolute; left:50%; top:calc(var(--hz) + 33dvh); translate:-50% -50%; display:flex; gap:clamp(14px,2vw,30px); pointer-events:none; }
+.ws-ground__doc { pointer-events:auto; touch-action:none; display:flex; flex-direction:column; gap:4px; width:clamp(130px,12vw,170px); padding:10px 12px 12px; text-align:left; cursor:grab;
+  border:0; border-radius:12px 15px 13px 16px / 14px 12px 16px 13px; color:#1d2a26; background:linear-gradient(172deg,#fbfaf4,#e9eee6);
+  box-shadow:0 14px 22px -6px rgba(0,0,0,.6); transform:perspective(600px) rotateX(18deg); transition:transform .25s ease, box-shadow .25s ease; }
+.ws-ground__doc:nth-child(1) { rotate:-5deg; } .ws-ground__doc:nth-child(3) { rotate:4deg; }
+.ws-ground__doc:hover, .ws-ground__doc:focus-visible { transform:perspective(600px) rotateX(0deg) translateY(-6px); box-shadow:0 20px 30px -6px rgba(0,0,0,.6), 0 0 0 2px rgba(143,230,192,.7); outline:none; }
+.ws-ground__doc[data-pulling='true'] { transform:none; rotate:0deg; }
+.ws-ground__doc small { display:flex; align-items:center; gap:5px; font-size:10px; letter-spacing:.05em; color:#5f776f; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ws-ground__doc b { font-size:12.5px; font-weight:600; line-height:1.3; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+
+/* Einträge ohne Ordner: ein kleiner Korb am Rand */
+.ws-station .ws-deck .ws-loose { position:absolute !important; right:clamp(18px,3vw,44px); bottom:clamp(70px,10dvh,110px); max-width:260px; background:rgba(10,8,22,.35) !important; border:1px solid rgba(255,255,255,.14) !important;
+  border-radius:18px !important; padding:6px 12px !important; color:rgba(255,255,255,.75) !important; font-size:12px; backdrop-filter:blur(10px); }
+
+/* Hochformat: Horizont höher, Steine enger */
+@media (orientation: portrait) { .ws-station { --hz: 42dvh; } .ws-ground { top:calc(var(--hz) + 40dvh); } .ws-station .ws-room-door { top:calc(var(--hz) + 19dvh) !important; } }
+
+@media (prefers-reduced-motion: reduce) { .ws-land__ground, .ws-land__sky, .ws-land__sun, .ws-station .ws-deck { animation:none !important; } }
