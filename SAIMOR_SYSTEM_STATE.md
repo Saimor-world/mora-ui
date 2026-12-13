@@ -86,3 +86,9 @@ Die Dokumente im Ordner belegen eine gemeinsame Ablage. Verweise zur Originalmai
 ## Vor einer Freigabe
 
 Physisches iPad und Safari, kleine Fenster, Wechsel der Firma während laufender Änderungen sowie Rechte und Speicherung mit echtem Test-CORE prüfen. Die lokale Vorschau speichert Änderungen nur temporär. Sie enthält keinen Live-Nachtbericht, keine Live-Modellantworten und keine echten Buchungen. Die Fensterleiste für minimierte Dokumente gilt im jeweiligen Arbeitskontext. Die PDF-Ansicht erfordert einen bereitgestellten PDF-Inhalt. Die Übergangsanimation beim Verlassen der Abteilung und die optische Abstimmung von Post, Kalender und Aufgaben verdienen noch eine Abnahme. Für einen Release niemals den lokalen Vorschau-Build einsetzen.
+
+## 13.12.2026 · Funkbrücke auf 7f57aec
+
+Im Universe bleibt die Werkzeugleiste links. Post, nächster Schritt, Heute und der Funkplatz liegen im unteren Cockpit. „MÔRA, öffne Design und Studio“ wählt in der lokalen Vorschau einen sichtbaren Planeten. Der bestehende Öffnungsweg wird erst bei der Landung ausgelöst. Escape bricht den Flug ab. Reduzierte Bewegung überspringt die Animation.
+
+Lokaler Test mit Beispieldaten über scripts/qa/planet-flight.cjs, bridge-roundtrip.cjs, bridge-queues.cjs und case-roundtrip.cjs. Der Sprachtest simuliert das Erkennungsergebnis. Das Mikrofon setzt vom Gerät unterstützte lokale Erkennung voraus. Die vorhandene Spotlight-Anbindung kann eine einzelne navigate_department-Aktion an den Flug übergeben. Live-CORE, echtes Mikrofon, dauerhafte Serveraufträge und physisches iPad sind offen. Keine Änderung an CORE, Freigaben oder produktiver Entwurfsspeicherung.

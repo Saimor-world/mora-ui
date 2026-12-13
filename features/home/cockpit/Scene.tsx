@@ -327,7 +327,7 @@ export function PlanetSystem({
             data-active={active ? 'true' : undefined}
             data-activity={activity}
             data-watch={!quiet && mark?.watch ? 'true' : undefined}
-            data-planet-key={p.id} data-context={coreVisible && focusCase?.planet===p.id ? 'true' : undefined}
+            data-planet-key={p.id} data-planet-name={cleanTitle} data-context={coreVisible && focusCase?.planet===p.id ? 'true' : undefined}
             data-depth={sky ? (sky.depth >= 0.5 ? 'near' : 'far') : undefined}
             style={{
               left: `${s.x}px`,

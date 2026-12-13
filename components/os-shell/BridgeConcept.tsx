@@ -27,6 +27,9 @@ import { BookOpen } from 'lucide-react';
 import Link from 'next/link';
 import { BridgeWindowList } from './BridgeWindowList';
 import './bridge-concept.css';
+import './canopy.css';
+import {Canopy} from './Canopy';
+import {FlightRadio} from './FlightRadio';
 
 type Light = { id:string; label:string; date:string; kind:'Termin'|'Eintrag'; target:'calendar'|'today' };
 export function bridgeLights(snapshot: TodaySnapshot | null): Light[] {
@@ -339,6 +342,7 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
     .sort((a,b)=>a.x-b.x);
   return <nav className="os-dock bridge" data-variant="c" aria-label="Hauptnavigation" data-testid="os-dock">
     <div className="bridge__body" data-guide={guide ? "yes":undefined} data-testid="dock" data-active={active?'true':undefined} data-stage={moraOpen?'true':undefined}>
+      {activeId==='universe' && !phone && <Canopy/>}
       <svg className="bridge__hull" viewBox="0 0 1440 300" preserveAspectRatio="none" aria-hidden="true">
         <defs><linearGradient id="bridge-glass" x1="0" y1="0" x2="0" y2="1"><stop style={{stopColor:'var(--dw-top)'}} stopOpacity=".38" /><stop offset=".35" style={{stopColor:'var(--dw-mid)'}} stopOpacity=".7" /><stop offset="1" style={{stopColor:'var(--dw-bot)'}} stopOpacity=".95" /></linearGradient><linearGradient id="bridge-edge" x1="0" y1="0" x2="1" y2="0"><stop style={{stopColor:'var(--dw-rim)'}} stopOpacity=".12" /><stop offset=".3" style={{stopColor:'var(--dw-rim-hi)'}} stopOpacity=".6" /><stop offset=".5" style={{stopColor:'var(--dw-rim-hi)'}} stopOpacity="0" /><stop offset=".7" style={{stopColor:'var(--dw-rim-hi)'}} stopOpacity=".6" /><stop offset="1" style={{stopColor:'var(--dw-rim)'}} stopOpacity=".12" /></linearGradient></defs>
         <path d="M0 0 C220 5 300 64 720 64 C1140 64 1220 5 1440 0 L1440 300 L0 300 Z" fill="url(#bridge-glass)" />
@@ -435,7 +439,7 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
             <p className="bridge__voice" aria-live="polite">{shownCard ? shownCard.title : line}</p>
             {shownCard ? <>{shownCard.facts?.length ? <ul className="bridge__facts" data-testid="stage-facts">{shownCard.facts.map(f=><li key={f}>{f}</li>)}</ul> : null}<div className="bridge__field-card"><button type="button" data-primary="true" onClick={()=>openTarget(shownCard.primary.target)}>{shownCard.primary.label}</button>{shownCard.urgent?<button type="button" onClick={later}>Später</button>:null}</div></> : null}
             </>}
-            <div id={DOCK_ASK_SLOT} className="bridge__ask" onFocus={()=>setAsking(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setAsking(false);}}><button type="button" onClick={onMora} aria-label="MÔRA fragen" data-testid="dock-ask-open"><Search size={15} strokeWidth={1.75} aria-hidden="true" /><span>MÔRA</span><kbd>M</kbd></button></div>
+            <div id={DOCK_ASK_SLOT} className="bridge__ask" onFocus={()=>setAsking(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setAsking(false);}}>{activeId==='universe'&&!phone&&!moraOpen?<FlightRadio key={bridgeScope} ask={onMora}/>:(<button type="button" onClick={onMora} aria-label="MÔRA fragen" data-testid="dock-ask-open"><Search size={15} strokeWidth={1.75} aria-hidden="true" /><span>MÔRA</span><kbd>M</kbd></button>)}</div>
           </div>
         </div>
         {lakeLights.slice(2,3).map(light)}
