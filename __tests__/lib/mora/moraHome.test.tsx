@@ -1,65 +1,80 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { buildShipTodaySnapshot } from '@/lib/universe/shipDepartments';
-import { busiest, docRows, eventRows, mailRows, moraIntent, releases, taskRows, traces, MORA_INTENT_EVENT } from '@/lib/mora/moraHome';
+import { busiest, docRows, eventRows, excerptOf, mailRows, moraFetch, moraIntent, releases, requestMoraFetch, taskRows, traces } from '@/lib/mora/moraHome';
 import { MoraHome, moraGeometry } from '@/components/os-shell/MoraHome';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 
 const snap = buildShipTodaySnapshot('company-local-demo', 'user-demo-local', 'tenant-demo', new Date('2026-12-13T10:00:00+01:00'));
 
-describe('MÔRAs Zuhause: Daten aus dem echten Snapshot', () => {
-  it('versteht freie Sätze als Werkzeug', () => {
-    expect(moraIntent('MÔRA, wie sieht es mit den Mails aus?')).toBe('mails');
-    expect(moraIntent('Was steht heute an? Termine')).toBe('termine');
-    expect(moraIntent('Wo ist am meisten los?')).toBe('los');
-    expect(moraIntent('Zeig mir die Finanzen')).toBe('finanzen');
-    expect(moraIntent('Öffne Unbekannt')).toBeNull();
+describe('MÔRA holt, was du sehen willst – nur echte Objekte', () => {
+  it('Satz → echtes Objekt, höchstens drei', () => {
+    const offer = moraFetch('ich möchte das Angebot sehen', snap);
+    expect(offer.kind === 'items' && offer.items.map(i => i.id)).toEqual(['ship-doc-journal']);
+    const lea = moraFetch('zeig mir die Mail von Lea', snap);
+    expect(lea.kind === 'items' && lea.items[0].kind).toBe('mail');
+    const ev = moraFetch('zeig mir die Termine heute', snap);
+    expect(ev.kind === 'items' && ev.items.length).toBe(3);
+    expect(moraFetch('was hast du gemacht?', snap).kind).toBe('spuren');
+    expect(moraFetch('was wartet auf mich?', snap).kind).toBe('freigabe');
+    expect(moraFetch('Öffne Unbekannt', snap).kind).toBe('none');
   });
-  it('liest Post, Termine, Aufgaben, Dokumente ohne zu erfinden', () => {
-    const mails = mailRows(snap);
-    expect(mails[0].title).toBe('Sommerjournal · Acht Seiten mehr?');
-    expect(mails.every(m => snap.mail.items.some(i => i.id === m.id))).toBe(true);
+  it('Auszüge stammen aus dem echten Text', () => {
+    expect(excerptOf('# Sommerjournal\n\nHaus am See · Angebot A-026', 'Sommerjournal')).toBe('Haus am See · Angebot A-026');
+  });
+  it('Zeilen, Lage, Spuren, Freigaben haben Belege aus echten Mails', () => {
+    expect(mailRows(snap)[0].title).toBe('Sommerjournal · Acht Seiten mehr?');
     expect(eventRows(snap).map(e => e.title)).toContain('Teamrunde');
     expect(taskRows(snap).length).toBeGreaterThan(0);
     expect(docRows(snap).length).toBeGreaterThan(0);
-  });
-  it('Lage, Spuren und Freigaben haben Belege aus echten Mails', () => {
     expect(busiest(snap)?.name).toBeTruthy();
     for (const t of traces(snap)) if (t.evidence) expect(snap.mail.items.some(m => m.id === t.evidence!.id)).toBe(true);
-    const r = releases(snap);
-    expect(r.length).toBeGreaterThan(0);
-    for (const x of r) expect(snap.mail.items.some(m => m.id === x.evidence.id)).toBe(true);
+    for (const x of releases(snap)) expect(snap.mail.items.some(m => m.id === x.evidence.id)).toBe(true);
+    expect(moraIntent('Wo ist am meisten los?')).toBe('los');
   });
-  it('wohnt nur ab Tablet-Breite und nie über dem Eingabefeld', () => {
+  it('genau ein Ort: Universe über dem Wasser, Brücke als Projektion, neben Planet/Arbeitsfläche', () => {
     expect(moraGeometry(700, 900, { left: 0, top: 600, width: 300 })).toBeNull();
-    const g = moraGeometry(1180, 820, { left: 432, top: 590, width: 315 })!;
-    expect(g.cy + g.r).toBeLessThan(590);
-    const p = moraGeometry(820, 1180, { left: 606, top: 850, width: 198 })!;
-    expect(p.portrait).toBe(true);
+    const sky = moraGeometry(1180, 820, { left: 432, top: 590, width: 315 })!;
+    const bridge = moraGeometry(1180, 820, { left: 432, top: 590, width: 315 }, 'universe', null, true)!;
+    expect(sky.holo).toBeFalsy(); expect(bridge.holo).toBe(true);
+    expect(sky.cy).toBeLessThan(bridge.cy);
+    const deck = moraGeometry(1180, 820, null, 'deck', { left: 250, top: 70, width: 680, height: 680 })!;
+    expect(deck.cx - deck.r).toBeGreaterThan(930);
+    const work = moraGeometry(1180, 820, null, 'work', { left: 60, top: 82, width: 1060, height: 300 })!;
+    expect(work.cy - work.r).toBeGreaterThan(382);
   });
 });
 
-describe('MoraHome', () => {
-  beforeEach(() => { window.matchMedia = jest.fn().mockImplementation((q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener: jest.fn(), removeEventListener: jest.fn() })); });
-  it('Werkzeug Post: Fenster wächst aus ihr, echte Mail öffnet die Post', () => {
-    jest.useFakeTimers();
-    render(<MoraHome geo={{ cx: 590, cy: 500, r: 80, portrait: false }} snapshot={snap} onNavigate={jest.fn()} place="universe" />);
-    fireEvent.click(screen.getByTestId('mora-tool-mails'));
-    act(() => { jest.runAllTimers(); });
-    expect(screen.getByTestId('mora-projection')).toHaveAttribute('data-show', 'true');
-    fireEvent.click(screen.getByTestId('mora-row-' + snap.mail.items[0].id));
+describe('MoraHome: Gesten', () => {
+  beforeEach(() => { window.matchMedia = jest.fn().mockImplementation((q: string) => ({ matches: false, media: q, addEventListener: jest.fn(), removeEventListener: jest.fn() })); });
+  const geo = { cx: 590, cy: 420, r: 34, portrait: false, zone: 'universe' as const, side: 1 as const };
+  it('Anfrage → Objekt neben ihr; Tippen öffnet die echte Mail in der Post', () => {
+    render(<MoraHome geo={geo} snapshot={snap} onNavigate={jest.fn()} place="universe" />);
+    let handled = false;
+    act(() => { handled = requestMoraFetch('zeig mir die Mail von Lea'); });
+    expect(handled).toBe(true);
+    const card = screen.getByTestId('mora-card-ship-mail-journal');
+    fireEvent.pointerDown(card, { clientX: 700, clientY: 400 });
+    fireEvent.pointerUp(card, { clientX: 700, clientY: 400 });
     expect(useOsShellStore.getState().activeFeatureId).toBe('post');
-    jest.useRealTimers();
+    expect(screen.queryByTestId('mora-hand')).toBeNull();
   });
-  it('Freigabe nur lokal vermerkt, Satz aus dem Funk kommt an', () => {
-    jest.useFakeTimers();
-    render(<MoraHome geo={{ cx: 590, cy: 500, r: 80, portrait: false }} snapshot={snap} onNavigate={jest.fn()} place="universe" />);
-    fireEvent.click(screen.getByTestId('mora-freigabe'));
-    act(() => { jest.runAllTimers(); });
+  it('Unbekanntes bleibt beim Funk (kein Objekt), Freigabe nur lokal', () => {
+    render(<MoraHome geo={geo} snapshot={snap} onNavigate={jest.fn()} place="universe" />);
+    let handled = true;
+    act(() => { handled = requestMoraFetch('Öffne Unbekannt'); });
+    expect(handled).toBe(false);
+    act(() => { requestMoraFetch('was wartet auf mich?'); });
     fireEvent.click(screen.getAllByRole('button', { name: 'Freigeben' })[0]);
-    expect(screen.getByText(/lokal vermerkt/)).toBeInTheDocument();
-    act(() => { window.dispatchEvent(new CustomEvent(MORA_INTENT_EVENT, { detail: 'termine' })); jest.runAllTimers(); });
-    expect(screen.getByRole('dialog', { name: /Termine/ })).toBeInTheDocument();
+    expect(screen.getByText(/freigegeben · lokal/)).toBeInTheDocument();
+  });
+  it('Escape legt alles weg', () => {
+    jest.useFakeTimers();
+    render(<MoraHome geo={geo} snapshot={snap} onNavigate={jest.fn()} place="universe" />);
+    act(() => { requestMoraFetch('ich möchte das Angebot sehen'); });
+    expect(screen.getByTestId('mora-card-ship-doc-journal')).toBeInTheDocument();
+    act(() => { fireEvent.keyDown(window, { key: 'Escape' }); jest.runAllTimers(); });
+    expect(screen.queryByTestId('mora-hand')).toBeNull();
     jest.useRealTimers();
   });
 });

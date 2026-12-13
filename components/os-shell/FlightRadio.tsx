@@ -3,7 +3,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {Mic,ArrowUpRight,AudioLines,X} from 'lucide-react';
 import {destination,visiblePlanets,flyToPlanet,stopFlight} from '@/lib/mora/planetFlight';
 import {universeNavigationScope} from '@/lib/lea/universeFocus';
-import {moraIntent,requestMoraIntent} from '@/lib/mora/moraHome';
+import {requestMoraFetch} from '@/lib/mora/moraHome';
 
 type Speech={lang:string;processLocally?:boolean;start():void;abort():void;onend:()=>void;onerror:()=>void;onresult:(e:{results:ArrayLike<ArrayLike<{transcript:string}>>})=>void};
 type Browser={SpeechRecognition?:new()=>Speech;webkitSpeechRecognition?:new()=>Speech};
@@ -17,10 +17,10 @@ export function FlightRadio({ask}:{ask:()=>void}){
   stop();
   if(scope!==universeNavigationScope())return;
   const planets=visiblePlanets(),matches=destination(line,planets);
-  // Kein eindeutiger Planet, aber ein Werkzeug (Post, Termine, …): MÔRA zeigt es aus ihrem Körper.
-  const intent=matches.length!==1?moraIntent(line):null;
-  if(intent&&document.querySelector('[data-testid="mora-home"]')){set('');say('');input.current?.blur();requestMoraIntent(intent);return}
-  if(matches.length!==1){say(!planets.length?'Zurück ins Universe, um einen Planeten zu wählen.':matches.length?'Bitte den ganzen Namen nennen.':'Sichtbare Abteilung nennen, z. B. „'+planets[0].name+'“.');return}
+  // Kein Planet gemeint: MÔRA holt, was du sehen willst, aus dem Dock (Mail, Termin, Dokument, Spuren, Freigaben).
+  const home=!!document.querySelector('[data-testid="mora-home"]');
+  if(!matches.length&&home&&requestMoraFetch(line)){set('');say('');input.current?.blur();return}
+  if(matches.length!==1){say(!planets.length?'Zurück ins Universe, um einen Planeten zu wählen.':matches.length?'Bitte den ganzen Namen nennen.':home?'Das finde ich nicht. Meinst du eine Mail, einen Termin, ein Dokument oder eine Abteilung?':'Sichtbare Abteilung nennen, z. B. „'+planets[0].name+'“.');return}
   const target=matches[0];
   fly(true);say('Anflug · '+target.name);
   if(!flyToPlanet(target.id,scope,ok=>{fly(false);say('');if(ok)set('')})){fly(false);say('Ziel aktuell nicht erreichbar.')}
@@ -41,7 +41,7 @@ export function FlightRadio({ask}:{ask:()=>void}){
  }
  return <form className="flight-radio" aria-label="Funk mit MÔRA" onSubmit={e=>{e.preventDefault();if(!flying)go(text)}} onKeyDown={e=>{if(e.key==='Escape'){stop();set('');say('');input.current?.blur();e.stopPropagation()}}}>
  <button type="button" onClick={ask} aria-label="MÔRA fragen" title="MÔRA fragen" data-testid="dock-ask-open"><AudioLines/></button>
- <input ref={input} value={text} readOnly={flying} placeholder="MÔRA, öffne …"  aria-label="Planet mit MÔRA öffnen" maxLength={140} onChange={e=>{set(e.target.value);say('')}}/>
+ <input ref={input} value={text} readOnly={flying} placeholder="MÔRA, zeig mir …"  aria-label="Planet mit MÔRA öffnen" maxLength={140} onChange={e=>{set(e.target.value);say('')}}/>
  {text&&!listening?<button type="submit" aria-label="Anflug starten"><ArrowUpRight/></button>:<button type="button" onClick={talk} aria-pressed={listening} aria-label="Lokaler Sprechfunk" title="Lokale Spracherkennung starten">{listening?<X/>:<Mic/>}</button>}
  {hint&&<output onClick={()=>{if(!flying){stop();say('');input.current?.focus()}}}>{hint}</output>}
  </form>

@@ -21,3 +21,11 @@
 .task-agenda i { border-color:#6d5a96 !important; }
 .task-agenda i[data-status=done], .task-agenda i[data-status=in_progress] { background:#5b4791 !important; }
 .task-agenda :is(input,select,button):focus-visible { outline-color:#5b4791 !important; }
+
+/* Nachtwache: kleiner natürlicher Lebensraum – Mondlicht hinter dem Ast, zwei Blätter, etwas Moos */
+.cockpit-agent--nightwatch { position:relative; isolation:isolate; }
+.cockpit-agent--nightwatch::before { content:''; position:absolute; z-index:-1; pointer-events:none; left:calc(50% - 118px); bottom:-4px; width:120px; height:70px;
+  background:radial-gradient(38px 38px at 58% 36%,rgba(236,232,210,.16),transparent 70%), radial-gradient(60px 14px at 52% 92%,rgba(110,150,110,.22),transparent 75%); }
+.cockpit-agent--nightwatch::after { content:''; position:absolute; z-index:0; pointer-events:none; left:calc(50% - 100px); bottom:6px; width:10px; height:6px;
+  border-radius:0 100% 0 100%; background:rgba(120,165,120,.55); rotate:-24deg;
+  box-shadow:58px -3px 0 -1px rgba(120,165,120,.45), 30px 4px 0 -2px rgba(140,180,130,.35); }

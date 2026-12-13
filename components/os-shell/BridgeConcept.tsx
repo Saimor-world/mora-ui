@@ -175,7 +175,8 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
   // Ab Tablet-Breite (auch iPad hoch, das sonst das schmale Dock bekommt) wohnt sie groß in der Mitte.
   const [tabletUp,setTabletUp]=useState(false);
   useEffect(()=>{if(typeof window==='undefined'||typeof window.matchMedia!=='function')return;const q=window.matchMedia('(min-width: 768px)');const f=()=>setTabletUp(q.matches);f();q.addEventListener?.('change',f);return()=>q.removeEventListener?.('change',f);},[]);
-  const home=useMoraHome(heartRef, tabletUp && (activeId==='universe' || activeId==='home'));
+  const here=useMoraHome(heartRef, tabletUp && (activeId==='universe' || activeId==='home'));
+  const home=here?.zone==='universe'?here:null;
   const [flight,setFlight]=useState<{x:number;y:number}|null>(null);
   useLayoutEffect(()=>{
     if(target.kind==='dock'){setFlight(null);return;}
@@ -431,9 +432,9 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
           <span className="bridge__aura" aria-hidden="true"><i /><i /><i /><i /></span>
           <button ref={moraRef} type="button" className={home?'bridge__mora bridge__mora--home':'bridge__mora'} data-flying={flight?'true':undefined} style={{...(home?{position:'fixed' as const,left:home.cx-home.r,top:home.cy-home.r,bottom:'auto',right:'auto',width:home.r*2,height:home.r*2,margin:0}:{}),...(flight?{transform:`translate(${flight.x}px, ${flight.y}px) scale(${home&&flightScale>1?1:flightScale})`}:{})}} aria-pressed={moraOpen} aria-label={guide && flight ? 'MÔRA · Originalbeleg öffnen' : 'MÔRA'} onClick={()=>{
             if(guide && flight && sample){setPeek('');openMail(readingId ?? (unreadChange ? sample.item.reply : sample.item.mail))}else onMora();
-          }} data-testid="dock-mora" ><span data-testid="mora-mark">{home?<JadeMora size={home.r*2} mood={mood} holo />:<JadeMora size={phone?84:130} mood={mood} />}</span>{phone?null:<span className="bridge__mora-reflect" data-testid="mora-reflection" aria-hidden="true">{/* eslint-disable-next-line @next/next/no-img-element */}
+          }} data-testid="dock-mora" ><span data-testid="mora-mark">{home?<JadeMora size={home.r*2} mood={mood} />:<JadeMora size={phone?84:130} mood={mood} />}</span>{phone?null:<span className="bridge__mora-reflect" data-testid="mora-reflection" aria-hidden="true">{/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={JADE_MORA_SRC} alt="" width={100} height={100} draggable={false} /></span>}</button>
-          {home ? <MoraHome geo={home} snapshot={snapshot} onNavigate={onNavigate} place={activeId} /> : null}
+          {here ? <MoraHome geo={here} snapshot={snapshot} onNavigate={onNavigate} onMora={onMora} place={activeId} /> : null}
           <div className="bridge__field" data-field="mora" data-kind={shownCard?.kind} data-urgent={shownCard?.urgent?'true':undefined}>
             
             {sample ? <div className="bridge-next" aria-live="polite">

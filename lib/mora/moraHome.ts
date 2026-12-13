@@ -6,7 +6,6 @@ import type { TodaySnapshot, TodayMailItem, TodayTask, TodayCalendarEvent } from
 import { CANONICAL_SHIP_DEPARTMENTS } from '@/lib/universe/shipDepartments';
 
 export type MoraIntent = 'mails' | 'termine' | 'aufgaben' | 'dokumente' | 'finanzen' | 'los';
-export const MORA_INTENT_EVENT = 'saimor:mora-intent';
 export const MORA_INTENTS: MoraIntent[] = ['mails', 'termine', 'aufgaben', 'dokumente', 'finanzen', 'los'];
 
 const norm = (s: string) => s.toLocaleLowerCase('de').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -21,9 +20,6 @@ export function moraIntent(line: string): MoraIntent | null {
   if (/(dokument|unterlage|datei|ordner|akte)/.test(t)) return 'dokumente';
   if (/(finanz|geld|budget|rechnung|liquid|konto)/.test(t)) return 'finanzen';
   return null;
-}
-export function requestMoraIntent(intent: MoraIntent) {
-  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(MORA_INTENT_EVENT, { detail: intent }));
 }
 
 export const clean = (t?: string | null) => (t ?? '').replace(/\[(fiktiv)\]|\((fiktiv)\)/gi, '').trim();
@@ -41,12 +37,18 @@ export function deptName(id?: string | null): string {
   return '';
 }
 
-export type Row = { id: string; title: string; meta: string; kind: 'mail' | 'task' | 'event' | 'doc'; unread?: boolean; late?: boolean; date?: string };
+export type Row = { id: string; title: string; meta: string; kind: 'mail' | 'task' | 'event' | 'doc'; unread?: boolean; late?: boolean; date?: string; excerpt?: string };
+/** Erste echte Zeilen eines Textes (Markdown entfernt), nichts dazuerfunden. */
+export function excerptOf(text?: string | null, title = '', n = 150): string {
+  const lines = (text ?? '').split('\n').map(l => l.replace(/^#+\s*|^[-*]\s+|\*\*|__|`/g, '').trim()).filter(Boolean);
+  const body = lines.filter((l, i) => !(i === 0 && title && norm(title).includes(norm(l)))).join(' · ');
+  return body.length > n ? body.slice(0, n - 1).trimEnd() + '…' : body;
+}
 
 export function mailRows(s: TodaySnapshot | null, n = 5): Row[] {
   if (!s || !ok(s.mail)) return [];
   return [...s.mail.items].sort((a, b) => (b.received_at ?? '').localeCompare(a.received_at ?? '')).slice(0, n)
-    .map((m: TodayMailItem) => ({ id: m.id, kind: 'mail', title: clean(m.subject) || '(ohne Betreff)', unread: !m.read,
+    .map((m: TodayMailItem) => ({ id: m.id, kind: 'mail', title: clean(m.subject) || '(ohne Betreff)', unread: !m.read, excerpt: excerptOf((m as { snippet?: string }).snippet),
       meta: [clean(m.from).split('·')[0].trim(), hm(m.received_at), deptName(m.department_id)].filter(Boolean).join(' · ') }));
 }
 export function eventRows(s: TodaySnapshot | null, n = 5): Row[] {
@@ -127,4 +129,51 @@ export function releases(s: TodaySnapshot | null): Release[] {
   for (const m of mails) if (/(freigabe|abnahme|pruef|prüf)/i.test(norm(m.subject ?? '')) && !out.some(o => o.evidence.id === m.id))
     out.push({ id: 'mail-' + m.id, title: clean(m.subject), why: `${clean(m.from).split('·')[0].trim()} bittet um deine Prüfung`, evidence: { kind: 'mail', id: m.id, label: 'Beleg: Originalmail' } });
   return out;
+}
+
+/** Alle Unterlagen aller Abteilungen (für die Suche „ich möchte … sehen“). */
+export function allDocRows(): Row[] {
+  const out: Row[] = [];
+  for (const d of CANONICAL_SHIP_DEPARTMENTS) for (const f of d.folders ?? []) for (const doc of f.docs)
+    out.push({ id: doc.id, kind: 'doc', title: clean(doc.title), meta: `${d.name} · ${clean(f.name)}`, excerpt: excerptOf(doc.content, doc.title) });
+  return out;
+}
+
+/** Was MÔRA auf einen Satz hin aus dem Dock holt: höchstens drei Dinge, oder Spuren/Freigaben/Lage, oder nichts. */
+export type MoraFetch =
+  | { kind: 'items'; items: Row[]; say: string }
+  | { kind: 'spuren' | 'freigabe' | 'los'; say: string }
+  | { kind: 'none'; say: string };
+const STOP = new Set(('mora zeig zeige zeigst mir mal bitte die der das den dem des von vom zum zur ich moechte will wuerde gern gerne sehen anschauen ansehen oeffne oeffnen hol hole her ' +
+  'mein meine meinen was wie wo gibt es ist sind fuer und mit an auf aus heute jetzt neue neuen neueste letzte letzten ' +
+  'mail mails email e-mail post nachricht nachrichten termin termine kalender dokument dokumente unterlage unterlagen datei dateien aufgabe aufgaben eintrag eintraege').split(' '));
+const KIND_HINT: [RegExp, Row['kind']][] = [[/(mail|post|nachricht|schreiben von)/, 'mail'], [/(termin|kalender|meeting|treffen)/, 'event'], [/(aufgabe|to-?do|eintrag|erledigen)/, 'task'], [/(dokument|unterlage|datei|angebot|vertrag|konzept|manifest|akte)/, 'doc']];
+export function moraFetch(line: string, s: TodaySnapshot | null): MoraFetch {
+  const t = norm(line).replace(/[^\p{L}\p{N}\s-]/gu, ' ');
+  if (!t.trim()) return { kind: 'none', say: '' };
+  if (/(was hast du (gemacht|erledigt|getan)|waehrend ich weg|was ist passiert|spuren|was war los)/.test(t)) return { kind: 'spuren', say: 'Das habe ich weitergeführt, während du weg warst.' };
+  if (/(was wartet|wartet auf mich|freigabe|freigeben|was muss ich (pruefen|entscheiden))/.test(t)) return { kind: 'freigabe', say: 'Das wartet auf deine Freigabe.' };
+  if (/(am meisten los|wo brennt|wo ist .*los)/.test(t)) return { kind: 'los', say: '' };
+  const hint = KIND_HINT.find(([re]) => re.test(t))?.[1];
+  const words = t.split(/\s+/).filter(w => w.length > 2 && !STOP.has(w));
+  const pool: Row[] = [...mailRows(s, 50), ...eventRows(s, 50), ...taskRows(s, 50), ...allDocRows()];
+  const score = (r: Row) => { const h = norm(`${r.title} ${r.meta}`); return words.reduce((n, w) => n + (h.includes(w) ? 1 : 0), 0); };
+  let items: Row[];
+  if (words.length) {
+    const hits = pool.map(r => ({ r, n: score(r) + (r.kind === hint ? 0.5 : 0) })).filter(x => x.n >= 1).sort((a, b) => b.n - a.n);
+    const best = hits[0]?.n ?? 0;
+    items = hits.filter(x => x.n >= best - 0.5).map(x => x.r);
+    if (hint && items.some(r => r.kind === hint)) items = items.filter(r => r.kind === hint);
+  } else items = hint ? pool.filter(r => r.kind === hint) : [];
+  items = items.slice(0, 3);
+  if (!items.length) return { kind: 'none', say: hint ? 'Dazu finde ich gerade nichts.' : 'Das finde ich nicht. Meinst du eine Mail, einen Termin, ein Dokument oder eine Abteilung?' };
+  return { kind: 'items', items, say: '' };
+}
+/** Anfrage an MÔRA (synchron): true, wenn sie etwas holt oder antwortet. */
+export const MORA_FETCH_EVENT = 'saimor:mora-fetch';
+export function requestMoraFetch(line: string): boolean {
+  if (typeof window === 'undefined') return false;
+  const detail = { line, handled: false };
+  window.dispatchEvent(new CustomEvent(MORA_FETCH_EVENT, { detail }));
+  return detail.handled;
 }

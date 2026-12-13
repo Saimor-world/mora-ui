@@ -1,22 +1,43 @@
-/* Organische Formen (Dezember 2026): keine Rechtecke. Kiesel, Blätter, Tropfen. Funktion unverändert. */
-/* Abteilung nach dem Flug: das Deck ist ein großer, flacher Kiesel */
-.ws-deck { border-radius:46% 54% 44% 56% / 26% 22% 30% 34% !important; padding:34px clamp(40px,6%,64px) 34px !important;
-  background:radial-gradient(120% 90% at 30% 0%,rgba(200,180,255,.12),transparent 55%),linear-gradient(170deg,rgba(44,32,66,.9),rgba(18,14,30,.93)) !important;
-  border:1px solid rgba(200,180,255,.3) !important; box-shadow:0 0 60px rgba(169,160,255,.12),0 30px 70px rgba(6,4,16,.55) !important; }
+/* Abteilung = im Inneren des Planeten. Die Kamera fliegt hinein: der Planet wird zum runden Rahmen,
+   innen nur Name, wenige Räume, ein Weg zurück. Funktion unverändert, nur Form und Ruhe. */
+.ws-station { --in: min(80vmin, 700px); --k: calc(var(--in) / 260px); }
+.ws-station .ck-open__core > .glass-orb { top:50% !important; transform:translate(-50%,-50%) scale(2.7) !important; animation:ws-into .95s cubic-bezier(.3,.6,.2,1) both; }
+@media (min-height: 1000px) { .ws-station .ck-open__core > .glass-orb { transform:translate(-50%,-50%) scale(2.75) !important; } }
+@media (max-height: 760px) { .ws-station .ck-open__core > .glass-orb { transform:translate(-50%,-50%) scale(2.35) !important; } }
+@keyframes ws-into { from { scale:.26; opacity:.85; } to { scale:1; opacity:1; } }
+/* Ruhe: keine Bahnen, Lichter oder zweiten Eingänge um den Planeten */
+.ws-station .ws-path, .ws-station .ws-moons, .ws-station .ws-light, .ws-station > .ws-enter { display:none !important; }
+
+/* Das Innere: ein dunkler, runder Raum, der Rand des Planeten bleibt als Rahmen sichtbar */
+.ws-deck { left:50% !important; top:50% !important; translate:-50% -50% !important; width:calc(var(--in) * .74) !important; height:calc(var(--in) * .74) !important; max-height:none !important;
+  border-radius:50% !important; padding:0 9% !important; border:0 !important; overflow:hidden !important;
+  display:flex !important; flex-direction:column !important; justify-content:center !important; align-items:center !important; gap:14px !important; padding-bottom:7% !important;
+  background:radial-gradient(circle,rgba(14,11,26,.9) 0 58%,rgba(14,11,26,.72) 70%,rgba(14,11,26,0) 100%) !important;
+  box-shadow:inset 0 0 60px rgba(185,168,255,.1) !important; animation:ws-inside .6s ease both .5s; }
+@keyframes ws-inside { from { opacity:0; scale:.92; } }
 .ws-deck::-webkit-scrollbar { width:0; }
-.ws-deck__head { padding:0 4%; }
-.ws-deck .ws-title h2:focus-visible, .ws-deck .ws-title h2:focus { border-radius:999px; outline-offset:4px; }
-/* Arbeitsraum: ein Blatt */
-.ws-room-door { border-radius:22px 110px 22px 110px / 22px 80px 22px 80px !important; padding:18px 26px !important;
-  background:linear-gradient(150deg,rgba(80,60,118,.5),rgba(30,22,48,.78)) !important; }
-.ws-room-door__go { border-radius:60% 40% 55% 45% / 70% 60% 40% 30% !important; padding:9px 18px !important; }
-/* Ordner: Kiesel in einer Reihe */
-.ws-folder-map button { border-radius:999px !important; padding:6px 16px 6px 12px !important; background:rgba(255,255,255,.04); border:1px solid rgba(200,180,255,.16) !important; }
-.ws-folder-map button:nth-child(odd) { border-radius:58% 42% 52% 48% / 62% 56% 44% 38% !important; }
-.ws-folder-map button:nth-child(even) { border-radius:44% 56% 46% 54% / 52% 64% 36% 48% !important; }
-.ws-folder-map { border:0 !important; gap:8px !important; }
-.ws-deck__tools button { border-radius:60% 40% 55% 45% / 65% 60% 40% 35% !important; min-height:40px; padding-inline:16px !important; }
-.ws-loose { border-radius:40px / 28px !important; }
-.ws-loose button { border-radius:999px !important; }
-.ws-crew { border-top-color:transparent !important; }
-.ws-crew__chip { border-radius:60% 40% 55% 45% / 70% 60% 40% 30% !important; }
+.ws-deck__head { padding:0; }
+.ws-deck__eyebrow { color:rgba(200,190,240,.6) !important; letter-spacing:.2em !important; }
+.ws-deck .ws-title h2 { font-weight:500; }
+.ws-deck .ws-title h2:focus, .ws-deck .ws-title h2:focus-visible { outline:none !important; box-shadow:none !important; border-color:transparent !important; }
+.ws-deck__body { display:flex !important; flex-direction:column !important; align-items:center !important; gap:12px !important; width:100%; }
+/* Weniger: keine Werkzeugleiste, keine Crew, keine losen Einträge, keine Zahlenzeile im Raum */
+.ws-deck .ws-crew, .ws-deck .ws-room-door__meta, .ws-deck .ws-room-door small { display:none !important; }
+/* Liste und Details bleiben erreichbar, nur leiser */
+.ws-deck .ws-deck__tools { display:flex !important; justify-content:center; gap:6px !important; order:3; }
+.ws-deck .ws-deck__tools button { border:0 !important; background:none !important; color:rgba(220,212,245,.62) !important; font-size:12px !important; padding:4px 10px !important; min-height:0 !important; }
+.ws-deck .ws-deck__tools button:hover, .ws-deck .ws-deck__tools button:focus-visible { color:#f1ecff !important; }
+.ws-deck .ws-loose { background:none !important; border:0 !important; font-size:12px; color:rgba(220,212,245,.62); }
+/* Räume als ruhige Formen: ein Hauptraum, höchstens drei Ordner */
+.ws-deck .ws-rooms { width:auto !important; }
+.ws-room-door { border-radius:999px !important; padding:12px 26px !important; min-height:0 !important; width:auto !important;
+  background:rgba(200,190,240,.1) !important; border:1px solid rgba(200,190,240,.28) !important; box-shadow:none !important; }
+.ws-room-door__tag { display:none !important; }
+.ws-room-door b { font-weight:500; }
+.ws-deck__folders { width:100%; }
+.ws-folder-map { display:flex !important; flex-wrap:wrap !important; justify-content:center !important; border:0 !important; gap:8px !important; padding:0 !important; background:none !important; }
+.ws-folder-map button { border-radius:999px !important; padding:7px 16px 7px 12px !important; background:rgba(255,255,255,.035) !important; border:1px solid rgba(200,190,240,.16) !important; }
+/* Ruhiger Start, aber keine künstliche Obergrenze: mehr Ordner scrollen innen. */
+.ws-deck__folders { max-height:calc(var(--in) * .3); overflow:auto; scrollbar-width:none; }
+
+@media (prefers-reduced-motion: reduce) { .ws-station .ck-open__core > .glass-orb, .ws-deck { animation:none !important; } }
