@@ -1,0 +1,107 @@
+/* Die Abteilung von innen: Man steht im Planeten. Die Abteilung steht in der Mitte,
+   ihre Orte (Zu tun, Termine, Post, Dokumente), Ordner und Crew liegen als weiche Formen um sie herum.
+   Keine Kästen: Kiesel, Tropfen, Steine. Ergänzt workbench.css, Struktur und Testids bleiben. */
+.ws-station.ws-world {
+  --w-ink:#f6f1f7; --w-mute:#cfc9d8; --w-jade:#b8f3df;
+  --w-glow:var(--pg,#8aa0d055); --w-glow-strong:var(--pg,#8aa0d088);
+  --w-orb-y:clamp(104px,15dvh,170px);
+  --w-gap:clamp(190px,13.5vw,270px); --w-nudge:0px; --w-pw:min(clamp(330px,27vw,540px),calc(50vw - var(--w-gap) - 18px));
+  background:
+    radial-gradient(ellipse 58% 62% at 50% 34%,var(--w-glow-strong),transparent 74%),
+    radial-gradient(ellipse 110% 56% at 50% 108%,var(--w-glow-strong),transparent 70%),
+    linear-gradient(180deg,#171a2bf2,#1a1830f5 55%,#10172aee);
+}
+/* Raum: weite Ringe um die Mitte, ein weicher Boden, Licht aus dem Planeten */
+.ws-world__air { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:0 }
+.ws-world__air i { position:absolute; left:50%; top:46%; translate:-50% -50%; border-radius:50%; border:1px solid #ffffff12 }
+.ws-world__air i:nth-child(1) { width:min(78vw,1500px); height:min(62dvh,640px); border-color:#ffffff1c }
+.ws-world__air i:nth-child(2) { width:min(104vw,2000px); height:min(86dvh,900px); border-color:#ffffff0e }
+.ws-world__air i:nth-child(3) { top:auto; bottom:clamp(60px,9dvh,100px); translate:-50% 0; width:min(46vw,900px); height:min(22dvh,230px); border-color:#ffffff2e;
+  background:radial-gradient(ellipse,color-mix(in srgb,var(--w-glow) 140%,#ffffff10),transparent 72%); box-shadow:0 0 70px color-mix(in srgb,var(--w-glow) 80%,transparent) }
+.ws-world__air u { position:absolute; left:50%; bottom:-6%; width:min(86vw,1700px); height:34dvh; translate:-50% 0; border-radius:50%;
+  background:radial-gradient(ellipse,color-mix(in srgb,var(--w-glow) 90%,transparent),transparent 68%); filter:blur(8px) }
+
+@supports (color:rgb(from red r g b / .5)) { .ws-station.ws-world { --w-glow-strong:rgb(from var(--pg,#8aa0d0) r g b / .62) } }
+@media (min-width:1500px) { .ws-station.ws-world { --w-nudge:26px } }
+@media (min-width:1000px) and (max-width:1499px) and (min-height:620px) {
+  .ws-station.ws-world .ws-centre--low { width:min(330px,28vw); bottom:clamp(76px,10dvh,110px) }
+  .ws-station.ws-world .ws-day-list[data-filter=Alle] .ws-place[data-place=mail], .ws-station.ws-world .ws-day-list[data-filter=Alle] .ws-place[data-place=docs] { bottom:clamp(196px,27dvh,260px) }
+}
+@media (min-width:1000px) and (min-height:620px) {
+  /* Mitte: die Abteilung selbst */
+  .ws-station.ws-world.ck-open--orbit .ck-open__core > .glass-orb,
+  .ws-station.ws-world.ck-open--orbit .ws-enter { top:var(--w-orb-y)!important; left:50%!important; z-index:7 }
+  .ws-station.ws-world.ck-open--orbit .ck-open__core > .glass-orb { transform:translate(-50%,-50%) scale(1.55)!important; filter:drop-shadow(0 0 38px var(--w-glow)) }
+  .ws-station.ws-world .ws-deck { position:absolute; inset:0; left:0; top:0; translate:none; width:auto; max-width:none; max-height:none;
+    padding:0; gap:0; overflow:visible; display:block; pointer-events:none; z-index:6 }
+  .ws-station.ws-world .ws-deck > *, .ws-station.ws-world .ws-centre > * { pointer-events:auto }
+  .ws-station.ws-world .ws-centre { position:absolute; left:50%; translate:-50% 0; width:min(440px,33vw); display:flex; flex-direction:column; align-items:center; pointer-events:none; text-align:center }
+  .ws-station.ws-world .ws-centre--top { top:calc(var(--w-orb-y) + 62px); gap:14px }
+  .ws-station.ws-world .ws-centre--low { bottom:clamp(84px,12dvh,124px); gap:10px; width:min(560px,32vw) }
+  .ws-station.ws-world .ws-deck__head { flex-direction:column; align-items:center; min-height:0; padding:0; gap:10px; text-align:center }
+  .ws-station.ws-world .ws-deck__title { align-items:center; flex:none }
+  .ws-station.ws-world .ws-deck__title h2 { font-size:clamp(22px,2vw,30px); font-weight:560; letter-spacing:-.03em; color:var(--w-ink); text-shadow:0 2px 22px #1c1330aa }
+  .ws-station.ws-world .ws-deck__title small { font-size:12.5px; color:var(--w-mute) }
+  .ws-station.ws-world .ws-day-search { width:min(300px,100%); text-align:center; border-radius:999px; background:#ffffff14; border:1px solid #ffffff30; backdrop-filter:blur(10px) }
+  .ws-station.ws-world .ws-day-room { border-radius:999px; background:linear-gradient(180deg,#d4f6e8,#a9e6d0); color:#173a30; font-weight:560; padding:8px 18px; box-shadow:0 0 28px #9cf2d055 }
+  .ws-station.ws-world .ws-day-filters { justify-content:center; gap:4px; margin:0 }
+  .ws-station.ws-world .ws-day-filters button { min-height:36px; padding:5px 13px; font-size:13.5px; color:var(--w-mute); border-radius:999px }
+  .ws-station.ws-world .ws-day-filters button[aria-pressed=true] { background:#ffffff26; color:#fff; box-shadow:inset 0 0 0 1px #ffffff40 }
+
+  /* Orte */
+  .ws-station.ws-world .ws-day-list { position:absolute; inset:0; max-height:none; overflow:visible; display:block; pointer-events:none }
+  .ws-station.ws-world .ws-place { position:absolute; width:var(--w-pw); pointer-events:auto; color:var(--w-ink);
+    padding:20px clamp(30px,2.6vw,48px) 26px;
+    background:radial-gradient(120% 140% at 20% 0%,var(--w-glow-strong),#161b33c4 70%);
+    border:1px solid #ffffff2b; backdrop-filter:blur(20px) saturate(1.2);
+    box-shadow:inset 0 1px 0 #ffffff38,inset 0 -18px 40px #0a0d1c40,0 34px 60px -24px #04061299;
+    transition:translate .5s cubic-bezier(.2,.7,.2,1),opacity .4s }
+  .ws-station.ws-world .ws-day-list[data-filter=Alle] .ws-place[data-place=tasks] { right:calc(50% + var(--w-gap)); top:clamp(76px,12dvh,140px); border-radius:70px 130px 90px 150px / 80px 70px 120px 90px; transform:perspective(1300px) rotateY(6deg) }
+  .ws-station.ws-world .ws-day-list[data-filter=Alle] .ws-place[data-place=events] { left:calc(50% + var(--w-gap)); top:clamp(76px,12dvh,140px); border-radius:130px 70px 150px 90px / 70px 80px 90px 120px; transform:perspective(1300px) rotateY(-6deg) }
+  .ws-station.ws-world .ws-day-list[data-filter=Alle] .ws-place[data-place=mail] { right:calc(50% + var(--w-gap) - var(--w-nudge)); bottom:clamp(170px,25dvh,250px); border-radius:150px 90px 70px 130px / 90px 120px 80px 70px; transform:perspective(1300px) rotateY(8deg) }
+  .ws-station.ws-world .ws-day-list[data-filter=Alle] .ws-place[data-place=docs] { left:calc(50% + var(--w-gap) - var(--w-nudge)); bottom:clamp(170px,25dvh,250px); border-radius:90px 150px 130px 70px / 120px 90px 70px 80px; transform:perspective(1300px) rotateY(-8deg) }
+  /* Ein Ort aufgefaltet: er tritt in die Mitte, die anderen treten zurück */
+  .ws-station.ws-world .ws-day-list:not([data-filter=Alle]) .ws-place { left:50%; translate:-50% 0; width:min(760px,60vw);
+    top:calc(var(--w-orb-y) + 62px + 246px); bottom:auto; max-height:calc(100dvh - var(--w-orb-y) - 62px - 246px - clamp(168px,22dvh,214px)); min-height:0; display:flex; flex-direction:column;
+    border-radius:130px 210px 150px 200px / 90px 100px 120px 110px; padding-top:22px; padding-bottom:30px }
+  .ws-station.ws-world .ws-day-list:not([data-filter=Alle]) .ws-place__items { overflow:auto; min-height:0; scrollbar-width:thin; padding-right:4px }
+  .ws-station.ws-world .ws-day-empty { position:absolute; left:50%; top:46%; translate:-50% 0; margin:0; padding:14px 26px; border-radius:999px; background:#0e1222aa; pointer-events:auto; color:var(--w-mute) }
+}
+
+.ws-station.ws-world .ws-place header { display:flex; align-items:baseline; gap:10px; margin:0 0 8px; padding:0 4px }
+.ws-station.ws-world .ws-place h3 { margin:0; font:560 15px/1.2 var(--br-font,system-ui); letter-spacing:.01em; color:var(--w-ink) }
+.ws-station.ws-world .ws-place header b { font:500 12px/1 var(--br-font,system-ui); color:var(--w-jade); background:#b8f3df1f; border-radius:999px; padding:3px 8px }
+.ws-station.ws-world .ws-place__more { margin-left:auto; min-height:0!important; padding:4px 11px!important; font-size:12px!important; color:var(--w-jade)!important; background:#b8f3df1a!important; border-radius:999px }
+.ws-station.ws-world .ws-place__items { display:flex; flex-direction:column; gap:3px }
+.ws-station.ws-world .ws-place__items button { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px; width:100%; min-height:40px; padding:6px 14px;
+  border-radius:999px; background:#ffffff0d; border:0; color:var(--w-ink); font:480 15px/1.25 var(--br-font,system-ui); text-align:left; cursor:pointer; transition:background .18s }
+.ws-station.ws-world .ws-place__items button:enabled:hover { background:#ffffff22 }
+.ws-station.ws-world .ws-place__items button:disabled { opacity:.55; cursor:default }
+.ws-station.ws-world .ws-place__items button span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.ws-station.ws-world .ws-place__items button small { max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; color:var(--w-mute) }
+.ws-station.ws-world .ws-place__items p { margin:0; padding:8px 14px; color:var(--w-mute); font-size:13px }
+
+/* Ordner als Steine, Crew als Gruppe an der Mitte */
+.ws-station.ws-world .ws-deck__folders { display:flex; flex-direction:column; align-items:center; gap:8px; width:100% }
+.ws-station.ws-world .ws-folder-map { display:flex; flex-direction:row; flex-wrap:wrap; justify-content:center; gap:8px; max-height:none; padding:0; border:0; margin:0; overflow:visible }
+.ws-station.ws-world .ws-folder-map button { min-height:36px; padding:6px 16px 6px 12px; border-radius:58% 42% 52% 48% / 52% 48% 52% 48%; background:#ffffff17; border:1px solid #ffffff26; color:var(--w-ink); font-size:13px; backdrop-filter:blur(10px) }
+.ws-station.ws-world .ws-folder-map button:enabled:hover { background:#ffffff2e }
+.ws-station.ws-world .ws-folder-map button[aria-pressed=true] { background:#b8f3df33; border-color:#b8f3df88 }
+.ws-station.ws-world .ws-deck__tools { gap:6px 12px; margin:0 }
+.ws-station.ws-world .ws-deck__tools button { border:0; background:none; color:var(--w-mute); font-size:12px; padding:3px 8px; min-height:0; text-decoration:underline; text-underline-offset:3px; text-decoration-color:#ffffff40 }
+.ws-station.ws-world .ws-crew { justify-content:center; flex-wrap:wrap; border:0; padding:2px 0; min-height:0; overflow:visible }
+.ws-station.ws-world .ws-crew__chip { background:#ffffff12; border:1px solid #ffffff1f; color:var(--w-ink); border-radius:999px }
+
+/* Schmal oder niedrig: die Orte liegen untereinander, die Mitte oben */
+@media (max-width:999px), (max-height:619px) {
+  .ws-station.ws-world .ws-deck { position:absolute; inset:0; overflow:auto; display:flex; flex-direction:column; gap:14px; padding:clamp(86px,12dvh,120px) 16px 130px; max-height:none; translate:none; left:0; top:0; width:auto; pointer-events:auto }
+  .ws-station.ws-world .ws-centre, .ws-station.ws-world .ws-day-list { position:static; translate:none; width:auto; display:flex; flex-direction:column; align-items:center; gap:12px }
+  .ws-station.ws-world .ws-day-list { align-items:stretch; max-height:none; overflow:visible }
+  .ws-station.ws-world .ws-place { position:static; padding:16px 26px 20px; border-radius:44px 60px 48px 56px / 40px 50px 44px 52px; background:radial-gradient(130% 150% at 22% 0%,color-mix(in srgb,var(--w-glow) 120%,#ffffff12),#12162a99 64%),#0e1222aa; border:1px solid #ffffff24; color:var(--w-ink) }
+  .ws-station.ws-world .ws-deck__head { align-items:center; padding:0; flex-direction:column; text-align:center }
+  .ws-station.ws-world .ws-deck__title { padding:0; min-width:0; min-height:0 }
+  .ws-station.ws-world.ck-open--orbit .ck-open__core > .glass-orb, .ws-station.ws-world.ck-open--orbit .ws-enter { top:68px!important; left:50%!important }
+  .ws-station.ws-world.ck-open--orbit .ck-open__core > .glass-orb { transform:translate(-50%,-50%) scale(.9)!important }
+  .ws-station.ws-world .ws-centre--top { padding-top:30px }
+}
+@media (prefers-reduced-motion:reduce) { .ws-station.ws-world .ws-place { transition:none } }

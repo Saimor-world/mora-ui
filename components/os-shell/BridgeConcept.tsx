@@ -17,7 +17,7 @@ import { JadeMora, JADE_MORA_SRC } from '@/components/world/JadeMora';
 import type { SpiritMood } from '@/components/world/MoraSpirit';
 import type { TodaySnapshot, TodaySourceMeta, TodayTask } from '@/lib/api/todayClient';
 import type { FeatureManifest } from '@/features/types';
-import { AlarmClock, CalendarClock, CalendarDays, ChevronRight, Hammer, ListChecks, Mail, Users, Grid2X2, Keyboard, RefreshCw, Search, SunMoon, Timer } from 'lucide-react';
+import { Eye, AlarmClock, CalendarClock, CalendarDays, ChevronRight, Hammer, ListChecks, Mail, Users, Grid2X2, Keyboard, RefreshCw, Search, SunMoon, Timer } from 'lucide-react';
 import { SCENES, sceneFor, type SceneId } from '@/lib/os-prototype/scene';
 import { DAY_END, DAY_START, dayMarks, hhmm, instrumentLines, mailCounts, moraLine, stageCard, operationalStageCard, stations, untilText, upcomingEvents, countLabel, type InstrumentLine, type Station } from '@/lib/mora/bridgeData';
 import { useSessionStore } from '@/lib/store/sessionStore';
@@ -27,8 +27,10 @@ import { OperationalBook } from '@/features/werkstatt/ui/OperationalBook';
 import { BookOpen } from 'lucide-react';
 import Link from 'next/link';
 import { BridgeWindowList } from './BridgeWindowList';
+import { BridgeReader, EventRow, TaskCheck } from './BridgeWork';
 import './bridge-concept.css';
 import './canopy.css';
+import './bridge-command.css';
 import {Canopy} from './Canopy';
 import {FlightRadio} from './FlightRadio';
 
@@ -244,6 +246,9 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
     .filter(entry => entry.status !== 'done' && entry.title));
   const bridgeScope = universeNavigationScope();
   const [peek, setPeek] = useState('');
+  const [readId, setReadId] = useState('');
+  const [doneTasks, setDoneTasks] = useState<Record<string, () => void>>({});
+  const readMail = readId ? inbox.find(entry => entry.id === readId) ?? null : null;
   const trial = useJournal(forMail(peek));
   const sample = trial && activeId === 'universe' && inbox.some(entry => entry.id === trial.item.mail) ? trial : null;
   const reading = sample && forMail(peek) && inbox.find(entry => entry.id === peek);
@@ -314,7 +319,7 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
   };
   const nextMark=marks.find(m=>m.minute>=now)??null;
   const upcoming=upcomingEvents(snapshot,now);
-  const nextEvent = cal?.events.find(event => event.id === upcoming[0]?.id);
+  const nextEvent = snapshot?.calendar.events.find(event => event.id === upcoming[0]?.id);
   const until=untilText(snapshot,now);
   const readFrac=mail.unread!==null&&snapshot?.mail.items.length?1-Math.min(1,mail.unread/Math.max(snapshot.mail.items.length,mail.unread)):mail.unread===0?1:0;
   const instruments:Instrument[]=[
@@ -390,8 +395,9 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
         </div>
       </section>
       <div className="bridge-rail" role="group" aria-label="Arbeitsbereiche">{rail.map(c => renderControl(c, true))}</div>
-      <section className="bridge__deck" aria-label="Lage" data-reading={reading ? 'yes' : undefined}
-        onKeyDown={e => { if (reading && e.key === 'Escape') { e.stopPropagation(); closePeek(); } }}>
+      <section className="bridge__deck" aria-label="Lage" data-reading={reading || readMail ? 'yes' : undefined}
+        onKeyDown={e => { if (reading && e.key === 'Escape') { e.stopPropagation(); closePeek(); } else if (readMail && e.key === 'Escape') { e.stopPropagation(); setReadId(''); } }}>
+        {readMail && !reading ? <BridgeReader mail={readMail} onClose={() => { setReadId(''); requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="bridge-peek-' + readMail.id + '"]')?.focus()); }} onOpen={() => { setReadId(''); openMail(readMail.id); }} /> : null}
         {reading && <section className="bridge-letter" aria-label="Nachricht auf der Brücke">
           <button type="button" onClick={closePeek} data-testid="peek-close"><ArrowLeft size={16}/> Post</button>
           <strong>{reading.from}</strong>
@@ -411,6 +417,7 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
                 <i data-unread={!entry.read} aria-hidden /><span>{clean(entry.subject) || '(ohne Betreff)'}</span>
                 <ChevronRight size={14} aria-hidden />
               </button>
+              {!(sample && forMail(entry.id)) ? <button type="button" className="bridge-peek" data-testid={`bridge-peek-${entry.id}`} aria-label={`Hier lesen: ${clean(entry.subject) || 'Nachricht'}`} title="Hier lesen" onClick={() => setReadId(entry.id)}><Eye size={13} aria-hidden /></button> : null}
             </li>)}
           </ul>
           {!mailRows.length && postFeed && <p>Keine Nachrichten in der Übersicht</p>}
@@ -422,7 +429,9 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
           {todayFeed && <em className="cockpit-module__feed">{dockFeedLabel(todayFeed)}</em>}
           </h2>
           <ul className="cockpit-queue" key={bridgeScope + (readingId ?? '')} aria-label="Aufgaben">
-            {rows.map(entry => <li key={entry.id} data-connected={reading && entry.id === sample?.item.task ? "yes" : undefined}>
+            {!reading ? upcoming.filter(u => /^\d\d:\d\d$/.test(u.when) || u.when === 'Heute').slice(0, 1).map(u => <li key={'ev-' + u.id} data-kind="event"><EventRow id={u.id} when={u.when} label={u.label} date={snapshot?.calendar.events.find(e => e.id === u.id)?.date} /></li>) : null}
+            {rows.filter(entry => !doneTasks[entry.id]).map(entry => <li key={entry.id} data-checkable="true" data-connected={reading && entry.id === sample?.item.task ? "yes" : undefined}>
+              <TaskCheck id={entry.id} title={clean(entry.title)} onDone={(id, undo) => setDoneTasks(d => ({ ...d, [id]: undo }))} />
               <button type="button" onClick={() => openDueRow(entry)} data-testid={`bridge-entry-${entry.id}`} title={clean(entry.title)}>
                 {reading && entry.id === sample?.item.task ? <Link2 size={17} aria-label="Mit dieser Nachricht verknüpft" /> :
                   <i data-late={tasks?.overdue.some(task => task.id === entry.id)} aria-hidden />}
@@ -430,6 +439,7 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
               </button>
             </li>)}
           </ul>
+          {Object.keys(doneTasks).length ? <button type="button" className="bridge-undo" data-testid="bridge-undo" onClick={() => { Object.values(doneTasks).forEach(u => u()); setDoneTasks({}); }}>Erledigt · rückgängig</button> : null}
         </section>}
         <div className="bridge__heart" data-mood={mood} data-attention={attention>0?'true':undefined}>
           <span className="bridge__beam" aria-hidden="true" />

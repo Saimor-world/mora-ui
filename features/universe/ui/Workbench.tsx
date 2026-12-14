@@ -1,5 +1,6 @@
 'use client';
 import './workbench.css';
+import './department-world.css';
 import { useJournal } from '@/lib/os/JournalPreview';
 import { forDoc, forTask } from '@/lib/universe/caseSamples';
 import { CaseDesk, CasePaper } from './JournalDesk';
@@ -31,6 +32,14 @@ import { byUrgency } from '@/lib/universe/deptWork';
 import type { TodaySnapshot, TodayCalendarEvent } from '@/lib/api/todayClient';
 
 const ORB = 70;
+/** Die Orte einer Abteilung: jeder Arbeitsbereich ein eigener Platz um die Mitte. */
+const PLACES = [
+  { kind: 'Zu tun', id: 'tasks', empty: 'Nichts offen' },
+  { kind: 'Termine', id: 'events', empty: 'Keine Termine' },
+  { kind: 'Post', id: 'mail', empty: 'Keine Post' },
+  { kind: 'Dokumente', id: 'docs', empty: 'Keine Dokumente' },
+] as const;
+const PLACE_PREVIEW = 5;
 const clean = (s: string) => stripFiktiv(s) || s;
 const taskDepartment = (t: WorkTask) => (t.raw as {department_id?: string | null}).department_id;
 export const kindLabel = (meta: string, name = '') => {
@@ -163,7 +172,8 @@ export function StationPlanet({
   }, [leaving, surfaceOpen]);
 
   return (
-    <div className={`ck-open ck-open--orbit ws-station${leaving ? ' is-leaving' : ''}`} data-testid={`planet-${planet.id}`} ref={(el) => { if (el) el.inert = surfaceOpen; }} style={colorIndex !== undefined ? planetColor(colorIndex) : undefined}>
+    <div className={`ck-open ck-open--orbit ws-station ws-world${leaving ? ' is-leaving' : ''}`} data-testid={`planet-${planet.id}`} ref={(el) => { if (el) el.inert = surfaceOpen; }} style={colorIndex !== undefined ? planetColor(colorIndex) : undefined}>
+      <div className="ws-world__air" aria-hidden><i /><i /><i /><u /></div>
       <div className="ck-open__core" aria-hidden>
         <GlassOrb size={ORB} variant={variant} className="ck-opal ck-opal--true">
           <span className="ck-opal__milk" aria-hidden />
@@ -173,84 +183,99 @@ export function StationPlanet({
       </div>
       {(onEnter || onEnterRoom) ? <button type="button" className="ws-enter" onClick={() => enterRoom(roomCtx.primaryRoom)} aria-label={`${title}: ${roomCtx.roomName} betreten`} data-testid="planet-enter" style={{ width: ORB, height: ORB }} /> : null}
       <div className="ws-deck" data-testid="dept-deck">
-        <div className="ws-deck__head">
-          <span className="ws-deck__eyebrow">Abteilung</span>
-          <div className="ws-deck__title ws-title">
-            <h2 tabIndex={-1} data-testid="dept-heading">{title}</h2>
-            {space && clean(space) !== title ? <small>{clean(space)}</small> : null}
+        <div className="ws-centre ws-centre--top">
+          <div className="ws-deck__head">
+            <span className="ws-deck__eyebrow">Abteilung</span>
+            <div className="ws-deck__title ws-title">
+              <h2 tabIndex={-1} data-testid="dept-heading">{title}</h2>
+              {space && clean(space) !== title ? <small>{clean(space)}</small> : null}
+            </div>
+            <input type="search" className="ws-day-search" placeholder="In der Abteilung suchen" aria-label="In der Abteilung suchen"
+              data-clear-on-esc="1" value={query} onChange={e=>{search(e.target.value);setLimit(12)}}
+              onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(query || filter!=='Alle')reset();else e.currentTarget.blur()}}}/>
+            {(onEnter || onEnterRoom) && <nav data-testid="dept-rooms">
+              <button type="button" className="ws-day-room" onClick={()=>enterRoom(roomCtx.primaryRoom)} data-testid="dept-room-enter" title={roomCtx.roomSubtitle}>
+                {roomCtx.roomName === title ? 'Arbeitsraum' : roomCtx.roomName} ↗
+              </button>
+            </nav>}
           </div>
-          <input type="search" className="ws-day-search" placeholder="In der Abteilung suchen" aria-label="In der Abteilung suchen"
-            data-clear-on-esc="1" value={query} onChange={e=>{search(e.target.value);setLimit(12)}}
-            onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(query || filter!=='Alle')reset();else e.currentTarget.blur()}}}/>
-          {(onEnter || onEnterRoom) && <nav data-testid="dept-rooms">
-            <button type="button" className="ws-day-room" onClick={()=>enterRoom(roomCtx.primaryRoom)} data-testid="dept-room-enter" title={roomCtx.roomSubtitle}>
-              {roomCtx.roomName === title ? 'Arbeitsraum' : roomCtx.roomName} ↗
-            </button>
-          </nav>}
+          <div className="ws-day-filters" role="group" aria-label="Ansicht">
+            {['Alle','Zu tun','Post','Termine','Dokumente'].map(kind=>
+              <button key={kind} type="button" aria-pressed={filter === kind} onClick={()=>{select(kind);setLimit(12)}}>{kind}</button>)}
+          </div>
         </div>
-        <div className="ws-deck__body">
-          <div className="ws-day-work">
-            <div className="ws-day-filters" role="group" aria-label="Ansicht">
-              {['Alle','Zu tun','Post','Termine','Dokumente'].map(kind=>
-                <button key={kind} type="button" aria-pressed={filter === kind} onClick={()=>{select(kind);setLimit(12)}}>{kind}</button>)}
-            </div>
-            <div className="ws-day-list" key={JSON.stringify([needle, filter])}>
-              {visible.slice(0,limit).map(r=>{
-                const file = r.kind === 'Dokumente';
-                return <button key={r.kind+r.id} type="button" draggable={file} title={clean(r.label)}
-                  data-file-id={file && !surfaceOpen ? r.id : undefined} disabled={r.kind==='Termine' && !onEvent}
-                  data-testid={(file ? 'dept-doc-' : r.kind === 'Zu tun' ? 'task-light-' : 'dept-'+r.kind+'-')+r.id}
-                  onClick={e=>r.open(originOf(e.currentTarget))}>
-                  <small>{r.kind}</small><span>{clean(r.label)}</span><small>{r.detail}</small>
-                </button>
-              })}
-              {visible.length > limit && <button type="button" onClick={()=>setLimit(n=>n+12)}>Weitere anzeigen</button>}
-              {!visible.length && <p role="status" tabIndex={-1}>{needle ? 'Keine Treffer' :
-                (filter === 'Post' && !['ok','empty'].includes(snapshot?.mail?.status ?? '')) ||
-                (filter === 'Termine' && !['ok','empty'].includes(snapshot?.calendar?.status ?? '')) ?
-                'Quelle derzeit nicht verfügbar' : 'Keine zugeordneten Einträge'}</p>}
-            </div>
-          </div>
+        <div className="ws-day-list" data-filter={filter} key={JSON.stringify([needle, filter])}>
+          {PLACES.filter(place => filter === 'Alle' || filter === place.kind).map(place => {
+            const all = visible.filter(r => r.kind === place.kind);
+            if (!all.length && (needle || !visible.length)) return null;
+            const shown = filter === 'Alle' ? all.slice(0, PLACE_PREVIEW) : all.slice(0, limit);
+            const unavailable = (place.kind === 'Post' && !['ok','empty'].includes(snapshot?.mail?.status ?? '')) ||
+              (place.kind === 'Termine' && !['ok','empty'].includes(snapshot?.calendar?.status ?? ''));
+            return <section key={place.kind} className="ws-place" data-place={place.id} data-count={all.length} aria-label={place.kind}>
+              <header>
+                <h3>{place.kind}</h3>
+                <b>{all.length}</b>
+                {filter === 'Alle' && all.length > PLACE_PREVIEW ? <button type="button" className="ws-place__more" onClick={()=>{select(place.kind);setLimit(12)}}>Alle {all.length}</button> : null}
+              </header>
+              <div className="ws-place__items">
+                {shown.map(r=>{
+                  const file = r.kind === 'Dokumente';
+                  return <button key={r.kind+r.id} type="button" draggable={file} title={clean(r.label)}
+                    data-file-id={file && !surfaceOpen ? r.id : undefined} disabled={r.kind==='Termine' && !onEvent}
+                    data-testid={(file ? 'dept-doc-' : r.kind === 'Zu tun' ? 'task-light-' : 'dept-'+r.kind+'-')+r.id}
+                    onClick={e=>r.open(originOf(e.currentTarget))}>
+                    <span>{clean(r.label)}</span><small>{r.detail}</small>
+                  </button>;
+                })}
+                {!all.length ? <p>{unavailable ? 'Quelle derzeit nicht verfügbar' : place.empty}</p> : null}
+                {filter !== 'Alle' && all.length > limit ? <button type="button" onClick={()=>setLimit(n=>n+12)}>Weitere anzeigen</button> : null}
+              </div>
+            </section>;
+          })}
+          {!visible.length ? <p className="ws-day-empty" role="status" tabIndex={-1}>{needle ? 'Keine Treffer' :
+            (filter === 'Post' && !['ok','empty'].includes(snapshot?.mail?.status ?? '')) ||
+            (filter === 'Termine' && !['ok','empty'].includes(snapshot?.calendar?.status ?? '')) ?
+            'Quelle derzeit nicht verfügbar' : 'Keine zugeordneten Einträge'}</p> : null}
+        </div>
+        <div className="ws-centre ws-centre--low">
           <div className="ws-deck__folders">
-        <div className="ws-deck__tools">
-          {planet.moons.length > 0 ? <button type="button" aria-expanded={sectionsOpen} aria-controls="dept-folder-map" onClick={() => setSectionsOpen((v) => !v)}>{sectionsOpen ? 'Ordner ausblenden' : 'Ordner anzeigen'}</button> : null}
-          {onOpenDept ? <button type="button" onClick={onOpenDept}>Abteilungsdetails</button> : null}
-        </div>
-        {sectionsOpen && planet.moons.length > 0 ? (
-          <nav id="dept-folder-map" className="ws-folder-map" data-testid="department-folder-map" aria-label="Ordner dieser Abteilung">
-            {planet.moons.filter(m => match(clean(m.title))).map((m) => {
-              const disabled = Boolean(m.loadError || m.disabled);
-              return <button key={m.id} type="button" data-testid={'moon-' + m.id} aria-pressed={activeMoon === m.id} disabled={disabled}
-                title={disabled ? m.hint || 'Ordner gerade nicht ladbar' : undefined}
-                onClick={(event) => onMoon(m.id, originOf(event.currentTarget))}>
-                <span className="ws-folder-map__node" data-watch={watch?.has(m.id) ? 'true' : undefined} aria-hidden />
-                <span>{clean(m.title)}</span>
-              </button>;
-            })}
-          </nav>
-        ) : null}
-
-          </div>
-        </div>
-        {crew.length > 0 ? (
-          <div className="ws-crew" data-testid="dept-crew" aria-label={`Crew ${title}`}>
-            {captain && match(captain.name) ? (
-              <span className="ws-crew__chip ws-crew__chip--captain" data-online={captain.status === 'online' ? '1' : undefined} data-testid="dept-captain">
-                <CrewRelicAvatar id={captain.id} name={clean(captain.name)} isCaptain status={captain.status} size={24} testId={`crew-avatar-${captain.id}`} />
-                <b>{clean(captain.name)}</b>
-                {captain.role ? <small>{clean(captain.role)}</small> : null}
-              </span>
+            {sectionsOpen && planet.moons.length > 0 ? (
+              <nav id="dept-folder-map" className="ws-folder-map" data-testid="department-folder-map" aria-label="Ordner dieser Abteilung">
+                {planet.moons.filter(m => match(clean(m.title))).map((m) => {
+                  const disabled = Boolean(m.loadError || m.disabled);
+                  return <button key={m.id} type="button" data-testid={'moon-' + m.id} aria-pressed={activeMoon === m.id} disabled={disabled}
+                    title={disabled ? m.hint || 'Ordner gerade nicht ladbar' : undefined}
+                    onClick={(event) => onMoon(m.id, originOf(event.currentTarget))}>
+                    <span className="ws-folder-map__node" data-watch={watch?.has(m.id) ? 'true' : undefined} aria-hidden />
+                    <span>{clean(m.title)}</span>
+                  </button>;
+                })}
+              </nav>
             ) : null}
-            {members.filter(m => match(m.name)).map((m) => (
-              <span key={m.id} className="ws-crew__chip" data-online={m.status === 'online' ? '1' : undefined}>
-                <CrewRelicAvatar id={m.id} name={clean(m.name)} status={m.status} size={22} testId={`crew-avatar-${m.id}`} />
-                <span>{clean(m.name)}</span>
-                {m.role ? <small>{clean(m.role)}</small> : null}
-              </span>
-            ))}
+            <div className="ws-deck__tools">
+              {planet.moons.length > 0 ? <button type="button" aria-expanded={sectionsOpen} aria-controls="dept-folder-map" onClick={() => setSectionsOpen((v) => !v)}>{sectionsOpen ? 'Ordner ausblenden' : 'Ordner anzeigen'}</button> : null}
+              {onOpenDept ? <button type="button" onClick={onOpenDept}>Abteilungsdetails</button> : null}
+            </div>
           </div>
-        ) : null}
-
+          {crew.length > 0 ? (
+            <div className="ws-crew" data-testid="dept-crew" aria-label={`Crew ${title}`}>
+              {captain && match(captain.name) ? (
+                <span className="ws-crew__chip ws-crew__chip--captain" data-online={captain.status === 'online' ? '1' : undefined} data-testid="dept-captain">
+                  <CrewRelicAvatar id={captain.id} name={clean(captain.name)} isCaptain status={captain.status} size={24} testId={`crew-avatar-${captain.id}`} />
+                  <b>{clean(captain.name)}</b>
+                  {captain.role ? <small>{clean(captain.role)}</small> : null}
+                </span>
+              ) : null}
+              {members.filter(m => match(m.name)).map((m) => (
+                <span key={m.id} className="ws-crew__chip" data-online={m.status === 'online' ? '1' : undefined}>
+                  <CrewRelicAvatar id={m.id} name={clean(m.name)} status={m.status} size={22} testId={`crew-avatar-${m.id}`} />
+                  <span>{clean(m.name)}</span>
+                  {m.role ? <small>{clean(m.role)}</small> : null}
+                </span>
+              ))}
+            </div>
+          ) : null}
+        </div>
       </div>
     </div>
   );

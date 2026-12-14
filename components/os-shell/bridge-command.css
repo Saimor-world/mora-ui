@@ -1,0 +1,88 @@
+/* Brücke als Kommandozentrale (Desktop/iPad quer): gekrümmtes OLED-Display im unteren Drittel,
+   MÔRA als Hologramm darin (nur hier), Arbeiten direkt auf dem Display. Ergänzt bridge-concept.css, ersetzt nichts davon. */
+@media (min-width:1000px) and (min-height:640px) {
+  html[data-dock='c'] .os-root {
+    --face: min(calc(3 * var(--row) + var(--foot) + 99px + 6dvh), 35dvh);
+  }
+
+  /* Kleiner und luftiger: Überschriften und Zeilen eine Stufe leiser, die Leiste links schlanker */
+  .os-shell[data-place=universe] .bridge__body .cockpit-module h2 button { font-size:clamp(15px,1.06vw,19px) }
+  .os-shell[data-place=universe] .bridge__body .cockpit-queue li button { font-size:clamp(12.5px,.88vw,15px) }
+  .os-shell[data-place=universe] .bridge__body .bridge-rail { scale:.92; transform-origin:left center }
+
+  /* Direkt arbeiten: Abhaken, Hier lesen, Termine */
+  .os-shell[data-place=universe] .bridge__body .cockpit-queue li { position:relative }
+  .os-shell[data-place=universe] .bridge__body .cockpit-queue li > button:is(.bridge-check,.bridge-peek) {
+    position:absolute; top:50%; translate:0 -50%; z-index:2; display:grid; place-items:center; padding:0;
+    width:24px; min-width:0; height:24px; min-height:0; max-width:24px; border-radius:50%; cursor:pointer;
+    color:#dff9ef; background:#0d1f2a99; border:1px solid #bff5e655; pointer-events:auto;
+    transition:background .18s,border-color .18s,opacity .18s,box-shadow .18s;
+    & svg { opacity:0; transition:opacity .15s }
+    &:is(:hover,:focus-visible) { background:#a5f0d8; color:#0d2b25; border-color:#e5fff6; box-shadow:0 0 12px #8cf5d655; opacity:1 }
+    &:is(:hover,:focus-visible) svg { opacity:1 }
+    &:focus-visible { outline:2px solid #b4e7da; outline-offset:2px }
+    &:disabled { opacity:.4 }
+    &.bridge-check { left:5px; opacity:.82 }
+    &.bridge-peek { right:30px; opacity:0 }
+    &.bridge-peek svg { opacity:1 }
+  }
+  .os-shell[data-place=universe] .bridge__body .cockpit-queue li:is(:hover,:focus-within) > button.bridge-peek { opacity:1 }
+  .os-shell[data-place=universe] .bridge__deck li[data-checkable] > button:not(.bridge-check) { padding-left:38px }
+  .os-shell[data-place=universe] .bridge__deck li[data-checkable] > button:not(.bridge-check) i[data-late] { visibility:hidden }
+  .bridge__deck li[data-kind=event] button i.bridge-event__i { width:auto; height:auto; border-radius:0; display:grid; place-items:center; color:#bfefdf }
+  .bridge__deck li[data-kind=event] button small { margin-left:auto; color:#bfefdf; font-size:12px; white-space:nowrap }
+  .bridge-undo { position:absolute; right:6px; bottom:-18px; font:500 12px/1 var(--br-font); color:#d7fbef; background:#0d1f2acc;
+    border:1px solid #bff5e655; border-radius:99px; padding:5px 11px; cursor:pointer; pointer-events:auto }
+
+  .bridge-letter--read { display:grid; gap:4px; align-content:start; pointer-events:auto }
+  .bridge-letter--read h3 { margin:0; font:560 15px/1.3 var(--br-font); color:#fff3dc }
+  .bridge-letter--read p { margin:0; max-height:2.7em; overflow:auto; font:450 14px/1.35 var(--br-font); color:#d9e5e2 }
+  .bridge-letter--read textarea { resize:none; width:100%; box-sizing:border-box; padding:8px 16px; border-radius:22px / 18px; border:1px solid #bff5e644;
+    background:#0d1f2a88; color:#eefaf5; font:450 14px/1.35 var(--br-font); outline:none }
+  .bridge-letter--read textarea:focus { border-color:#b7f9da; box-shadow:0 0 14px #8fffc82b }
+  .bridge-letter--read textarea::placeholder { color:#a9bdb9 }
+  .bridge-letter--read .bridge-letter__act { display:flex; align-items:center; justify-content:space-between; gap:12px }
+  .bridge-letter--read .bridge-letter__act small { font:450 12px/1.3 var(--br-font); color:#a9c2bd }
+  .bridge-letter--read .bridge-letter__act button { font:550 13px/1 var(--br-font); color:#b8f3df; background:transparent; border:0; cursor:pointer; display:inline-flex; gap:6px; align-items:center }
+
+  /* MÔRA-Hologramm: Emitter im Display, Lichtkegel, feine Zeilen. Nur hier, nur eine. */
+  html[data-dock] .os-root .os-shell[data-place=universe] .bridge__body .bridge__deck .bridge__heart > .bridge__mora.bridge__mora:has(.jade-mora):not([data-flying]) {
+    bottom:calc(100% - 58px); overflow:visible; filter:none;
+  }
+  .os-shell[data-place=universe] .bridge__mora:not([data-flying]) .bridge__mora-reflect { display:none }
+  .os-shell[data-place=universe] .bridge__mora:not([data-flying]) [data-testid=mora-mark] {
+    position:relative; z-index:2;
+    filter:drop-shadow(0 0 10px #7dffd899) drop-shadow(0 0 28px #4fe7c455) saturate(1.15) brightness(1.08);
+    -webkit-mask-image:repeating-linear-gradient(0deg,#000 0 2px,#000a 2px 3px);
+    mask-image:repeating-linear-gradient(0deg,#000 0 2px,#000a 2px 3px);
+    animation:holo-flicker 6.5s steps(1,end) infinite;
+  }
+  .os-shell[data-place=universe] .bridge__mora:not([data-flying])[data-presence] [data-testid=mora-mark] { scale:.94 }
+  .os-shell[data-place=universe] .bridge__mora:not([data-flying])::before {
+    content:''; position:absolute; z-index:0; left:50%; bottom:-2px; width:200px; height:104px; translate:-50% 0; pointer-events:none;
+    clip-path:polygon(0 0,100% 0,60% 100%,40% 100%);
+    background:linear-gradient(0deg,#8cffd84d,#8cffd81a 55%,transparent);
+  }
+  .os-shell[data-place=universe] .bridge__mora:not([data-flying])::after {
+    content:''; position:absolute; z-index:1; left:50%; bottom:-16px; width:128px; height:22px; translate:-50% 0; pointer-events:none;
+    border-radius:50%; border:1.5px solid #b8ffe9bb; background:radial-gradient(ellipse,#9dffe455,transparent 70%);
+    box-shadow:0 0 16px #7dffd888, inset 0 0 10px #7dffd866;
+  }
+  .os-shell[data-place=universe] .bridge__body .bridge__heart > .bridge__field { margin-top:auto; margin-bottom:4px; padding-top:26px }
+  /* OLED: tiefes Schwarz mit leisem Glanz; die Welt bleibt oberhalb der Krümmung sichtbar */
+  .canopy-face #deck-face stop:nth-child(1) { stop-color:#10141d }
+  .canopy-face #deck-face stop:nth-child(2) { stop-color:#0a0d15 }
+  .canopy-face #deck-face stop:nth-child(3) { stop-color:#070a11 }
+  .canopy-face #deck-face stop:nth-child(4) { stop-color:#04060b }
+  .canopy-face #deck-jade stop:first-child { stop-opacity:.36 }
+  .os-shell[data-place=universe] .bridge__body::before {
+    content:''; position:absolute; z-index:0; left:3%; right:3%; bottom:0; height:46%; pointer-events:none;
+    background:radial-gradient(ellipse 60% 100% at 50% 100%,#2b4a5a33,transparent 70%);
+  }
+  @keyframes holo-flicker { 0%,93%,100%{opacity:1} 94%{opacity:.82} 95%{opacity:1} 97%{opacity:.9} }
+}
+@media (prefers-reduced-motion:reduce) { .bridge__mora [data-testid=mora-mark] { animation:none!important } }
+
+/* Post- und Kalenderfenster der Brücke: weiche Form statt Kasten */
+html[data-dock='c'] [data-pane-id='os-post'].glass-panel-runtime,
+html[data-dock='c'] [data-pane-id='os-calendar'].glass-panel-runtime { border-radius:38px / 34px; overflow:hidden }
