@@ -52,18 +52,22 @@ async function check(browser,width,height,touch) {
     for (const pressed of ['true','false']) {await act(focus);assert.equal(await focus.getAttribute('aria-pressed'),pressed)}
     await act(mail);await id('post-back-entry').waitFor();
     assert.match(await el('.os-post-grid').innerText(),/Umfang der ersten Testphase/);
+    await pause();
+    const postBar = await el('[data-pane-id=os-post] .pane-titlebar').boundingBox();
+    const launchCalendar = await el('[data-calendar-open]').boundingBox();
+    assert.ok(launchCalendar.y >= postBar.y + postBar.height - 1, 'Calendar button sits below the Post title bar');
     if (!touch) await shot('Post');
     await act(el('[data-calendar-open]'));await id('calendar-day').waitFor();await pause();
-    if (!touch) {await drag('.pane-titlebar','[data-pane-id=os-calendar]');await shot('Kalender')}
+    if (!touch) {await drag('[data-pane-id=os-calendar] .pane-titlebar','[data-pane-id=os-calendar]');await shot('Kalender')}
     await act(el('[aria-label="Termin entwerfen"]'));
     const draft=page.getByPlaceholder('Neuer Termin...');
-    await draft.fill('Entwurf – nicht buchen');await act(el('.pane-control--minimize'));
+    await draft.fill('Entwurf – nicht buchen');await act(el('[data-pane-id=os-calendar] .pane-control--minimize'));
     await pause();assert.equal(await draft.isVisible(),false);
-    await act(el('.bridge-windows > button'));await act(el('.bridge-windows__list button'));
+    await act(el('.bridge-windows > button'));await act(page.locator('.bridge-windows__list button').filter({hasText:'Kalender'}));
     await draft.waitFor();assert.equal(await draft.inputValue(),'Entwurf – nicht buchen');
-    await act(el('.pane-control--maximize'));await pause();
+    await act(el('[data-pane-id=os-calendar] .pane-control--maximize'));await pause();
     assert.equal(Math.round((await el('[data-pane-id=os-calendar]').boundingBox()).width),width);
-    await act(el('.pane-control--maximize'));await pause();await act(el('.pane-control--close'));
+    await act(el('[data-pane-id=os-calendar] .pane-control--maximize'));await pause();await act(el('[data-pane-id=os-calendar] .pane-control--close'));
     await pause();await act(id('post-back-entry'));await focused(mail);console.log(width,'mail/calendar PASS');
     if(touch) await act(task);else await task.press('Enter');
     await id('work-task-title').waitFor();await pause(650);

@@ -110,7 +110,7 @@ export function MailClient({ items, live, relatedTasks = [], onOpenRelatedTask }
             const isUnread = m.read === false;
             return (
               <li key={m.id}>
-                <button type="button" className={`os-mail__row${isUnread ? ' is-unread' : ''}${m.id === openId ? ' is-open' : ''}`} onClick={() => select(m.id)} data-testid="post-mail-row" aria-label={`${isUnread ? 'Ungelesen: ' : ''}${m.subject || '(ohne Betreff)'} von ${senderName(m)}`}>
+                <button type="button" data-drop-mail={m.id} className={`os-mail__row${isUnread ? ' is-unread' : ''}${m.id === openId ? ' is-open' : ''}`} onClick={() => select(m.id)} data-testid="post-mail-row" aria-label={`${isUnread ? 'Ungelesen: ' : ''}${m.subject || '(ohne Betreff)'} von ${senderName(m)}`}>
                   <span className="os-mail__dot" aria-hidden />
                   <span className="os-mail__avatar" aria-hidden>{senderName(m).charAt(0).toUpperCase()}</span>
                   <span className="os-mail__main">

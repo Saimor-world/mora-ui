@@ -9,12 +9,25 @@ type Browser={SpeechRecognition?:new()=>Speech;webkitSpeechRecognition?:new()=>S
 export function FlightRadio({ask}:{ask:()=>void}){
  const [text,set]=useState(''),[hint,say]=useState(''),[listening,listen]=useState(false),[flying,fly]=useState(false);
  const speech=useRef<Speech|null>(null),input=useRef<HTMLInputElement>(null);
+ const [atDesk,setAtDesk]=useState(false);
+ useEffect(()=>{
+  const root=document.documentElement;
+  const sync=()=>setAtDesk(root.dataset.osWork==='deck');
+  const observer=new MutationObserver(sync);
+  observer.observe(root,{attributes:true,attributeFilter:['data-os-work']});
+  sync();return ()=>observer.disconnect();
+ },[]);
  const scope=universeNavigationScope();
  function stop(){const r=speech.current;speech.current=null;r?.abort();listen(false)}
  useEffect(()=>()=>{const r=speech.current;speech.current=null;r?.abort();stopFlight()},[scope]);
  function go(line:string){
   stop();
   if(scope!==universeNavigationScope())return;
+  if(document.documentElement.dataset.osWork==='deck' && document.querySelector('.ws-day-search')){
+    const phrase=line.replace(/^(?:m[ôo]ra[, ]+)?(?:zeig(?:e)?(?: mir)?|suche(?: nach)?|öffne)\s+(?:(?:die|meine|alle)\s+)?/i,'').trim();
+    if(phrase)window.dispatchEvent(new CustomEvent('saimor:department-search',{detail:phrase}));
+    set('');say('');return;
+  }
   const planets=visiblePlanets(),matches=destination(line,planets);
   if(matches.length!==1){say(!planets.length?'Zurück ins Universe, um einen Planeten zu wählen.':matches.length?'Bitte den ganzen Namen nennen.':'Sichtbare Abteilung nennen, z. B. „'+planets[0].name+'“.');return}
   const target=matches[0];
@@ -37,7 +50,7 @@ export function FlightRadio({ask}:{ask:()=>void}){
  }
  return <form className="flight-radio" aria-label="Funk mit MÔRA" onSubmit={e=>{e.preventDefault();if(!flying)go(text)}} onKeyDown={e=>{if(e.key==='Escape'){stop();set('');say('');input.current?.blur();e.stopPropagation()}}}>
  <button type="button" onClick={ask} aria-label="MÔRA fragen" title="MÔRA fragen" data-testid="dock-ask-open"><AudioLines/></button>
- <input ref={input} value={text} readOnly={flying} placeholder="MÔRA, öffne …"  aria-label="Planet mit MÔRA öffnen" maxLength={140} onChange={e=>{set(e.target.value);say('')}}/>
+ <input ref={input} value={text} readOnly={flying} placeholder={atDesk?'MÔRA, zeig mir …':'MÔRA, öffne …'} aria-label={atDesk?'Mit MÔRA in der Abteilung suchen':'Planet mit MÔRA öffnen'} maxLength={140} onChange={e=>{set(e.target.value);say('')}}/>
  {text&&!listening?<button type="submit" aria-label="Anflug starten"><ArrowUpRight/></button>:<button type="button" onClick={talk} aria-pressed={listening} aria-label="Lokaler Sprechfunk" title="Lokale Spracherkennung starten">{listening?<X/>:<Mic/>}</button>}
  {hint&&<output onClick={()=>{if(!flying){stop();say('');input.current?.focus()}}}>{hint}</output>}
  </form>

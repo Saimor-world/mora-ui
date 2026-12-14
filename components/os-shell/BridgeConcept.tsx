@@ -9,6 +9,7 @@ import { openOriginalMail } from '@/features/post/originalMail';
 import { dockFeed, dockFeedLabel } from '@/lib/mora/dockFeed';
 import { useScopedToday } from '@/lib/os/useScopedToday';
 import { isLocalPreview } from '@/lib/os-prototype/flags';
+import { DocumentTransfer } from '@/features/universe/ui/DocumentTransfer';
 import { openLegacyApp } from '@/lib/os-prototype/legacyApps';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 import { DOCK_ASK_SLOT } from '@/lib/mora/hubMood';
@@ -186,6 +187,16 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
     return()=>{cancelAnimationFrame(raf);window.clearInterval(settle);window.removeEventListener('resize',measure);};
   },[target]);
   // Im Gespräch fliegt MÔRA in die Mitte über dem See und wird größer, sonst (Flug zu einem Planeten) kleiner.
+  const [inTransit, setTransit] = useState(false);
+  useEffect(() => {
+    if (target.kind !== 'anchor' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setTransit(false);
+      return;
+    }
+    setTransit(true);
+    const timer = window.setTimeout(() => setTransit(false), 880);
+    return () => window.clearTimeout(timer);
+  }, [target]);
   const flightScale=target.kind==='anchor'&&target.reason==='stage'?(phone?1.1:1.3):.7;
   const openNightwatch=()=>useOsShellStore.getState().setNightwatchOpen(true);
   const openTarget=(t:'calendar'|'post'|'nightwatch'|'today'|'operational-book')=>{
@@ -343,6 +354,7 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
   return <nav className="os-dock bridge" data-variant="c" aria-label="Hauptnavigation" data-testid="os-dock">
     <div className="bridge__body" data-guide={guide ? "yes":undefined} data-testid="dock" data-active={active?'true':undefined} data-stage={moraOpen?'true':undefined}>
       {activeId==='universe' && !phone && <Canopy/>}
+      <DocumentTransfer mail={inbox} />
       <svg className="bridge__hull" viewBox="0 0 1440 300" preserveAspectRatio="none" aria-hidden="true">
         <defs><linearGradient id="bridge-glass" x1="0" y1="0" x2="0" y2="1"><stop style={{stopColor:'var(--dw-top)'}} stopOpacity=".38" /><stop offset=".35" style={{stopColor:'var(--dw-mid)'}} stopOpacity=".7" /><stop offset="1" style={{stopColor:'var(--dw-bot)'}} stopOpacity=".95" /></linearGradient><linearGradient id="bridge-edge" x1="0" y1="0" x2="1" y2="0"><stop style={{stopColor:'var(--dw-rim)'}} stopOpacity=".12" /><stop offset=".3" style={{stopColor:'var(--dw-rim-hi)'}} stopOpacity=".6" /><stop offset=".5" style={{stopColor:'var(--dw-rim-hi)'}} stopOpacity="0" /><stop offset=".7" style={{stopColor:'var(--dw-rim-hi)'}} stopOpacity=".6" /><stop offset="1" style={{stopColor:'var(--dw-rim)'}} stopOpacity=".12" /></linearGradient></defs>
         <path d="M0 0 C220 5 300 64 720 64 C1140 64 1220 5 1440 0 L1440 300 L0 300 Z" fill="url(#bridge-glass)" />
@@ -422,7 +434,7 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
         <div className="bridge__heart" data-mood={mood} data-attention={attention>0?'true':undefined}>
           <span className="bridge__beam" aria-hidden="true" />
           <span className="bridge__aura" aria-hidden="true"><i /><i /><i /><i /></span>
-          <button ref={moraRef} type="button" className="bridge__mora" data-flying={flight?'true':undefined} style={flight?{transform:`translate(${flight.x}px, ${flight.y}px) scale(${flightScale})`}:undefined} aria-pressed={moraOpen} aria-label={guide && flight ? 'MÔRA · Originalbeleg öffnen' : 'MÔRA'} onClick={()=>{
+          <button ref={moraRef} data-presence={inTransit ? 'travelling' : flight ? 'accompanying' : asking || moraOpen || active ? 'attentive' : focusUntil ? 'quiet' : 'present'} type="button" className="bridge__mora" data-flying={flight?'true':undefined} style={flight?{transform:`translate(${flight.x}px, ${flight.y}px) scale(${flightScale})`}:undefined} aria-pressed={moraOpen} aria-label={guide && flight ? 'MÔRA · Originalbeleg öffnen' : 'MÔRA'} onClick={()=>{
             if(guide && flight && sample){setPeek('');openMail(readingId ?? (unreadChange ? sample.item.reply : sample.item.mail))}else onMora();
           }} data-testid="dock-mora" ><span data-testid="mora-mark"><JadeMora size={phone?84:130} mood={mood} /></span>{phone?null:<span className="bridge__mora-reflect" data-testid="mora-reflection" aria-hidden="true">{/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={JADE_MORA_SRC} alt="" width={100} height={100} draggable={false} /></span>}</button>

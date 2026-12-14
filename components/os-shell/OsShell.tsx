@@ -1,4 +1,6 @@
 'use client';
+import { openDeskPost, hideDeskPost } from '@/lib/os/deskWindows';
+import { DeskPost } from './DeskPost';
 import { useDemoStore } from '@/lib/demo/demoStore';
 import Link from 'next/link';
 import React, { Suspense, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -95,6 +97,11 @@ export function OsShell({ preview }: { preview: boolean }) {
 
   const navigate = useCallback((id: string) => {
     const resolved = resolveFeatureId(id, ctx);
+    if (resolved === 'post' && useOsShellStore.getState().activeFeatureId === 'universe' && openDeskPost()) {
+      setMoreOpen(false);
+      return;
+    }
+    if (resolved === 'universe') hideDeskPost();
     setActiveFeature(resolved);
     setMoreOpen(false);
     if (typeof window !== 'undefined' && window.location.hash !== `#${resolved}`) {
@@ -188,6 +195,7 @@ export function OsShell({ preview }: { preview: boolean }) {
         </div>
       ) : null}
       <JournalPreview preview={preview} navigate={navigate}>
+      <DeskPost preview={preview} navigate={navigate} active={active.id} />
       <div className="os-shell" data-place={surface.id} style={preview ? { height: 'calc(100dvh - var(--preview-space, 30px))' } : undefined}>
         <OsAtmosphere mode={atmosphere} look={look} />
 

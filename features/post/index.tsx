@@ -42,7 +42,7 @@ function QueryBody<T>({ q, empty, render, subject, allowEmpty = false }: { q: { 
 }
 
 
-export default function PostSurface({ preview, navigate }: FeatureSurfaceProps) {
+export default function PostSurface({ preview, navigate, windowed }: FeatureSurfaceProps & { windowed?: boolean }) {
   const hasSession = useSessionStore((s) => Boolean(s.user?.tenant_id));
   const demo = useDemoScopeActive();
   const localFallback = isLocalDemoFallback();
@@ -104,6 +104,18 @@ export default function PostSurface({ preview, navigate }: FeatureSurfaceProps) 
   const calendar = useSnapshotCalendar
     ? { ...liveCalendar, isLoading: false, isError: false, error: null, fetchStatus: 'idle', data: snapshotEvents }
     : liveCalendar;
+
+  if (windowed) return (
+    <div data-testid="feature-post" className="os-post-grid" style={{gridTemplateColumns:'minmax(0,1fr)'}}>
+      <Stack direction="row" gap={3} align="center">
+        <Text variant="title" as="h2">Posteingang</Text>
+        {!live && <SampleTag />}
+        <Button size="sm" data-calendar-open="1" onClick={() => openLegacyApp('calendar')}>Kalender öffnen</Button>
+        <Button size="sm" variant="ghost" onClick={() => openLegacyApp('mail')}>Im Postfach öffnen</Button>
+      </Stack>
+      <QueryBody allowEmpty q={inbox} subject="/v3/mail/messages" empty="Posteingang leer" render={(items) => <MailClient items={items} live={live} relatedTasks={relatedTasks} onOpenRelatedTask={openRelatedTask} />} />
+    </div>
+  );
 
   return (
     <div className="flex flex-col gap-6" data-testid="feature-post">

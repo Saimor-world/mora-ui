@@ -131,7 +131,8 @@ export const PaneManager: React.FC = () => {
         // at their correct pane.zIndex above instead.
         <div className="pointer-events-none fixed inset-0 z-[100]">
             <AnimatePresence>
-                {panes.map((pane) => (
+                {/* OsShell owns os-post so it shares the active journal and preview providers. */}
+                {panes.filter(p => p.id !== 'os-post').map((pane) => (
                     (!pane.minimized || pane.type === 'chat' || pane.id === 'os-calendar') && (
                         // Frueher fing dieser Wrapper Zeigerereignisse auf ganzer
                         // Flaeche ab. Er haelt aber gar nichts: GlassPanel rendert per

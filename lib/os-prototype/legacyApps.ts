@@ -1,4 +1,5 @@
 'use client';
+import { deskBounds, desktopAvailable, rememberLauncher } from '@/lib/os/deskWindows';
 import { APP_REGISTRY, getAppManifest } from '@/lib/apps/appRegistry';
 import { usePaneStore } from '@/lib/store/paneStore';
 import type { PaneType } from '@/lib/surface/surfaceRegistry';
@@ -67,11 +68,13 @@ export function knownLegacyAppIds(): string[] {
 export function openLegacyApp(appId: string, data?: Record<string, unknown>) {
   const manifest = getAppManifest(appId);
   if (!manifest) return false;
+  const floating = appId === 'calendar' && desktopAvailable();
+  if (floating) rememberLauncher('os-calendar');
   usePaneStore.getState().openPane({
     id: `os-${appId}`,
     type: appId as PaneType,
     title: manifest.name,
-    size: manifest.defaultSize,
+    ...(floating ? deskBounds(false) : { size: manifest.defaultSize }),
     data: { ...(data || {}), openedFrom: 'os-prototype' },
   });
   return true;

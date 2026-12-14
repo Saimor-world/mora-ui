@@ -9,9 +9,11 @@ import { ArrowLeft } from 'lucide-react';
 import { OpenPlanet, PlanetSystem } from '@/features/home/cockpit/Scene';
 import { universeNavigationScope, useUniverseFocus } from '@/lib/lea/universeFocus';
 import { DepartmentSheet } from '@/features/home/cockpit/Sheets';
+import { TransferDestinations } from '@/features/universe/ui/DocumentTransfer';
+import { openLegacyApp } from '@/lib/os-prototype/legacyApps';
 import { StationPlanet, WorkSurface, type DeptMember, type Origin, type RoomKind } from '@/features/universe/ui/Workbench';
 import { dayMoonsFor } from '@/lib/universe/dayMoons';
-import { deptWork, unassignedHomeId, toWorkTask } from '@/lib/universe/deptWork';
+import { deptWork, toWorkTask } from '@/lib/universe/deptWork';
 import { getDepartmentRoomContext, getShipDepartmentCrew } from '@/lib/universe/shipDepartments';
 import { Werkstatt, placeFromParam, roomKindFromParam, type Place } from '@/features/werkstatt/ui/Werkstatt';
 import { localISO } from '@/lib/lea/world';
@@ -264,7 +266,12 @@ export function UnifiedUniverse({
       : postFeed === 'cached' || todayFeed === 'cached' ? 'Letzter gespeicherter Stand' : undefined;
 
   const [planetId, setPlanetId] = useState<string | null>(initialPlanetId ?? null);
-  const [moonId, setMoonId] = useState<string | null>(null);
+  const [moonId, selectMoon] = useState<string | null>(null);
+  const [initialDocId, setInitialDocId] = useState<string>();
+  const setMoonId = React.useCallback((id: string | null, docId?: string) => {
+    setInitialDocId(docId);
+    selectMoon(id);
+  }, []);
   // Arbeitsplatz: welches Objekt gerade nah ist (Mond oder einzelne Aufgabe) und von wo es kam.
   const [taskId, setTaskId] = useState<string | null>(null);
   const [origin, setOrigin] = useState<Origin | null>(null);
@@ -406,10 +413,10 @@ export function UnifiedUniverse({
     const key = JSON.stringify([companyId, planet.id]);
     if (enteredPlanet.current === key) return;
     enteredPlanet.current = key;
-    if (room || moonId || taskId) return;
+    if (room || moonId || taskId || (!initialPlanetId && !phone && planetStyle !== 'pixel')) return;
     const ctx = getDepartmentRoomContext(planet.id, stripFiktiv(planet.title) || planet.title, workScope);
     setRoom({ kind: ctx.primaryRoom, place: null, fromSpace: true });
-  }, [companyId, planet, workScope, room, moonId, taskId]);
+  }, [companyId, planet, workScope, room, moonId, taskId, phone, planetStyle, initialPlanetId]);
 
   const moon = planet?.moons?.find((m) => m.id === moonId) ?? null;
   const sceneMode = planet ? 'planet' : 'system';
@@ -433,20 +440,18 @@ export function UnifiedUniverse({
   const work = useMemo(() => {
     const knownDeptIds = planets.map((p) => p.id);
     const knownFolderIds = planets.flatMap((p) => p.moons.map((m) => m.id));
-    // Aufgaben ohne Abteilung und Ordner haben genau einen festen Ort – unabhängig davon, was gerade offen ist.
-    const home = unassignedHomeId(world.planets) ?? unassignedHomeId(planets);
     return deptWork(planet, world.tasks, localISO(new Date()), {
-      includeUnassigned: Boolean(planet && planet.id === home),
+      includeUnassigned: false,
       knownDeptIds,
       knownFolderIds,
     });
-  }, [planet, planets, world.planets, world.tasks]);
+  }, [planet, planets, world.tasks]);
   const spaceName = useMemo(() => {
     const f = planet ? world.finder.find((p) => p.id === planet.id) : null;
     const names = Array.from(new Set((f?.spaces ?? []).map((sp) => sp.name).filter(Boolean)));
     return names.length === 1 ? names[0] : null;
   }, [planet, world.finder]);
-  const { data: teamMembers = [] } = useTeamMembers(Boolean(planet));
+  const { data: teamMembers = [] } = useTeamMembers(Boolean(planet), companyId);
   const deptCrew = useMemo<DeptMember[]>(() => {
     if (!planet) return [];
     const seen = new Set<string>();
@@ -457,27 +462,14 @@ export function UnifiedUniverse({
       seen.add(k);
       list.push(m);
     };
-    // Beispiel-Crew nur in der eigenen HQ- und der Demo-Welt, nie in Kundenräumen.
-    const canonical = workScope === 'customer' ? null : (getShipDepartmentCrew(planet.id) ?? getShipDepartmentCrew(planet.title));
-    if (canonical && canonical.length > 0) {
-      canonical.forEach((c) => add(c));
+    if (postFeed === 'preview' || todayFeed === 'preview') {
+      getShipDepartmentCrew(planet.id)?.forEach(add);
     } else {
-      // Rolle nur, wie CORE sie liefert; keine erfundene „Abteilungsleitung“.
-      teamMembers.forEach((m) => {
-        const isLead = /owner|admin|lead|leitung/i.test(m.role || '');
-        add({ id: m.id, name: m.name, role: m.role || undefined, status: m.status, isCaptain: isLead && !list.some((x) => x.isCaptain) });
-      });
-    }
-    const assignees = new Set<string>();
-    work.loose.forEach((t) => { if (t.assignee) assignees.add(t.assignee); });
-    work.moons.forEach((mw) => [...mw.open, ...mw.done].forEach((t) => { if (t.assignee) assignees.add(t.assignee); }));
-    assignees.forEach((a) => add({ id: `assignee-${a}`, name: a, status: 'offline' }));
-    if (list.length === 0) {
-      const me = firstName(user);
-      if (me) add({ id: user?.id || 'me', name: me, status: 'online' });
+      teamMembers.filter(m => m.department_id === planet.id).forEach(m =>
+        add({ id: m.id, name: m.name, role: m.role, status: m.status }));
     }
     return list;
-  }, [planet, teamMembers, work, user, workScope]);
+  }, [planet, teamMembers, postFeed, todayFeed]);
   const workTask = useMemo(() => {
     if (!taskId) return null;
     let hit = work.loose.find((t) => t.id === taskId) ?? null;
@@ -487,12 +479,11 @@ export function UnifiedUniverse({
       const row = world.tasks.find(t => t.id === taskId && t.status === 'done');
       if (row && !planets.some(p => p.moons.some(m => m.id === row.folder_id))) {
         const dept = (row as {department_id?: string}).department_id;
-        const home = planets.some(p => p.id === dept) ? dept : unassignedHomeId(world.planets) ?? unassignedHomeId(planets);
-        if (home === planet.id) return toWorkTask(row, localISO(new Date()));
+        if (dept === planet.id) return toWorkTask(row, localISO(new Date()));
       }
     }
     return hit;
-  }, [taskId, work, world.tasks, world.planets, planets, planet]);
+  }, [taskId, work, world.tasks, planets, planet]);
   const watchMoons = useMemo(() => {
     const set = new Set<string>();
     if (!planet) return set;
@@ -632,6 +623,7 @@ export function UnifiedUniverse({
     if (!planetId || room) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (document.querySelector('dialog[open], [data-ws-pop], .bridge-windows__list') || useOsShellStore.getState().moraOpen) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
       if (moonId || taskId) { setMoonId(null); setTaskId(null); return; }
@@ -722,6 +714,7 @@ export function UnifiedUniverse({
       data-work={(moon || workTask) && planet ? '1' : undefined}
       data-werkstatt={room && planet ? (room.fromSpace ? 'flight' : 'direct') : undefined}
     >
+      <TransferDestinations planets={planets} />
       {/* Background: PixelSky in pixel mode, ck-space in glass mode */}
       {planetStyle === 'pixel' ? (
         <PixelSky reduced={motionReduced} />
@@ -916,6 +909,9 @@ export function UnifiedUniverse({
         {sceneMode === 'planet' && planet && !room ? <span className="mora-anchor mora-anchor--planet" data-mora-anchor="planet" aria-hidden="true" /> : null}
         {sceneMode === 'planet' && planet && !room && planetStyle !== 'pixel' ? (
           <StationPlanet
+            key={JSON.stringify([companyId, planet.id])}
+            snapshot={dayLoading || dayError ? null : snapshot}
+            onEvent={event => openLegacyApp('calendar', { date: event.date.slice(0, 10) })}
             planet={planet}
             work={work}
             space={spaceName}
@@ -925,7 +921,7 @@ export function UnifiedUniverse({
             surfaceOpen={Boolean(moon || workTask || deptSheetOpen)}
             leaving={leaving}
             watch={watchMoons}
-            onMoon={(id, o) => { setOrigin(o); setTaskId(null); setMoonId(id); setDeptSheetOpen(false); }}
+            onMoon={(id, o, docId) => { setOrigin(o); setTaskId(null); setMoonId(id, docId); setDeptSheetOpen(false); }}
             onTask={(id, o) => { setOrigin(o); setMoonId(null); setTaskId(id); setDeptSheetOpen(false); }}
             onOpenDept={() => setDeptSheetOpen(true)}
             onEnter={() => {
@@ -982,6 +978,7 @@ export function UnifiedUniverse({
       {/* Sheets: Folder (Files) & Department (Tasks + IncidentStatusPanels) */}
       {(moon || workTask) && planet ? (
         <WorkSurface
+          initialDocId={initialDocId}
           key={moon ? `m-${moon.id}` : `t-${workTask?.id}`}
           planet={planet}
           moon={moon ?? (workTask?.folderId ? planet.moons.find((m) => m.id === workTask.folderId) ?? null : null)}
@@ -1008,7 +1005,7 @@ export function UnifiedUniverse({
               });
               return;
             }
-            const back = moonId ? 'moon-' + moonId : taskId ? 'task-light-' + taskId : 'dept-heading';
+            const back = initialDocId ? 'dept-doc-' + initialDocId : moonId ? 'moon-' + moonId : taskId ? 'task-light-' + taskId : 'dept-heading';
             setMoonId(null); setTaskId(null);
             focusOnReturn(back);
           }}

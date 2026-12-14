@@ -1,5 +1,6 @@
 'use client';
 
+import { focusLauncher } from '@/lib/os/deskWindows';
 import { isLocalPreview } from '@/lib/os-prototype/flags';
 import { localISO } from '@/lib/lea/world';
 import { isUniverseV2Enabled } from '@/lib/universe/morgen';
@@ -34,6 +35,14 @@ export default function CalendarApp({ paneId, initialData }: AppProps) {
     return osCalendar && typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date)) ? new Date(date + 'T12:00:00') : new Date();
   });
   const [selectedDate, setSelectedDate] = useState<Date | null>(osCalendar ? currentDate : null);
+  React.useEffect(() => {
+    const date = initialData?.date;
+    if (!osCalendar || typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    const day = new Date(date + 'T12:00:00');
+    if (localISO(day) !== date) return;
+    setCurrentDate(day);
+    setSelectedDate(day);
+  }, [osCalendar, initialData]);
   const [uvView, setUvView] = useState<'week' | 'agenda'>('week');
   const uv2 = isUniverseV2Enabled();
   const { openPane, removePane, minimizePane, focusPane, getPane, updatePanePosition, updatePaneSize } = usePaneStore();
@@ -67,9 +76,12 @@ export default function CalendarApp({ paneId, initialData }: AppProps) {
       onResize={(width, height) => updatePaneSize(paneId, width, height)}
       onClose={() => {
         removePane(paneId);
-        if (osCalendar) requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="work-bar-calendar"], [data-agenda-calendar], .os-post-grid [data-calendar-open], [data-testid="bridge-curve-calendar"]')?.focus({ preventScroll: true }));
+        if (osCalendar) focusLauncher('os-calendar', '[data-testid="work-bar-calendar"], [data-agenda-calendar], .os-post-grid [data-calendar-open], [data-testid="bridge-curve-calendar"]');
       }}
-      onMinimize={() => minimizePane(paneId)}
+      onMinimize={() => {
+        minimizePane(paneId);
+        if (osCalendar) focusLauncher('os-calendar', '[data-calendar-open], [data-testid="bridge-curve-calendar"]');
+      }}
       onFocus={() => focusPane(paneId)}
       isActive={isActive}
       zIndex={pane.zIndex}
@@ -78,6 +90,7 @@ export default function CalendarApp({ paneId, initialData }: AppProps) {
       draggable
       resizable
       {...GLASS_SHEET_PRESENTATION}
+      dimBackground={!osCalendar}
     >
       <div className="flex h-full flex-col overflow-hidden" data-testid={osCalendar ? "os-calendar" : undefined}>
         {showSetupState && uv2 ? (

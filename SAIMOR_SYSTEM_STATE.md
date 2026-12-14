@@ -92,3 +92,11 @@ Physisches iPad und Safari, kleine Fenster, Wechsel der Firma während laufender
 Im Universe bleibt die Werkzeugleiste links. Post, nächster Schritt, Heute und der Funkplatz liegen im unteren Cockpit. „MÔRA, öffne Design und Studio“ wählt in der lokalen Vorschau einen sichtbaren Planeten. Der bestehende Öffnungsweg wird erst bei der Landung ausgelöst. Escape bricht den Flug ab. Reduzierte Bewegung überspringt die Animation.
 
 Lokaler Test mit Beispieldaten über scripts/qa/planet-flight.cjs, bridge-roundtrip.cjs, bridge-queues.cjs und case-roundtrip.cjs. Der Sprachtest simuliert das Erkennungsergebnis. Das Mikrofon setzt vom Gerät unterstützte lokale Erkennung voraus. Die vorhandene Spotlight-Anbindung kann eine einzelne navigate_department-Aktion an den Flug übergeben. Live-CORE, echtes Mikrofon, dauerhafte Serveraufträge und physisches iPad sind offen. Keine Änderung an CORE, Freigaben oder produktiver Entwurfsspeicherung.
+
+## 14.12.2026 · Abteilung und freie Fenster ab Funkbrücke 0f68b4f
+
+Arbeitsbranch `astra/atelier-20261214`, Risiko B. Groks e79d363f dient als Vergleich. Der Einstieg über den Glasplaneten soll zu bearbeitbaren Objekten der Abteilung führen. Der Arbeitsraum bleibt erreichbar. Der Funk filtert am Arbeitsplatz dieselbe Liste wie die Suche. Persönliche Post und Termine erscheinen dort nur mit passender Abteilungskennung im verfügbaren Tagesstand. Ohne Beleg bleibt die Liste leer. Das ist kein vollständiger Abteilungs-Posteingang.
+
+Ab 1000 × 640 öffnen Post und Kalender als Fenster im Universe. Termine springen zum Datum. Für die Dokumentübergabe eine Datei ziehen oder mit Umschalt + Eingabe auswählen. Die Antwort mit Dokumentverweis liegt im Arbeitsspeicher. Kein binärer Anhang, kein Versand und kein Verschieben oder Verknüpfen in CORE. Ein lokaler Befehl ist kein Nachweis einer laufenden Agentin auf dem Server.
+
+Lokale Abnahme mit Beispieldaten und NEXT_PUBLIC_OS_PREVIEW=local auf Loopback. In scripts/qa prüfen department-day.cjs und bridge-roundtrip.cjs die Rückkehr zur Auswahl sowie Post und Kalender, planet-flight.cjs prüft Funk samt Abbruch und simulierter Sprache. Kein Live-Test. Bei Problemen zurück zum Funkbrücken-Commit. Kein Merge oder Deployment ohne Marius.

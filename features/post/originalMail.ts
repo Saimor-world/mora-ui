@@ -1,3 +1,4 @@
+import { openDeskPost, hideDeskPost } from '@/lib/os/deskWindows';
 import { useUniverseFocus, type UniverseTarget } from '@/lib/lea/universeFocus';
 import { useOsShellStore, type PostReturn } from '@/lib/os-prototype/shellStore';
 
@@ -15,10 +16,11 @@ export function openOriginalMail(mailId: string, focus?: UniverseTarget | null) 
   const shell = useOsShellStore.getState();
   shell.setPostReturn({ featureId: shell.activeFeatureId, focus: focus ?? null });
   shell.setPostOpenId(mailId);
-  shell.setActiveFeature('post');
+  if (shell.activeFeatureId !== 'universe' || !openDeskPost()) shell.setActiveFeature('post');
 }
 
 export function returnFromOriginalMail(back: PostReturn) {
+  if (back.featureId === 'universe' && hideDeskPost()) return;
   if (back.focus) useUniverseFocus.getState().show(back.focus);
   useOsShellStore.getState().setActiveFeature(back.featureId);
 }

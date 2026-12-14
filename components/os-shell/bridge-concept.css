@@ -649,6 +649,7 @@ html[data-os-work] .bridge__body::after {
 }
 
 @media (prefers-reduced-motion:reduce) {
+  .bridge__mora [data-testid=mora-mark]{transition:none!important}
   .ck-mist::before, .ck-mist::after, .ck-mist i, html[data-dock='c'] .ck-planet .glass-orb, html[data-dock='c'] .ck-planet--active .glass-orb::before, .bridge__mora:has(.jade-mora), .jade-mora__glow, .ck-myc path, .ck-constellation i, .bridge__deck .bridge__inst { animation:none !important; } .ck-myc__pulse { display:none; } html[data-os-work] .bridge__body, html[data-os-work] .bridge__hull, html[data-os-work] .bridge__water, html[data-os-work] .bridge__deck, html[data-os-work] .bridge__heart { transition:none !important; }
 }
 
@@ -1176,4 +1177,53 @@ html[data-dock=c] .os-root .ck-sys.ck-sys--big [data-context=true].ck-planet b.c
 @media(min-width:1000px) and (min-height:640px) and (pointer:coarse) {
   /* 44px touch target and one pixel for the dividing line. */
   html[data-dock='c'] .os-root {--row:clamp(45px,4.9dvh,54px)}
+}
+
+/* Quiet deck. Three visible rows remain independently scrollable. */
+@media(min-width:1000px) and (min-height:640px) {
+  html[data-dock='c'] .os-root {
+    --row:clamp(39px,4.35dvh,48px);
+    --foot:clamp(48px,5.6dvh,62px);
+    --face:calc(3 * var(--row) + var(--foot) + 99px);
+  }
+  .os-shell[data-place=universe] .bridge__body .cockpit-module h2 button{font-size:clamp(16px,1.18vw,21px)}
+  .os-shell[data-place=universe] .bridge__body .cockpit-module h2 small{font-size:clamp(12px,.85vw,15px)}
+  .os-shell[data-place=universe] .bridge__body .cockpit-queue li button{font-size:clamp(13px,.94vw,16px);border-radius:50% / 25%}
+  .os-shell[data-place=universe] .bridge__body .bridge-next strong{font-size:clamp(18px,1.36vw,24px)}
+  .os-shell[data-place=universe] .bridge__body .bridge-next button{border-radius:52% 48% 49% 51% / 48% 55% 45% 52%}
+  .os-shell[data-place=universe] .bridge__deck .cockpit-queue li{border-color:#fff8ee14}
+  .os-shell[data-place=universe] .bridge__body .bridge__curve-control{border-radius:50%;top:6%}
+  .case-path .path-stop{scale:.86}
+  .case-path svg{opacity:.68}
+  .bridge__mora [data-testid=mora-mark]{scale:.76;transition:scale .32s ease,opacity .32s ease}
+  .bridge__mora[data-presence=quiet] [data-testid=mora-mark]{scale:.59;opacity:.76}
+  .bridge__mora[data-presence=attentive] [data-testid=mora-mark]{scale:.87}
+  .bridge__mora[data-presence=travelling] [data-testid=mora-mark]{scale:.93}
+  .bridge__mora[data-presence=present] [data-testid=mora-mark]::after {
+    content:'';position:absolute;inset:auto 15% 11%;height:7%;border-radius:50%;pointer-events:none;
+    background:radial-gradient(ellipse,#bcffe870,transparent 71%);box-shadow:0 0 15px #8affe521;
+  }
+}
+@media(min-width:1000px) and (min-height:640px) and (pointer:coarse){
+  html[data-dock='c'] .os-root {--row:45px}
+}
+
+@media(min-width:1000px) and (min-height:640px) {
+  html[data-os-work=deck] .os-shell[data-place=universe] .bridge__deck{display:grid}
+  html[data-os-work=deck] .bridge__deck :is(.cockpit-module,.bridge-letter,.bridge__field > :not(.bridge__ask)){display:none!important}
+  html[data-os-work=deck] .bridge__heart :is(.bridge__field,.bridge__ask){
+    opacity:1!important;visibility:visible!important;transform:none!important;pointer-events:auto!important
+  }
+  html[data-os-work=deck] .os-root .os-shell[data-place=universe] .bridge__body .bridge__deck,
+  html[data-os-work=deck] .os-root .os-shell[data-place=universe] .bridge__body .bridge__deck .bridge__heart{opacity:1!important;visibility:visible!important}
+  html[data-os-work=deck] .os-root .os-shell[data-place=universe] .bridge__body .bridge__deck .bridge__heart .bridge__ask{
+    position:fixed;inset:auto auto 8px 50%!important;width:clamp(345px,33vw,540px)!important;height:52px;translate:-50% 0
+  }
+  html[data-os-work=deck] .ck-universe-unified .ck-scene--planet .mora-anchor--planet{
+    position:fixed;left:calc(50% - clamp(172.5px,16.5vw,270px) - 102px)!important;
+    top:calc(100dvh - 95px)!important
+  }
+  html[data-os-work=deck] .bridge__pill{display:none!important}
+  .ws-station .ws-day-list{max-height:clamp(160px,42dvh,520px)}
+  .ws-station .ws-day-list button small{max-width:clamp(150px,17vw,232px)}
 }

@@ -27,9 +27,12 @@ import { useMoraPresence } from '@/lib/mora/moraPresence';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 import { useWorkScope } from '@/lib/hooks/useIsSaimorInternal';
 
-const ORB = 260;
+import { byUrgency } from '@/lib/universe/deptWork';
+import type { TodaySnapshot, TodayCalendarEvent } from '@/lib/api/todayClient';
+
+const ORB = 70;
 const clean = (s: string) => stripFiktiv(s) || s;
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const taskDepartment = (t: WorkTask) => (t.raw as {department_id?: string | null}).department_id;
 export const kindLabel = (meta: string, name = '') => {
   const s = `${meta} ${name}`;
   if (/\.pdf\b|\bpdf\b/i.test(s)) return 'PDF';
@@ -76,18 +79,20 @@ export type DeptMember = {
  * - Räume der Abteilung (Werkstatt, Studio, Bar) direkt betretbar.
  */
 export function StationPlanet({
-  planet, work, space, crew = [], colorIndex, activeMoon, surfaceOpen = false, leaving, watch, onMoon, onTask, onOpenDept, onEnter, onEnterRoom,
+  planet, work, space, snapshot, onEvent, crew = [], colorIndex, activeMoon, surfaceOpen = false, leaving, watch, onMoon, onTask, onOpenDept, onEnter, onEnterRoom,
 }: {
   planet: DemoPlanet;
   work: DeptWork;
   space?: string | null;
+  snapshot?: TodaySnapshot | null;
+  onEvent?: (event: TodayCalendarEvent) => void;
   crew?: DeptMember[];
   colorIndex?: number;
   activeMoon: string | null;
   surfaceOpen?: boolean;
   leaving?: boolean;
   watch?: Set<string>;
-  onMoon: (id: string, origin: Origin | null) => void;
+  onMoon: (id: string, origin: Origin | null, docId?: string) => void;
   onTask: (id: string, origin: Origin | null) => void;
   onOpenDept?: () => void;
   /** In den Raum der Abteilung (Werkstatt): Klick auf den Planeten selbst. */
@@ -98,17 +103,49 @@ export function StationPlanet({
   const title = clean(planet.title);
   const variant = glassVariantFor(title);
   const [sectionsOpen, setSectionsOpen] = useState(true);
-  const docCount = useMemo(() => {
-    let n = 0;
-    work.moons.forEach((m) => { n += m.docs.length; });
-    return n;
-  }, [work]);
+  const [query, search] = useState('');
+  const [filter, select] = useState('Alle');
+  const [limit, setLimit] = useState(12);
+  useEffect(() => {
+    if (surfaceOpen || leaving) return;
+    const show = (event: Event) => {
+      const phrase = (event as CustomEvent<string>).detail;
+      const kind = /^(post|mails?|nachrichten)$/i.test(phrase) ? 'Post'
+        : /^aufgaben$/i.test(phrase) ? 'Zu tun'
+        : /^termine$/i.test(phrase) ? 'Termine'
+        : /^(dokumente|dateien)$/i.test(phrase) ? 'Dokumente' : 'Alle';
+      select(kind);
+      search(kind === 'Alle' ? phrase : '');
+      setLimit(12);
+      requestAnimationFrame(() => document.querySelector<HTMLElement>('.ws-day-list button, .ws-day-list [role=status]')?.focus());
+    };
+    window.addEventListener('saimor:department-search', show);
+    return () => window.removeEventListener('saimor:department-search', show);
+  }, [surfaceOpen, leaving]);
+  const folders = planet.moons.filter((folder) => !folder.disabled && !folder.loadError);
+  const tasks = [...work.loose.filter(t => taskDepartment(t) === planet.id),
+    ...folders.flatMap(folder => (work.moons.get(folder.id)?.open ?? []).filter(t =>
+      t.folderId === folder.id && (!taskDepartment(t) || taskDepartment(t) === planet.id)))].sort(byUrgency);
+  const documents = folders.flatMap(folder => (work.moons.get(folder.id)?.docs ?? []).map(doc => ({folder, doc})));
+  const mail = snapshot?.mail?.status === 'ok' ? snapshot.mail.items.filter(m => m.id && m.department_id === planet.id) : [];
+  const events = snapshot?.calendar?.status === 'ok' ? snapshot.calendar.events.filter(e => e.id && e.department_id === planet.id) : [];
+  type Row = {kind: string; id: string; label: string; detail: string; open: (origin: Origin | null) => void};
+  const rows: Row[] = [
+    ...tasks.map((t): Row => ({kind:'Zu tun', id:t.id, label:t.title, detail:t.dueToday ? 'Heute' : t.due ? (t.overdue ? 'Überfällig · ' : '') + shortDate(t.due) : '', open:o=>onTask(t.id,o)})),
+    ...events.map((e): Row => ({kind:'Termine', id:e.id, label:e.title, detail:[e.date,e.time].filter(Boolean).join(' · '), open:()=>onEvent?.(e)})),
+    ...mail.map((m): Row => ({kind:'Post', id:m.id, label:m.subject || 'Ohne Betreff', detail:m.from || m.from_addr || '', open:()=>openOriginalMail(m.id,{planetId:planet.id,scopeKey:universeNavigationScope()})})),
+    ...documents.map(({doc,folder}): Row => ({kind:'Dokumente',id:doc.id,label:doc.name,detail:clean(folder.title),open:o=>onMoon(folder.id,o,doc.id)})),
+  ];
+  const needle = query.trim().toLocaleLowerCase('de');
+  const match = (str: string) => str.toLocaleLowerCase('de').includes(needle);
+  const visible = rows.filter(r => (filter === 'Alle' || filter === r.kind) && match(r.label + ' ' + r.detail));
+  const reset = () => {search('');select('Alle');setLimit(12)};
   const enterRoom = (k: RoomKind) => {
     if (onEnterRoom) onEnterRoom(k);
     else if (onEnter) onEnter();
   };
   const workScope = useWorkScope();
-  const captain = crew.find((c) => c.isCaptain) ?? crew[0] ?? null;
+  const captain = crew.find((c) => c.isCaptain) ?? null;
   const members = crew.filter((c) => c !== captain);
   const roomCtx = useMemo(() => getDepartmentRoomContext(planet.id, title, workScope), [planet.id, title, workScope]);
 
@@ -141,32 +178,39 @@ export function StationPlanet({
           <div className="ws-deck__title ws-title">
             <h2 tabIndex={-1} data-testid="dept-heading">{title}</h2>
             {space && clean(space) !== title ? <small>{clean(space)}</small> : null}
-            {work.open ? <span className="ws-title__n">{work.open} offen{work.overdue ? <em> · {work.overdue} überfällig</em> : null}</span> : null}
           </div>
+          <input type="search" className="ws-day-search" placeholder="In der Abteilung suchen" aria-label="In der Abteilung suchen"
+            data-clear-on-esc="1" value={query} onChange={e=>{search(e.target.value);setLimit(12)}}
+            onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(query || filter!=='Alle')reset();else e.currentTarget.blur()}}}/>
+          {(onEnter || onEnterRoom) && <nav data-testid="dept-rooms">
+            <button type="button" className="ws-day-room" onClick={()=>enterRoom(roomCtx.primaryRoom)} data-testid="dept-room-enter" title={roomCtx.roomSubtitle}>
+              {roomCtx.roomName === title ? 'Arbeitsraum' : roomCtx.roomName} ↗
+            </button>
+          </nav>}
         </div>
         <div className="ws-deck__body">
-        {(onEnter || onEnterRoom) ? (
-          <nav className="ws-rooms ws-rooms--single" aria-label={`Raum in ${title}`} data-testid="dept-rooms">
-            <button
-              type="button"
-              className="ws-room-door ws-room-door--primary"
-              data-room={roomCtx.primaryRoom}
-              data-archetype={roomCtx.archetype}
-              onClick={() => enterRoom(roomCtx.primaryRoom)}
-              data-testid="dept-room-enter"
-            >
-              <div className="ws-room-door__main">
-                <span className="ws-room-door__tag">Arbeitsraum</span>
-                <b>{roomCtx.roomName === title ? 'Hier arbeiten' : roomCtx.roomName}</b>
-                <small>{roomCtx.roomSubtitle}</small>
-              </div>
-              <div className="ws-room-door__meta">
-                <span>{work.open ? `${work.open} ${work.open === 1 ? 'Eintrag' : 'Einträge'} offen` : 'Keine offenen Einträge'} · {plural(docCount, 'Dokument', 'Dokumente')} · {crew.length || 1} an Bord</span>
-                <span className="ws-room-door__go" aria-hidden>Öffnen ↗</span>
-              </div>
-            </button>
-          </nav>
-        ) : null}
+          <div className="ws-day-work">
+            <div className="ws-day-filters" role="group" aria-label="Ansicht">
+              {['Alle','Zu tun','Post','Termine','Dokumente'].map(kind=>
+                <button key={kind} type="button" aria-pressed={filter === kind} onClick={()=>{select(kind);setLimit(12)}}>{kind}</button>)}
+            </div>
+            <div className="ws-day-list" key={JSON.stringify([needle, filter])}>
+              {visible.slice(0,limit).map(r=>{
+                const file = r.kind === 'Dokumente';
+                return <button key={r.kind+r.id} type="button" draggable={file} title={clean(r.label)}
+                  data-file-id={file && !surfaceOpen ? r.id : undefined} disabled={r.kind==='Termine' && !onEvent}
+                  data-testid={(file ? 'dept-doc-' : r.kind === 'Zu tun' ? 'task-light-' : 'dept-'+r.kind+'-')+r.id}
+                  onClick={e=>r.open(originOf(e.currentTarget))}>
+                  <small>{r.kind}</small><span>{clean(r.label)}</span><small>{r.detail}</small>
+                </button>
+              })}
+              {visible.length > limit && <button type="button" onClick={()=>setLimit(n=>n+12)}>Weitere anzeigen</button>}
+              {!visible.length && <p role="status" tabIndex={-1}>{needle ? 'Keine Treffer' :
+                (filter === 'Post' && !['ok','empty'].includes(snapshot?.mail?.status ?? '')) ||
+                (filter === 'Termine' && !['ok','empty'].includes(snapshot?.calendar?.status ?? '')) ?
+                'Quelle derzeit nicht verfügbar' : 'Keine zugeordneten Einträge'}</p>}
+            </div>
+          </div>
           <div className="ws-deck__folders">
         <div className="ws-deck__tools">
           {planet.moons.length > 0 ? <button type="button" aria-expanded={sectionsOpen} aria-controls="dept-folder-map" onClick={() => setSectionsOpen((v) => !v)}>{sectionsOpen ? 'Ordner ausblenden' : 'Ordner anzeigen'}</button> : null}
@@ -174,7 +218,7 @@ export function StationPlanet({
         </div>
         {sectionsOpen && planet.moons.length > 0 ? (
           <nav id="dept-folder-map" className="ws-folder-map" data-testid="department-folder-map" aria-label="Ordner dieser Abteilung">
-            {planet.moons.map((m) => {
+            {planet.moons.filter(m => match(clean(m.title))).map((m) => {
               const disabled = Boolean(m.loadError || m.disabled);
               return <button key={m.id} type="button" data-testid={'moon-' + m.id} aria-pressed={activeMoon === m.id} disabled={disabled}
                 title={disabled ? m.hint || 'Ordner gerade nicht ladbar' : undefined}
@@ -188,24 +232,16 @@ export function StationPlanet({
 
           </div>
         </div>
-        {work.loose.length > 0 ? (
-          <details className="ws-loose">
-            <summary>Einträge ohne Ordner</summary>
-            <div className="ws-loose__items">{work.loose.map((t) => (
-              <button key={t.id} type="button" data-testid={'task-light-' + t.id} onClick={(event) => onTask(t.id, originOf(event.currentTarget))}>{t.title}</button>
-            ))}</div>
-          </details>
-        ) : null}
         {crew.length > 0 ? (
           <div className="ws-crew" data-testid="dept-crew" aria-label={`Crew ${title}`}>
-            {captain ? (
+            {captain && match(captain.name) ? (
               <span className="ws-crew__chip ws-crew__chip--captain" data-online={captain.status === 'online' ? '1' : undefined} data-testid="dept-captain">
                 <CrewRelicAvatar id={captain.id} name={clean(captain.name)} isCaptain status={captain.status} size={24} testId={`crew-avatar-${captain.id}`} />
                 <b>{clean(captain.name)}</b>
                 {captain.role ? <small>{clean(captain.role)}</small> : null}
               </span>
             ) : null}
-            {members.slice(0, 6).map((m) => (
+            {members.filter(m => match(m.name)).map((m) => (
               <span key={m.id} className="ws-crew__chip" data-online={m.status === 'online' ? '1' : undefined}>
                 <CrewRelicAvatar id={m.id} name={clean(m.name)} status={m.status} size={22} testId={`crew-avatar-${m.id}`} />
                 <span>{clean(m.name)}</span>
@@ -227,7 +263,7 @@ type View = { kind: 'moon'; task?: string } | { kind: 'doc'; id: string; folio?:
  * der Himmel dahinter wird nur leiser. Keine Box über der Szene, kein Weiß.
  */
 export function WorkSurface({
-  planet, moon, work, task, origin, companyId, owner, colorIndex, onClose, returnLabel,
+  planet, moon, work, task, origin, companyId, owner, colorIndex, onClose, returnLabel, initialDocId,
 }: {
   planet: DemoPlanet;
   moon: DemoMoon | null;
@@ -239,9 +275,15 @@ export function WorkSurface({
   owner: string;
   colorIndex?: number;
   returnLabel?: string;
+  initialDocId?: string;
   onClose: () => void;
 }) {
-  const [view, setView] = useState<View>(task ? { kind: 'task', id: task.id } : { kind: 'moon' });
+  const [view, setView] = useState<View>(() => {
+    if (task) return {kind:'task', id:task.id};
+    if (moon && initialDocId && work.moons.get(moon.id)?.docs.some(d=>d.id===initialDocId)) return {kind:'doc', id:initialDocId};
+    return {kind:'moon'};
+  });
+  const [fromStation, setFromStation] = useState(view.kind === 'doc');
   const [phase, setPhase] = useState<'from' | 'in' | 'out'>('from');
   const ref = useRef<HTMLElement>(null);
   const item = forTask(task?.id);
@@ -436,16 +478,18 @@ export function WorkSurface({
     closeTimer.current = window.setTimeout(onClose, 320);
   }, [onClose]);
   const leaveDoc = (id: string) => {
+    setFromStation(false);
     returnDoc.current = id;
     setView(task ? {kind: 'task', id: task.id} : {kind: 'moon'});
   };
   const back = useCallback(() => {
     if (view.kind === 'doc' && view.folio) { flushDoc.current?.(); setView({ kind: 'doc', id: view.id }); return; }
+    if (view.kind === 'doc' && fromStation) { close(); return; }
     if (view.kind === 'doc') { flushDoc.current?.(); returnDoc.current = view.id; setView(task ? { kind: 'task', id: task.id } : { kind: 'moon' }); return; }
     if (view.kind === 'moon' && view.task) { setView({ kind: 'moon' }); return; }
     if (related && details) {setDetails(false);return;}
     close();
-  }, [view, close, task, related, details]);
+  }, [view, close, task, related, details, fromStation]);
 
   // Esc: eine Ebene zurück. Capture, damit das Universe nicht gleichzeitig hinausfliegt.
   useEffect(() => {
@@ -565,16 +609,16 @@ export function WorkSurface({
       {doc && moon ? (
         <div className="ws-retained-doc" hidden={view.kind !== 'doc'}>
           {paperTrial && paper ? <>
-            <Head onBack={back} backLabel={task ? 'Aufgabe' : clean(moon.title)} actions={<>
+            <Head onBack={back} backLabel={fromStation ? clean(planet.title) : task ? 'Aufgabe' : clean(moon.title)} actions={<>
               <button type="button" className="ws-back" aria-label="Dokument minimieren" onClick={()=>{minimize(doc);leaveDoc(doc.id);}}><Minus size={17}/></button>
               <button type="button" className="ws-back" aria-label={doc.folio?'Normalgröße':'Dokument maximieren'} onClick={()=>setView({...doc,folio:!doc.folio})}><Maximize2 size={17}/></button>
-              <button type="button" className="ws-back" aria-label="Dokument schließen" onClick={()=>leaveDoc(doc.id)}><X size={17}/></button>
+              <button type="button" className="ws-back" aria-label="Dokument schließen" onClick={()=>fromStation ? close() : leaveDoc(doc.id)}><X size={17}/></button>
             </>}>{paper.paper} · Entwurf in diesem Tab</Head>
             <div className="journal-paper"><CasePaper trial={paperTrial}/></div>
-          </> : <DocDesk key={doc.id} backLabel={task ? "Aufgabe" : undefined} id={doc.id} moon={moon} name={mw?.docs.find(d => d.id === doc.id)?.name ?? ''} folio={Boolean(doc.folio)}
+          </> : <DocDesk key={doc.id} backLabel={fromStation ? clean(planet.title) : task ? "Aufgabe" : undefined} id={doc.id} moon={moon} name={mw?.docs.find(d => d.id === doc.id)?.name ?? ''} folio={Boolean(doc.folio)}
             onBack={back} onFolio={() => setView({ ...doc, folio: !doc.folio })} flushRef={flushDoc}
             onMinimize={() => { minimize(doc); leaveDoc(doc.id); }}
-            onClose={() => { flushDoc.current?.(); leaveDoc(doc.id); }} />}
+            onClose={() => { if (fromStation) close(); else { flushDoc.current?.(); leaveDoc(doc.id); } }} />}
         </div>
       ) : null}
       {journalView && current ? (
@@ -868,7 +912,7 @@ export function FolderFileOrbit({ folder, docs, onOpen, sharedFilter, pageIndex,
       <div className="ws-file-map__sky">
         <span className="ws-file-map__center" title={folder}>{folder}</span>
         {results.slice(page * pageSize, (page + 1) * pageSize).map((doc, index) => (
-          <button type="button" key={doc.id} data-slot={index} data-file-id={doc.id} data-testid={'orbit-doc-' + doc.id} onClick={() => onOpen(doc.id)} title={clean(doc.name)}>
+          <button type="button" key={doc.id} data-slot={index} draggable data-file-id={doc.id} data-testid={'orbit-doc-' + doc.id} onClick={() => onOpen(doc.id)} title={clean(doc.name)}>
             <span className="ws-file-map__node" aria-hidden><FileText size={13} /></span>
             <span>{clean(doc.name)}</span>
           </button>
@@ -896,7 +940,7 @@ function ShelfDoc({ doc, onOpen, noteKind }: { noteKind: (id:string, kind:string
   useEffect(() => { if (q.data) noteKind(doc.id, kind); }, [doc.id,kind,noteKind,q.data]);
   const title = docTitle(clean(doc.name), kind);
   return (
-    <button type="button" className="ws-row ws-row--doc" onClick={() => onOpen(doc.id)} data-testid={`work-doc-${doc.id}`} data-file-id={doc.id} title={title}>
+    <button type="button" className="ws-row ws-row--doc" onClick={() => onOpen(doc.id)} data-testid={`work-doc-${doc.id}`} draggable data-file-id={doc.id} title={title}>
       {kind === 'Notiz' ? <StickyNote size={15} aria-hidden /> : <FileText size={15} aria-hidden />}
       <span className="ws-shelf__txt">
         <b>{title}</b>
@@ -1080,7 +1124,7 @@ function TaskDesk({ task, planet, folder, docs, owner, companyId, onBack, backLa
             <ul>
               {docs.slice(0, allDocs ? docs.length : 6).map((d) => (
                 <li key={d.id}>
-                  <button type="button" data-file-id={d.id} onClick={() => onOpenDoc?.(d.id)}><FileText size={19}/>{clean(d.name)}</button>
+                  <button type="button" draggable title={clean(d.name)} data-file-id={d.id} onClick={() => onOpenDoc?.(d.id)}><FileText size={19}/>{clean(d.name)}</button>
                 </li>
               ))}
             </ul>

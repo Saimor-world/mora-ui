@@ -145,7 +145,7 @@ export const GlassPanel: React.FC<GlassPanelProps> = ({
     // Use global standard mode from store, fallback to prop
     const globalStandardMode = useNavStore(state => state.isStandardMode);
     const isStandardMode = isStandardModeProp || globalStandardMode;
-    const retainedHidden = usePaneStore(state => paneId === 'os-calendar' && state.panes.some(p => p.id === paneId && p.minimized));
+    const retainedHidden = usePaneStore(state => (paneId === 'os-calendar' || paneId === 'os-post') && state.panes.some(p => p.id === paneId && p.minimized));
     const allowMaximize = showMaximizeButton ?? (showCloseButton || showMinimizeButton);
     const activePaneId = usePaneStore((state) => state.activePaneId);
     const paneType = usePaneStore((state) => paneId ? state.panes.find((pane) => pane.id === paneId)?.type : undefined);
@@ -195,6 +195,17 @@ export const GlassPanel: React.FC<GlassPanelProps> = ({
     const [panelPosition, setPanelPosition] = useState({ x: getInitialX(), y: getInitialY() });
     const [panelSize, setPanelSize] = useState({ width: typeof width === 'number' ? width : 800, height: typeof height === 'number' ? height : 600 });
     const panelRef = useRef<HTMLDivElement>(null);
+    const previousControl = useRef<HTMLElement | null>(null);
+    useEffect(() => {
+        if (retainedHidden || (paneId !== 'os-post' && paneId !== 'os-calendar')) return;
+        const frame = requestAnimationFrame(() => {
+            if (usePaneStore.getState().activePaneId !== paneId) return;
+            const target = previousControl.current;
+            if (target?.isConnected && target.getClientRects().length) target.focus({preventScroll:true});
+            else panelRef.current?.focus({preventScroll:true});
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [retainedHidden, paneId]);
     const resizeCleanupRef = useRef<(() => void) | null>(null);
     useEffect(() => () => resizeCleanupRef.current?.(), []);
     const getEffectiveMaxWidth = useCallback(() => {
@@ -383,7 +394,9 @@ export const GlassPanel: React.FC<GlassPanelProps> = ({
 
                 if (isFrontmost) {
                     e.preventDefault();
-                    onClose();
+                    // Escape returns to the desk without discarding the active draft.
+                    if ((paneId === 'os-calendar' || paneId === 'os-post') && onMinimize) onMinimize();
+                    else onClose();
                     return;
                 }
             }
@@ -398,7 +411,7 @@ export const GlassPanel: React.FC<GlassPanelProps> = ({
 
         document.addEventListener('keydown', handleKeyDown);
         return () => document.removeEventListener('keydown', handleKeyDown);
-    }, [allowMaximize, effectiveIsActive, onClose, paneId, toggleMaximize, retainedHidden]);
+    }, [allowMaximize, effectiveIsActive, onClose, onMinimize, paneId, toggleMaximize, retainedHidden]);
 
     // Border radius mapping
     const radiusMap = {
@@ -478,7 +491,11 @@ export const GlassPanel: React.FC<GlassPanelProps> = ({
                 // Focus the source before a child opens a new app. Bubbling click focus
                 // otherwise raises the source over the destination it just launched.
                 onPointerDownCapture={() => { if (!effectiveIsActive) onFocus?.(); }}
-                onFocusCapture={() => { if (!effectiveIsActive) onFocus?.(); }}
+                tabIndex={paneId === 'os-calendar' || paneId === 'os-post' ? -1 : undefined}
+                onFocusCapture={e => {
+                    if (!effectiveIsActive) onFocus?.();
+                    if (e.target !== e.currentTarget && !e.target.closest('.pane-titlebar')) previousControl.current = e.target;
+                }}
                 initial={disableAnimations ? false : {
                     opacity: 0,
                     scale: 0.05,
