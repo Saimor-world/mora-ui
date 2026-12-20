@@ -115,12 +115,14 @@ export function useDayActions(companyId: string | null) {
       due_date: due || undefined,
       folder_id: folderId || undefined,
       company_id: companyId ?? undefined,
+      ...(assignee ? { assignee } : {}),
     };
     const res = await corePost('/v3/tasks', payload).catch(() => null);
     const created = (res && (res.data ?? res)) as WorldTask | null;
     if (scope !== universeNavigationScope() || !created?.id ||
         (created.company_id && created.company_id !== companyId) ||
-        (folderId && created.folder_id !== folderId)) return false;
+        (folderId && created.folder_id !== folderId) ||
+        (assignee && created.assignee !== assignee)) return false;
     patch((l) => [...l, created]);
     qc.invalidateQueries({ queryKey: ['tasks'] });
     invalidateToday();
@@ -148,8 +150,8 @@ export function useDayActions(companyId: string | null) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [qc, companyId, key, scope]);
 
-  /** Titel oder Fälligkeit ändern – derselbe Endpunkt POST /v3/tasks/{id} (TaskUpdate: title, status, priority, due_date). */
-  const update = useCallback(async (task: WorldTask, change: { title?: string; due_date?: string; status?: string }) => {
+  /** Titel, Fälligkeit, Stand oder Zuständigkeit – POST /v3/tasks/{id}. Quelle bleibt unverändert. */
+  const update = useCallback(async (task: WorldTask, change: { title?: string; due_date?: string; status?: string; assignee?: string }) => {
     if (!companyId || scope !== universeNavigationScope() || (task.company_id && task.company_id !== companyId) ||
         !qc.getQueryData<WorldTask[]>(key)?.some(t => t.id === task.id)) return false;
     const apply = () => {
@@ -163,7 +165,9 @@ export function useDayActions(companyId: string | null) {
       const confirmed = (res?.data ?? res) as WorldTask | null;
       if (scope !== universeNavigationScope() || confirmed?.id !== task.id ||
           (confirmed.company_id && confirmed.company_id !== companyId) ||
-          Object.entries(change).some(([field, value]) => confirmed[field as keyof WorldTask] !== value)) return false;
+          Object.entries(change).some(([field, value]) => confirmed[field as keyof WorldTask] !== value) ||
+          (task.source?.kind === 'mail' && (confirmed.source?.kind !== 'mail' || confirmed.source.mail_id !== task.source.mail_id)) ||
+          (task.assignee && change.assignee === undefined && confirmed.assignee !== task.assignee)) return false;
       void qc.invalidateQueries({ queryKey: ['tasks'] });
       return apply();
     } catch {

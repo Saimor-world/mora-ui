@@ -73,7 +73,7 @@ describe('Eintrag › Originalmail öffnen', () => {
 
   it('speichert den Titel an Aufgabe B und öffnet ausschließlich deren Original', async () => {
     const task = entry('task_mail_b', 'gm-b2');
-    read.mockResolvedValue({ id: 'gm-b2', subject: 'Termin', body_text: 'Dienstag um zehn' });
+    read.mockResolvedValue({ id: 'gm-b2', company_id: 'test', subject: 'Termin', body_text: 'Dienstag um zehn' });
     sheet(task);
     const title = screen.getByRole('textbox', { name: 'Eintrag' });
     fireEvent.change(title, { target: { value: 'Termin prüfen' } });
@@ -81,7 +81,7 @@ describe('Eintrag › Originalmail öffnen', () => {
     expect(update).toHaveBeenCalledWith(task.raw, { title: 'Termin prüfen' });
     fireEvent.click(screen.getByRole('button', { name: 'Originalmail öffnen' }));
     expect(await post().findByText('Dienstag um zehn')).toBeVisible();
-    expect(read).toHaveBeenCalledWith('/v3/mail/messages/gm-b2', expect.anything());
+    expect(read).toHaveBeenCalledWith('/v3/mail/messages/gm-b2?company_id=test', expect.anything());
   });
 
   it('älterer manueller Eintrag ohne Bezug bietet keine Originalmail an', () => {
@@ -99,7 +99,7 @@ describe('Eintrag › Originalmail öffnen', () => {
   });
 
   it('Zurück führt aus der Post wieder an denselben Eintrag', async () => {
-    read.mockResolvedValue({ id: 'gm-a1', subject: 'Rechnung 2026-118', body_text: 'Bitte bis 30.11. zahlen: 412,00 EUR' });
+    read.mockResolvedValue({ id: 'gm-a1', company_id: 'test', subject: 'Rechnung 2026-118', body_text: 'Bitte bis 30.11. zahlen: 412,00 EUR' });
     sheet(entry('task_mail_a', 'gm-a1'));
     fireEvent.click(screen.getByRole('button', { name: 'Originalmail öffnen' }));
     const pane = post();
@@ -136,7 +136,7 @@ describe('Post › Originalmail nicht erreichbar', () => {
 
   it('ausbleibende Antwort lässt sich erneut versuchen', async () => {
     useOsShellStore.getState().setPostOpenId('gm-a1');
-    read.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'gm-a1', subject: 'Rechnung', body_text: 'Original Mira' });
+    read.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'gm-a1', company_id: 'test', subject: 'Rechnung', body_text: 'Original Mira' });
     const pane = post();
     expect(await pane.findByText('Das Original konnte nicht geladen werden.')).toBeVisible();
     fireEvent.click(pane.getByRole('button', { name: 'Erneut versuchen' }));

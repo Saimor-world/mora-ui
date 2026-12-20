@@ -15,7 +15,8 @@ describe('Dock-Feinschliff (Runde 5)', () => {
     expect(r5).toMatch(/\.bridge__app:focus-visible \.bridge__app-icon/);
   });
   it('kein Element verkleinert: Toolbar-Icons bleiben 44px', () => {
-    expect(r5).toMatch(/\.bridge__app \{ width:44px; height:44px; \}/);
+    expect(css).toMatch(/\.bridge__app-icon \{[^}]*width:44px; height:44px/);
+    expect(r5).toMatch(/\.bridge__app \{ width:52px; min-height:58px; \}/);
   });
 });
 describe('Mittlere Breite', () => {

@@ -70,7 +70,9 @@ export function OsSessionBoot() {
     if (!hasUser || profile.user_id !== 'local-demo-user') {
       setUser(mapProfileToUser(profile));
     }
-    if (profile.active_company_id && (!activeCompanyId || profile.user_id === 'local-demo-user')) {
+    const demoCompanyId = useDemoStore.getState().demoCompanyId;
+    // CORE-Sitzung ist die Quelle der aktiven Firma. Ein alter last_company_id darf den Wechsel nicht blockieren.
+    if (profile.active_company_id && !demoCompanyId && (profile.active_company_id !== activeCompanyId || profile.user_id === 'local-demo-user')) {
       setActiveCompany(profile.active_company_id);
     }
   }, [profile, hasUser, setUser, activeCompanyId, setActiveCompany]);

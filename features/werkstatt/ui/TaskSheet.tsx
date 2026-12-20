@@ -18,8 +18,8 @@ export const TASK_SHEET = { x: 600, y: 262, w: 780, h: 650 };
 
 /**
  * Zuweisen schreibt einen Namen auf das Blatt. Die Namen kommen aus /v3/team/members (useTeamMembers).
- * Gespeichert wird über POST /v3/tasks/{id} mit `assignee`. CORE-TaskUpdate kennt das Feld noch nicht überall:
- * kommt es nicht zurück, bleibt der Name nur hier vermerkt (STUB, sichtbar markiert) – nichts wird vorgetäuscht.
+ * Gespeichert wird über POST /v3/tasks/{id} mit `assignee`. CORE bestätigt den Namen in der Antwort.
+ * Kommt er nicht zurück, bleibt der Name nur hier vermerkt (sichtbar markiert) – nichts wird vorgetäuscht.
  */
 export async function assignTask(task: WorkTask, name: string): Promise<boolean> {
   const res = await corePost(`/v3/tasks/${encodeURIComponent(task.id)}`, { assignee: name }).catch(() => null);

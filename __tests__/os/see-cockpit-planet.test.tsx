@@ -101,6 +101,8 @@ describe('See und Cockpit', () => {
     const { container, unmount } = dock();
     const apps = [...container.querySelectorAll('.bridge__pill .bridge__app')].map((el) => el.getAttribute('data-feature'));
     expect(apps).toEqual(['universe', 'post', 'today', 'more']);
+    expect([...container.querySelectorAll('.bridge__pill .bridge__app-name')].map((el) => el.textContent)).toEqual(['Universe', 'Post', 'Heute', 'Mehr']);
+    expect(container.querySelector('.bridge__pill .bridge__app[data-feature="universe"]')).toHaveAttribute('data-active', 'true');
     expect(apps).not.toContain('knowledge');
     expect(apps).not.toContain('settings');
     expect(apps).not.toContain('control');

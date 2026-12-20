@@ -4,8 +4,12 @@ import { Button } from '@/components/os-kit';
 import { capturePersonalSourceScope } from '@/lib/demo/demoSourceGuard';
 import { useNavStore } from '@/lib/store/navStore';
 
-type Result = { status: 'idle' | 'queued' | 'running' | 'rejected' }
+type Result =
+  | { status: 'idle' | 'queued' | 'running' }
+  | { status: 'rejected' | 'failed'; reason?: string }
   | { status: 'draft'; body: string; reason: string };
+
+const STATUSES = ['idle', 'queued', 'running', 'rejected', 'draft', 'failed'] as const;
 
 export function LabReview({ mailId, company, identity }: { mailId: string; company: string; identity: string }) {
   const [result, setResult] = useState<Result>();
@@ -29,7 +33,7 @@ export function LabReview({ mailId, company, identity }: { mailId: string; compa
           : await coreGet(path + '?company_id=' + encodeURIComponent(company), { throwAuthErrors: true, dedupeScope: identity });
         if (!valid()) return;
         if (data?.mail_id !== mailId || data.company_id !== company ||
-            !['idle','queued','running','rejected','draft'].includes(data.status) ||
+            !STATUSES.includes(data.status) ||
             (create && data.status === 'idle') ||
             (data.status === 'draft' && !(typeof data.body === 'string' && data.body.trim() &&
               typeof data.reason === 'string' && data.reason.trim()))) throw new Error();
@@ -44,12 +48,13 @@ export function LabReview({ mailId, company, identity }: { mailId: string; compa
     return () => { active = false; clearTimeout(timer); };
   }, [mailId, company, identity, attempt]);
 
-  return <section aria-label="MÔRA Lab" aria-live="polite" className="my-4">
+  return <section aria-label="MÔRA Lab" aria-live="polite" className="my-4" data-testid="post-lab-review">
     {failed ? <><p>Status nicht verfügbar.</p><Button size="sm" onClick={() => { setFailed(false); setAttempt(n => n + 1); }}>Status erneut prüfen</Button></>
       : !result ? 'Lab-Status wird geprüft …'
       : result.status === 'idle' ? <Button size="sm" onClick={() => start.current()}>Entwurf im MÔRA Lab anfordern</Button>
       : result.status === 'draft' ? <><strong>Entwurf zur Prüfung</strong><p className="os-mail__pane-body">{result.body}</p><strong>Begründung</strong><p>{result.reason}</p></>
-      : result.status === 'rejected' ? 'MÔRA hat den Entwurf verworfen.'
+      : result.status === 'rejected' ? <>MÔRA hat den Entwurf verworfen.{result.reason ? <p>{result.reason}</p> : null}</>
+      : result.status === 'failed' ? <>{result.reason?.trim() || 'Der Entwurf konnte nicht erstellt werden.'}<div className="mt-2"><Button size="sm" onClick={() => { setAttempt(n => n + 1); }}>Status erneut prüfen</Button></div></>
       : 'MÔRA bereitet den Entwurf vor …'}
     <p className="mt-2 text-sm">Nur zur Prüfung. Kein Versand.</p>
   </section>;

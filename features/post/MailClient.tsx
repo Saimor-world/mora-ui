@@ -1,5 +1,7 @@
 'use client';
 import { LabReview } from './LabReview';
+import { MailLinkedTask } from './MailLinkedTask';
+import { mailSurfaceKey } from './mailSurfaceKey';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ExternalLink, Inbox, Plug, RotateCw, Sparkles } from 'lucide-react';
@@ -112,7 +114,7 @@ function Reader({ items, live, relatedTasks = [], onOpenRelatedTask }: { items: 
     askMora(replyMail, companyId);
   };
   const problem = live && originalId === openId && original.isError ? originalProblem(original.error) : null;
-  const linked = live && open && !problem ? relatedTasks.filter(t => t.source?.kind === 'mail' && t.source.mail_id === open.id) : [];
+  const linked = live && open && !problem ? relatedTasks.filter(t => t.source?.kind === 'mail' && t.source.mail_id === open.id && (!t.company_id || !companyId || t.company_id === companyId)) : [];
   const fromDesktop = !back?.focus && (back?.featureId === 'universe' || back?.featureId === 'home');
   const backToEntry = back ? (
     <button type="button" className="os-mail__back os-mail__back--entry" onClick={() => returnFromOriginalMail(back)} aria-label={fromDesktop ? 'Zurück zur Brücke' : 'Zurück zum Eintrag'} data-testid="post-back-entry"><ArrowLeft size={14} aria-hidden /> {fromDesktop ? 'Zur Brücke' : 'Eintrag'}</button>
@@ -186,8 +188,18 @@ function Reader({ items, live, relatedTasks = [], onOpenRelatedTask }: { items: 
                 {linked.length > 3 ? <Text variant="meta">Weitere {linked.length - 3} im aktuellen Überblick.</Text> : null}
               </section>
             ) : null}
+            {live && replyMail && companyId && (
+              <MailLinkedTask
+                key={mailSurfaceKey('task', companyId, replyMail.id)}
+                mailId={replyMail.id}
+                company={companyId}
+                identity={sourceKey}
+                subject={plainText(replyMail.subject) || ''}
+                linked={linked.find(t => t.source?.mail_id === replyMail.id) ?? null}
+              />
+            )}
             {labEnabled && replyMail && companyId && (
-              <LabReview key={replyMail.id} mailId={replyMail.id} company={companyId} identity={sourceKey} />
+              <LabReview key={mailSurfaceKey('lab', companyId, replyMail.id)} mailId={replyMail.id} company={companyId} identity={sourceKey} />
             )}
             <div className="os-mail__actions">
               {!live && trial && item && <Button size="sm" onClick={trial.open}>{item.paper ? item.paper+' und Aufgabe öffnen' : 'Aufgabe öffnen'}</Button>}
