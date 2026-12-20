@@ -7,7 +7,7 @@ import { useScopeCompanyId } from '@/lib/demo/demoStore';
 import { OriginalMailError } from '../originalMail';
 
 /** Same CORE contracts the legacy Mail / Calendar apps read — wrapped as React Query. */
-export interface PostMessage { lab_draft_authorized?: boolean; id: string; subject?: string; from_addr?: string; from?: string; date?: string; snippet?: string; body_text?: string; read?: boolean }
+export interface PostMessage { lab_draft_authorized?: boolean; id: string; company_id?: string; subject?: string; from_addr?: string; from?: string; date?: string; snippet?: string; body_text?: string; read?: boolean }
 export interface PostEvent { id: string; title: string; date: string; time?: string; duration?: number }
 
 /** null = CORE gave no answer (offline / not configured) — never shown as "empty". */
@@ -71,11 +71,12 @@ export function useOriginalMail(id: string | null, live: boolean) {
     queryFn: async (): Promise<PostMessage> => {
       const current = capturePersonalSourceScope(identity);
       if (!live || !id || !current()) throw new OriginalMailError('unavailable');
-      const mail = await coreGet(`/v3/mail/messages/${encodeURIComponent(id)}`, { throwAuthErrors: true, dedupeScope: identity });
+      const mail = await coreGet(`/v3/mail/messages/${encodeURIComponent(id)}` + (company ? '?company_id=' + encodeURIComponent(company) : ''), { throwAuthErrors: true, dedupeScope: identity });
       if (!current()) throw new OriginalMailError('unavailable');
       // null = keine Antwort (offline); eine andere Kennung ist nie das angeforderte Original.
       if (!mail) throw new OriginalMailError('failed');
       if (mail.id !== id) throw new OriginalMailError('unavailable');
+      if (company && mail.company_id !== company) throw new OriginalMailError('unavailable');
       return mail;
     },
   });

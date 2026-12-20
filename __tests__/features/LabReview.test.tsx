@@ -11,6 +11,11 @@ const view = <LabReview mailId="two" company="B" identity="user" />;
 const scope = { company_id: 'B', mail_id: 'two' };
 const draft = { ...scope, status: 'draft', body: 'Vorschlag', reason: 'Terminkonflikt' };
 
+beforeEach(() => {
+  jest.mocked(coreGet).mockReset();
+  jest.mocked(corePost).mockReset();
+});
+
 it('starts only on request, restores by GET and shows one reasoned draft', async () => {
   jest.mocked(coreGet).mockResolvedValueOnce({ ...scope, status: 'idle' }).mockResolvedValueOnce(draft);
   jest.mocked(corePost).mockResolvedValueOnce({ ...scope, status: 'running' });
@@ -33,4 +38,17 @@ it.each([{company_id:'A'}, {mail_id:'one'}, {reason:' '}])('fails closed for %j'
   render(view);
   await screen.findByText('Status nicht verfügbar.');
   expect(screen.queryByText('Vorschlag')).toBeNull();
+});
+
+it('zeigt failed ruhig an und startet beim erneuten Prüfen keinen Job', async () => {
+  jest.mocked(coreGet)
+    .mockResolvedValueOnce({ ...scope, status: 'failed', job_id: 'job-two', reason: 'Der Entwurf konnte nicht erstellt werden. Bitte später erneut prüfen.' })
+    .mockResolvedValueOnce({ ...scope, status: 'idle' });
+  render(view);
+  expect(await screen.findByText('Der Entwurf konnte nicht erstellt werden. Bitte später erneut prüfen.')).toBeVisible();
+  expect(corePost).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Status erneut prüfen' }));
+  expect(await screen.findByRole('button', { name: /anfordern/ })).toBeVisible();
+  expect(corePost).not.toHaveBeenCalled();
+  expect(coreGet).toHaveBeenCalledTimes(2);
 });

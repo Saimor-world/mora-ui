@@ -1,0 +1,102 @@
+import React from 'react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MailClient } from '@/features/post/MailClient';
+import { useOriginalMail } from '@/features/post/data/usePost';
+import { useOsShellStore } from '@/lib/os-prototype/shellStore';
+import { useSessionStore } from '@/lib/store/sessionStore';
+import { useNavStore } from '@/lib/store/navStore';
+import { useDemoStore } from '@/lib/demo/demoStore';
+import { coreGet, corePost } from '@/lib/api/http';
+
+jest.mock('@/lib/os-prototype/legacyApps', () => ({ openLegacyApp: jest.fn() }));
+jest.mock('@/features/post/data/usePost', () => ({ useOriginalMail: jest.fn() }));
+jest.mock('@/lib/api/http', () => ({
+  ...jest.requireActual('@/lib/api/http'),
+  coreGet: jest.fn(),
+  corePost: jest.fn(),
+  isLocalDemoFallback: () => false,
+}));
+
+const twins = [
+  { id: 'mail-a', subject: 'Reservierung Samstag', from: 'Anna <anna@example.test>', snippet: 'A', read: false },
+  { id: 'mail-b', subject: 'Reservierung Samstag', from: 'Anna <anna@example.test>', snippet: 'B', read: false },
+];
+const originals = {
+  'mail-a': { ...twins[0], company_id: 'company-a', from_addr: 'anna@example.test', body_text: 'GEHEIM-A-1111', lab_draft_authorized: true },
+  'mail-b': { ...twins[1], company_id: 'company-a', from_addr: 'anna@example.test', body_text: 'GEHEIM-B-2222', lab_draft_authorized: true },
+};
+
+const mockOriginal = useOriginalMail as jest.Mock;
+const originalMatchMedia = window.matchMedia;
+
+beforeEach(() => {
+  sessionStorage.removeItem('os.post.selection');
+  useOsShellStore.setState({ postOpenId: null, postReturn: null });
+  useSessionStore.setState({ user: { id: 'marius', tenant_id: 'tenant-hq', name: 'Marius', role: 'owner', active_company_id: 'company-a' } as never, sessionGeneration: 1 });
+  useNavStore.setState({ activeCompanyId: 'company-a' });
+  useDemoStore.getState().setDemoCompany(null);
+  window.matchMedia = jest.fn().mockReturnValue({ matches: true });
+  mockOriginal.mockReset();
+  mockOriginal.mockImplementation((id: string | null) => ({
+    data: id ? originals[id as keyof typeof originals] : undefined,
+    isError: false, isFetching: false, refetch: jest.fn(),
+  }));
+  jest.mocked(coreGet).mockReset();
+  jest.mocked(corePost).mockReset();
+  jest.mocked(coreGet).mockImplementation(async (path: string) => {
+    if (String(path).includes('/lab-draft')) {
+      const mailId = String(path).includes('mail-b') ? 'mail-b' : 'mail-a';
+      return { mail_id: mailId, company_id: 'company-a', status: mailId === 'mail-b' ? 'rejected' : 'idle', reason: mailId === 'mail-b' ? 'Nicht belegt' : undefined };
+    }
+    return null;
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  window.matchMedia = originalMatchMedia;
+  useSessionStore.getState().resetStore();
+  useNavStore.setState({ activeCompanyId: null });
+  useDemoStore.getState().setDemoCompany(null);
+});
+
+it('verwirft Titel und Fehler von Mail B, sobald Mail A geöffnet wird', async () => {
+  jest.mocked(corePost).mockRejectedValue(new Error('abgelehnt'));
+  render(<MailClient items={twins} live relatedTasks={[{ id: 'task-b', title: 'Reservierung B prüfen', status: 'backlog', source: { kind: 'mail', mail_id: 'mail-b' }, assignee: 'Marius' }]} />);
+  const rows = screen.getAllByTestId('post-mail-row');
+  fireEvent.click(rows[1]);
+  const title = await screen.findByTestId('post-linked-task-title');
+  expect(title).toHaveValue('Reservierung B prüfen');
+  fireEvent.change(title, { target: { value: 'Titel nur von Mail B' } });
+  await act(async () => { fireEvent.click(screen.getByTestId('post-linked-task-save')); });
+  expect(await screen.findByTestId('post-linked-task-error')).toHaveTextContent('Der Titel konnte nicht gespeichert werden.');
+  expect(screen.getByTestId('post-linked-task-title')).toHaveValue('Titel nur von Mail B');
+  expect(await screen.findByText('MÔRA hat den Entwurf verworfen.')).toBeVisible();
+
+  fireEvent.click(rows[0]);
+  await waitFor(() => expect(screen.getByTestId('post-mail-pane')).toHaveTextContent('GEHEIM-A-1111'));
+  expect(screen.getByTestId('post-linked-task-title')).toHaveValue('Reservierung Samstag');
+  expect(screen.queryByDisplayValue('Titel nur von Mail B')).toBeNull();
+  expect(screen.queryByTestId('post-linked-task-error')).toBeNull();
+  expect(screen.queryByText('MÔRA hat den Entwurf verworfen.')).toBeNull();
+  expect(screen.queryByText('GEHEIM-B-2222')).toBeNull();
+  expect(screen.getByTestId('post-linked-task-form').compareDocumentPosition(screen.getByTestId('post-lab-review')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+it('legt den Eintrag mit source.mail_id an und behält assignee nach dem Speichern', async () => {
+  jest.mocked(corePost).mockResolvedValue({
+    id: 'task_mail_b', title: 'Reservierung B prüfen', status: 'backlog', company_id: 'company-a',
+    assignee: 'Marius', source: { kind: 'mail', mail_id: 'mail-b' },
+  });
+  render(<MailClient items={twins} live />);
+  fireEvent.click(screen.getAllByTestId('post-mail-row')[1]);
+  const title = await screen.findByTestId('post-linked-task-title');
+  fireEvent.change(title, { target: { value: 'Reservierung B prüfen' } });
+  await act(async () => { fireEvent.click(screen.getByTestId('post-linked-task-save')); });
+  expect(corePost).toHaveBeenCalledWith('/v3/tasks', {
+    title: 'Reservierung B prüfen',
+    company_id: 'company-a',
+    source: { kind: 'mail', mail_id: 'mail-b' },
+  }, expect.anything());
+  expect(await screen.findByText('Zuständig: Marius')).toBeVisible();
+});

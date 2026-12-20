@@ -90,3 +90,13 @@ it('drops cached inbox rows on a company switch within the same login', async ()
   await waitFor(() => expect(JSON.stringify(client.getQueriesData({ queryKey: ['os','post'] }))).not.toContain('only-A'));
   expect(coreGet).toHaveBeenLastCalledWith('/v3/mail/messages?company_id=B', expect.anything());
 });
+
+it('verwirft ein Original der anderen Firma', async () => {
+  useSessionStore.setState({ user: { id: 'principal-a', tenant_id: 'tenant-a', active_company_id: 'B' } as never, sessionGeneration: 1 });
+  coreGet.mockResolvedValue({ id: 'mail-a', company_id: 'A', body_text: 'GEHEIM-A-1111', lab_draft_authorized: true });
+  const { Wrapper } = wrapper();
+  const { result } = renderHook(() => useOriginalMail('mail-a', true), { wrapper: Wrapper });
+  await waitFor(() => expect(result.current.isError).toBe(true));
+  expect(result.current.data).toBeUndefined();
+  expect(coreGet).toHaveBeenCalledWith('/v3/mail/messages/mail-a?company_id=B', expect.anything());
+});
