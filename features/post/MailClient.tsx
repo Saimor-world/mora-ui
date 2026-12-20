@@ -1,4 +1,6 @@
 'use client';
+import { LabReview } from './LabReview';
+import { useSessionStore } from '@/lib/store/sessionStore';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ExternalLink, Inbox, Plug, RotateCw, Sparkles } from 'lucide-react';
 import { Button, Text } from '@/components/os-kit';
@@ -34,7 +36,12 @@ function askMora(m: PostMessage, companyId: string | null) {
 }
 
 /** Inbox list + reading pane. Only fields CORE delivers (/v3/mail/messages); nothing invented. */
-export function MailClient({ items, live, relatedTasks = [], onOpenRelatedTask }: { items: PostMessage[]; live: boolean; relatedTasks?: TodayTask[]; onOpenRelatedTask?: (task: TodayTask, mailId: string) => boolean }) {
+export function MailClient(props: Parameters<typeof Reader>[0]) {
+  const scope = JSON.stringify([usePersonalSourceKey(), useScopeCompanyId(), props.live]);
+  return <Reader key={scope} {...props} />;
+}
+
+function Reader({ items, live, relatedTasks = [], onOpenRelatedTask }: { items: PostMessage[]; live: boolean; relatedTasks?: TodayTask[]; onOpenRelatedTask?: (task: TodayTask, mailId: string) => boolean }) {
   const [filter, setFilter] = useState<MailFilter>('all');
   const [navigationIssue, setNavigationIssue] = useState<{ mailId: string; taskId: string } | null>(null);
   const requestedId = useOsShellStore(s => s.postOpenId);
@@ -44,8 +51,20 @@ export function MailClient({ items, live, relatedTasks = [], onOpenRelatedTask }
   const sourceKey = usePersonalSourceKey();
   const sourceCurrent = capturePersonalSourceScope(sourceKey);
   const draftScope = currentMailDraftScope();
-  const [openId, setOpenId] = useState<string | null>(requestedId);
-  const [originalId, setOriginalId] = useState<string | null>(requestedId);
+  const user = useSessionStore(s => s.user);
+  const scope = live && user?.tenant_id && user.id && companyId && companyId === navCompanyId
+    ? JSON.stringify([user.tenant_id, user.id, companyId]) : null;
+  const bookmark = 'os.post.selection';
+  const [initial] = useState(() => {
+    if (requestedId || !scope) return requestedId;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(bookmark) || 'null');
+      if (saved?.scope === scope && typeof saved.id === 'string') return saved.id;
+    } catch { /* Storage is optional. */ }
+    return null;
+  });
+  const [openId, setOpenId] = useState<string | null>(initial);
+  const [originalId, setOriginalId] = useState<string | null>(initial);
   const [back, setBack] = useState<PostReturn | null>(requestedBack);
   useEffect(() => {
     if (!requestedId) return;
@@ -59,6 +78,18 @@ export function MailClient({ items, live, relatedTasks = [], onOpenRelatedTask }
     setBack(requestedBack);
     useOsShellStore.getState().setPostReturn(null);
   }, [requestedBack]);
+  useEffect(() => {
+    try {
+      if (scope && openId) {
+        sessionStorage.setItem(bookmark, JSON.stringify({ scope, id: openId }));
+        const feature = useOsShellStore.getState().activeFeatureId;
+        if (feature === 'post' || feature === 'universe') {
+          window.history.replaceState(window.history.state, '', '#post');
+        }
+      }
+      else sessionStorage.removeItem(bookmark);
+    } catch { /* Storage is optional. */ }
+  }, [scope, openId]);
   const list = useMemo(() => visibleMail(items, filter), [items, filter]);
   const unread = unreadCount(items);
   const summary = items.find(m => m.id === openId);
@@ -70,6 +101,7 @@ export function MailClient({ items, live, relatedTasks = [], onOpenRelatedTask }
   const replyMail = live && originalId === openId && original.data && original.data.id === openId
     && !original.isError && !original.isFetching && plainText(original.data.body_text)
     && companyId === navCompanyId && sourceCurrent() ? original.data : null;
+  const labEnabled = replyMail?.lab_draft_authorized === true && !!companyId;
   const prepareReply = () => {
     if (!replyMail || !sourceCurrent() || draftScope !== currentMailDraftScope()) return;
     askMora(replyMail, companyId);
@@ -149,12 +181,15 @@ export function MailClient({ items, live, relatedTasks = [], onOpenRelatedTask }
                 {linked.length > 3 ? <Text variant="meta">Weitere {linked.length - 3} im aktuellen Überblick.</Text> : null}
               </section>
             ) : null}
+            {labEnabled && replyMail && companyId && (
+              <LabReview key={replyMail.id} mailId={replyMail.id} company={companyId} identity={sourceKey} />
+            )}
             <div className="os-mail__actions">
               {!live && trial && item && <Button size="sm" onClick={trial.open}>{item.paper ? item.paper+' und Aufgabe öffnen' : 'Aufgabe öffnen'}</Button>}
-              <Button size="sm" disabled={!replyMail} onClick={prepareReply}><Sparkles size={14} aria-hidden /> Antwort mit MÔRA</Button>
+              {!labEnabled && <Button size="sm" disabled={!replyMail} onClick={prepareReply}><Sparkles size={14} aria-hidden /> Antwort mit MÔRA</Button>}
               <Button size="sm" variant="ghost" onClick={() => openLegacyApp('mail')}><ExternalLink size={14} aria-hidden /> Zum Postfach</Button>
             </div>
-            <Text variant="meta" className="mt-3">MÔRA entwirft, gesendet wird nur von dir.</Text>
+            {!labEnabled && <Text variant="meta" className="mt-3">MÔRA entwirft, gesendet wird nur von dir.</Text>}
           </>
         ) : openId ? (
           <div className="os-mail__pane-empty">

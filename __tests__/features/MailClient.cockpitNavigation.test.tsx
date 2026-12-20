@@ -21,6 +21,7 @@ const items = [
 const mockOriginal = useOriginalMail as jest.Mock;
 const originalMatchMedia = window.matchMedia;
 beforeEach(() => {
+  sessionStorage.removeItem('os.post.selection');
   useOsShellStore.setState({ postOpenId: null, postReturn: null });
   window.matchMedia = jest.fn().mockReturnValue({ matches: true });
   mockOriginal.mockReset();
@@ -93,6 +94,7 @@ describe('Antwort mit MÔRA uses the native reply workflow', () => {
     { ...twins[1], message_id: 'provider-b', body_text: 'Bitte Donnerstag um 14 Uhr verschieben.' },
   ];
   beforeEach(() => {
+  sessionStorage.removeItem('os.post.selection');
     useSessionStore.setState({ user: { id: 'reader', tenant_id: 'tenant-test', name: 'Test', role: 'owner', active_company_id: 'company-a' } as never, sessionGeneration: 1 });
     useNavStore.setState({ activeCompanyId: 'company-a' });
     useDemoStore.getState().setDemoCompany(null);
@@ -177,4 +179,20 @@ describe('Antwort mit MÔRA uses the native reply workflow', () => {
     expect(screen.getByRole('button', { name: 'Antwort mit MÔRA' })).toBeDisabled();
     expect(readMoraWorkspaceIntent()).toBeNull();
   });
+});
+
+it('restores B after reopening Post and discards it on a company switch', () => {
+  useSessionStore.setState({ user: { id: 'm', tenant_id: 't', active_company_id: 'A' } as never });
+  useNavStore.setState({ activeCompanyId: 'A' });
+  const first = render(<MailClient items={items} live />);
+  fireEvent.click(screen.getByRole('button', { name: /Second mail von/ }));
+  first.unmount();
+  render(<MailClient items={items} live />);
+  expect(screen.getByText('Full body for mail-second')).toBeVisible();
+  act(() => {
+    useSessionStore.setState({ user: { id: 'm', tenant_id: 't', active_company_id: 'B' } as never });
+    useNavStore.setState({ activeCompanyId: 'B' });
+  });
+  expect(screen.queryByText('Full body for mail-second')).toBeNull();
+  expect(sessionStorage.getItem('os.post.selection')).not.toContain('mail-second');
 });

@@ -66,6 +66,17 @@ export function OsShell({ preview }: { preview: boolean }) {
   const userName = useSessionStore((s) => s.user?.name ?? null);
   // Sitzung = Tenant aus CORE, nicht der Name: ohne hinterlegten Namen ist der Name leer (neutral begrüßen).
   const hasSession = useSessionStore((s) => Boolean(s.user?.tenant_id));
+  const postIdentity = useSessionStore(s => JSON.stringify([s.user?.tenant_id, s.user?.id, s.user?.active_company_id]));
+  const demoCompany = useDemoStore(s => s.demoCompanyId);
+  const previousPostScope = useRef<string | null>(null);
+  useEffect(() => {
+    const next = JSON.stringify([postIdentity, demoCompany]);
+    if (previousPostScope.current && previousPostScope.current !== next) {
+      try { sessionStorage.removeItem('os.post.selection'); } catch { /* Optional storage */ }
+      useOsShellStore.setState({ postOpenId: null, postReturn: null });
+    }
+    previousPostScope.current = hasSession ? next : null;
+  }, [hasSession, postIdentity, demoCompany]);
   const handledDocumentEntry = useRef(false);
   useEffect(() => {
     if (!hasSession || handledDocumentEntry.current) return;

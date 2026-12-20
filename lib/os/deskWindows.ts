@@ -36,6 +36,7 @@ export function openDeskPost() {
 export function hideDeskPost(close = false) {
   const store = usePaneStore.getState();
   if (!store.getPane('os-post')) return false;
+  if (window.location.hash === '#post') window.history.replaceState(window.history.state, '', '#universe');
   if (close) store.removePane('os-post');
   else store.minimizePane('os-post');
   focusLauncher('os-post', '[data-testid="bridge-post"] button');

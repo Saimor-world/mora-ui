@@ -18,13 +18,13 @@ export function useDemoScopeActive(): boolean {
 /** Cache partition only; CORE remains responsible for authorization. */
 export function usePersonalSourceKey(): string {
   const scope = useDemoStore((s) => s.scopeGeneration);
-  const identity = useSessionStore((s) => JSON.stringify([s.user?.tenant_id, s.user?.id, s.sessionGeneration]));
+  const identity = useSessionStore((s) => JSON.stringify([s.user?.tenant_id, s.user?.id, s.user?.active_company_id, s.sessionGeneration]));
   return JSON.stringify([identity, scope]);
 }
 
 export function personalSourceKey(): string {
   const s = useSessionStore.getState();
-  return JSON.stringify([JSON.stringify([s.user?.tenant_id, s.user?.id, s.sessionGeneration]), useDemoStore.getState().scopeGeneration]);
+  return JSON.stringify([JSON.stringify([s.user?.tenant_id, s.user?.id, s.user?.active_company_id, s.sessionGeneration]), useDemoStore.getState().scopeGeneration]);
 }
 
 /** Reject old callbacks/results even after a quick own → demo → own round trip. */
