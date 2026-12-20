@@ -94,7 +94,6 @@ describe('Antwort mit MÔRA uses the native reply workflow', () => {
     { ...twins[1], message_id: 'provider-b', body_text: 'Bitte Donnerstag um 14 Uhr verschieben.' },
   ];
   beforeEach(() => {
-  sessionStorage.removeItem('os.post.selection');
     useSessionStore.setState({ user: { id: 'reader', tenant_id: 'tenant-test', name: 'Test', role: 'owner', active_company_id: 'company-a' } as never, sessionGeneration: 1 });
     useNavStore.setState({ activeCompanyId: 'company-a' });
     useDemoStore.getState().setDemoCompany(null);
@@ -176,7 +175,9 @@ describe('Antwort mit MÔRA uses the native reply workflow', () => {
   it('does not launch into a different company context', () => {
     useNavStore.setState({ activeCompanyId: 'company-b' });
     render(<MailClient items={twins} live />);
-    expect(screen.getByRole('button', { name: 'Antwort mit MÔRA' })).toBeDisabled();
+    expect(screen.getByRole('status')).toHaveTextContent('Firma wird gewechselt');
+    expect(screen.queryByTestId('post-mail-row')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Antwort mit MÔRA' })).toBeNull();
     expect(readMoraWorkspaceIntent()).toBeNull();
   });
 });

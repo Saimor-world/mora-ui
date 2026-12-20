@@ -71,6 +71,19 @@ describe('Eintrag › Originalmail öffnen', () => {
     expect(useOsShellStore.getState().postOpenId).toBe('gm-b2');
   });
 
+  it('speichert den Titel an Aufgabe B und öffnet ausschließlich deren Original', async () => {
+    const task = entry('task_mail_b', 'gm-b2');
+    read.mockResolvedValue({ id: 'gm-b2', subject: 'Termin', body_text: 'Dienstag um zehn' });
+    sheet(task);
+    const title = screen.getByRole('textbox', { name: 'Eintrag' });
+    fireEvent.change(title, { target: { value: 'Termin prüfen' } });
+    await act(async () => { fireEvent.blur(title); });
+    expect(update).toHaveBeenCalledWith(task.raw, { title: 'Termin prüfen' });
+    fireEvent.click(screen.getByRole('button', { name: 'Originalmail öffnen' }));
+    expect(await post().findByText('Dienstag um zehn')).toBeVisible();
+    expect(read).toHaveBeenCalledWith('/v3/mail/messages/gm-b2', expect.anything());
+  });
+
   it('älterer manueller Eintrag ohne Bezug bietet keine Originalmail an', () => {
     sheet(entry('task_manual', null));
     expect(screen.queryByRole('button', { name: 'Originalmail öffnen' })).toBeNull();

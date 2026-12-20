@@ -38,6 +38,11 @@ function askMora(m: PostMessage, companyId: string | null) {
 /** Inbox list + reading pane. Only fields CORE delivers (/v3/mail/messages); nothing invented. */
 export function MailClient(props: Parameters<typeof Reader>[0]) {
   const scope = JSON.stringify([usePersonalSourceKey(), useScopeCompanyId(), props.live]);
+  const sessionCompany = useSessionStore(s => s.user?.active_company_id);
+  const navigationCompany = useNavStore(s => s.activeCompanyId);
+  if (props.live && sessionCompany && navigationCompany && sessionCompany !== navigationCompany) {
+    return <p role="status">Die Firma wird gewechselt …</p>;
+  }
   return <Reader key={scope} {...props} />;
 }
 
@@ -94,7 +99,7 @@ function Reader({ items, live, relatedTasks = [], onOpenRelatedTask }: { items: 
   const unread = unreadCount(items);
   const summary = items.find(m => m.id === openId);
   const original = useOriginalMail(originalId === openId ? originalId : null, live);
-  const open = (live && originalId === openId && original.data) || summary;
+  const open = (live && originalId === openId && original.data?.id === openId && original.data) || summary;
   // A list summary or a stale result for a different mail is not the original.
   const item = open && forMail(open.id);
   const trial = useJournal(item);

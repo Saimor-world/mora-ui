@@ -14,6 +14,7 @@ import { classifyCoreFailure } from '@/lib/os-prototype/coreFailure';
 import { openLegacyApp } from '@/lib/os-prototype/legacyApps';
 import type { FeatureSurfaceProps } from '../types';
 import { usePostCalendar, usePostInbox, type PostEvent, type PostMessage } from './data/usePost';
+import { useNavStore } from '@/lib/store/navStore';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import { CalendarContinuity } from '@/components/home/CalendarContinuity';
 import { useScopedToday } from '@/lib/os/useScopedToday';
@@ -43,6 +44,8 @@ function QueryBody<T>({ q, empty, render, subject, allowEmpty = false }: { q: { 
 
 
 export default function PostSurface({ preview, navigate, windowed }: FeatureSurfaceProps & { windowed?: boolean }) {
+  const sessionCompany = useSessionStore(s => s.user?.active_company_id);
+  const navigationCompany = useNavStore(s => s.activeCompanyId);
   const hasSession = useSessionStore((s) => Boolean(s.user?.tenant_id));
   const demo = useDemoScopeActive();
   const localFallback = isLocalDemoFallback();
@@ -105,6 +108,9 @@ export default function PostSurface({ preview, navigate, windowed }: FeatureSurf
     ? { ...liveCalendar, isLoading: false, isError: false, error: null, fetchStatus: 'idle', data: snapshotEvents }
     : liveCalendar;
 
+  if (live && sessionCompany && navigationCompany && sessionCompany !== navigationCompany) {
+    return <p role="status">Die Firma wird gewechselt …</p>;
+  }
   if (windowed) return (
     <div data-testid="feature-post" className="os-post-grid" style={{gridTemplateColumns:'minmax(0,1fr)'}}>
       <Stack direction="row" gap={3} align="center">
