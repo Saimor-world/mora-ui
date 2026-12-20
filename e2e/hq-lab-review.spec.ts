@@ -55,8 +55,8 @@ async function installCore(page: Page, state: { company: CompanyId; tasks: Task[
     }
     if (path.startsWith('/v3/companies')) {
       return json(200, [
-        { id: 'company-a', name: 'Firma A', is_demo: false },
-        { id: 'company-b', name: 'Firma B', is_demo: false },
+        { id: 'company-a', tenant_id: 'tenant-hq', owner_id: 'user-marius', name: 'Firma A', slug: 'firma-a', is_demo: false },
+        { id: 'company-b', tenant_id: 'tenant-hq', owner_id: 'user-marius', name: 'Firma B', slug: 'firma-b', is_demo: false },
       ]);
     }
     if (path === '/v3/today') return json(200, today(company, state.tasks));

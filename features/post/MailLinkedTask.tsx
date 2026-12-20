@@ -1,5 +1,6 @@
 'use client';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
+import { QueryClientContext } from '@tanstack/react-query';
 import { corePost } from '@/lib/api/http';
 import { Button, Text } from '@/components/os-kit';
 import { capturePersonalSourceScope } from '@/lib/demo/demoSourceGuard';
@@ -24,6 +25,7 @@ export function MailLinkedTask({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<TodayTask | null>(linked);
+  const queryClient = useContext(QueryClientContext);
 
   const current = () => capturePersonalSourceScope(identity)() && useNavStore.getState().activeCompanyId === company;
 
@@ -57,6 +59,7 @@ export function MailLinkedTask({
       });
       setTitle(data.title ?? next);
       invalidateToday();
+      void queryClient?.invalidateQueries({ queryKey: ['lea-world'] });
     } catch {
       if (current()) setError(existingError(saved ?? linked));
     } finally {
