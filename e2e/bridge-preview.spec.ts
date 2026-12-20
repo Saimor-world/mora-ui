@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 for (const viewport of [{ width: 1440, height: 900 }, { width: 1180, height: 820 }]) {
-  test(`local bridge ${viewport.width}x${viewport.height}: readable wings and honest operational status`, async ({ page }, info) => {
+  test(`local bridge ${viewport.width}x${viewport.height}: readable controls and honest operational status`, async ({ page }, info) => {
     await page.setViewportSize(viewport);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     // This is a local synthetic preview, never a production or authenticated test.
@@ -21,9 +21,10 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1180, height: 820
     const bridge = page.getByTestId('os-dock');
     await expect(bridge).toBeVisible();
     const book = page.getByTestId('bridge-operational-book');
-    await expect(book).toBeVisible();
-    await expect(book).toBeDisabled();
-    await expect(book).toContainText('Kein Live-Kontext');
+    await expect(book).toHaveCount(0);
+    await expect(page.getByTestId('os-preview-banner')).toContainText('keine echten Daten');
+    await expect(page.getByTestId('bridge-post')).toBeVisible();
+    await expect(page.getByTestId('bridge-today')).toBeVisible();
     const bounds = await page.evaluate(() => {
       const elements = [...document.querySelectorAll<HTMLElement>('.cockpit-wing, .cockpit-module, .cockpit-agents')].filter(el => el.offsetParent && el.getBoundingClientRect().width);
       return elements.flatMap(el => {
@@ -33,7 +34,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1180, height: 820
     });
     await page.screenshot({ path: info.outputPath('bridge.png'), fullPage: false });
     expect(bounds).toEqual([]);
-    const clipped = await page.locator('.cockpit-wing button, .cockpit-wing__unavailable').evaluateAll(elements =>
+    // Badges intentionally extend beyond the circular icon. Check the text within each badge.
+    const clipped = await page.locator('.bridge__pill .bridge__badge, .bridge__curve-control').evaluateAll(elements =>
       elements.filter(el => (el as HTMLElement).offsetParent).flatMap(el => {
         const node = el as HTMLElement;
         return node.scrollWidth > node.clientWidth + 2 ? [node.textContent?.trim()] : [];
@@ -54,16 +56,13 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1180, height: 820
     expect(conflicts).toEqual([]);
     await expect(bridge.locator('.bridge__duplicate-control').first()).toBeHidden();
     // Hit testing catches transparent layers and partially obscured controls.
-    const blocked = await page.evaluate(() =>
-      [...document.querySelectorAll<HTMLElement>('.cockpit-wing button:not(:disabled), .cockpit-module, .cockpit-agent:is(button), .bridge__field-card button, .bridge__ask button, .cockpit-mora-tools button')]
-        .filter(el => el.offsetParent && el.getBoundingClientRect().width)
-        .flatMap(el => {
-          const r = el.getBoundingClientRect();
-          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-          return hit && el.contains(hit) ? [] : [el.textContent?.trim() || el.className];
-        })
-    );
-    expect(blocked).toEqual([]);
+    // Each queue scrolls independently. Exercise Playwright's hit test after scrolling.
+    const controls = page.locator('.bridge__pill button:visible:enabled, .cockpit-module button:visible:enabled, button.cockpit-agent:visible:enabled, .bridge__field-card button:visible:enabled, .bridge__ask button:visible:enabled, .cockpit-mora-tools button:visible:enabled');
+    expect(await controls.count()).toBeGreaterThan(0);
+    for (const control of await controls.all()) {
+      await control.click({ trial: true, timeout: 5000 });
+    }
+
   });
 }
 
@@ -103,22 +102,29 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1180, height: 820
     const cafe = page.getByTestId('home-scope-cafe');
     await expect(page.getByTestId('home-scope-hq')).toHaveAttribute('aria-pressed', 'true');
     await expect(cafe).toBeVisible();
+    const peek = page.locator('[data-testid^="bridge-peek-"]').first();
+    await peek.click();
+    const draft = page.getByRole('textbox', { name: 'Antwortentwurf' });
+    await draft.fill('Nur im HQ');
+
     await cafe.click();
     await expect(cafe).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('bridge-reader')).toHaveCount(0);
+    await expect(page.locator('textarea').filter({ hasText: 'Nur im HQ' })).toHaveCount(0);
     await expect(page.getByTestId('demo-banner')).toBeVisible();
     await expect(page.getByTestId('open-d-service')).toBeVisible();
-    const bridgeTask = page.getByTestId('day-moon-t-demo-t2');
-    await expect(bridgeTask).toHaveAttribute('aria-label', /Kanzlei Weber/);
+    const bridgeTask = page.getByTestId('bridge-entry-demo-t2');
+    await expect(bridgeTask).toContainText(/Kanzlei Weber/);
     await page.getByTestId('open-d-service').click();
-    // Home flies directly into the department's primary room.
+    await page.getByTestId('dept-room-enter').click();
+    // The department offers its primary room on the deck.
     await expect(page.getByTestId('universe-unified')).toBeVisible();
     const room = page.getByTestId('werkstatt');
     await expect(room).toHaveAttribute('data-landed', '1');
     await expect(room).toHaveAttribute('data-dept', 'd-service');
     await expect(room.getByTestId('wk-room-sign')).toContainText('Service');
     // The full bridge belongs outside the room; navigation and MÔRA stay available.
-    await expect(page.locator('.cockpit-wing--port')).toBeHidden();
-    await expect(page.locator('.cockpit-wing--starboard')).toBeHidden();
+    await expect(page.getByTestId('bridge-post')).toBeHidden();
     await expect(page.locator('.cockpit-module--today')).toBeHidden();
     await expect(page.locator('.bridge__pill')).toBeVisible();
     await expect(page.getByTestId('wk-dock-mora')).toBeVisible();
@@ -154,12 +160,16 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1180, height: 820
 
     // A second department remains independent: the service completion cannot
     // remove the kitchen's work. Move through HQ and back without losing state.
-    const kitchenTask = page.getByTestId('day-moon-t-demo-t1');
-    await expect(kitchenTask).toHaveAttribute('aria-label', /Zimtschnecken/);
+    const kitchenTask = page.getByTestId('bridge-entry-demo-t1');
+    await expect(kitchenTask).toContainText(/Zimtschnecken/);
     await page.getByTestId('home-scope-hq').click();
     await expect(page.getByTestId('home-scope-hq')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('open-d-service')).toHaveCount(0);
     await expect(kitchenTask).toHaveCount(0);
+    await expect(page.getByTestId('bridge-reader')).toHaveCount(0);
+    await peek.click();
+    await expect(draft).toHaveValue('');
+    await page.getByTestId('peek-close').click();
     await expect(page.getByTestId('demo-banner')).toHaveCount(0);
     await cafe.click();
     await expect(page.getByTestId('open-d-service')).toBeVisible();
@@ -167,12 +177,13 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1180, height: 820
     await expect(kitchenTask).toBeVisible();
 
     // Complete from the bridge this time; the kitchen board must reflect it.
-    await kitchenTask.click();
-    const kitchenDone = page.getByTestId('day-moon-done-t-demo-t1');
+
+    const kitchenDone = page.getByTestId('bridge-done-demo-t1');
     await expect(kitchenDone).toBeVisible();
     await kitchenDone.click();
     await expect(kitchenTask).toHaveCount(0);
     await page.getByTestId('open-d-kueche').click();
+    await page.getByTestId('dept-room-enter').click();
     await expect(room).toHaveAttribute('data-landed', '1');
     await expect(room).toHaveAttribute('data-dept', 'd-kueche');
     await expect(room.getByTestId('wk-card-demo-t1')).toHaveCount(0);
@@ -187,13 +198,14 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1180, height: 820
     await expect(page.getByTestId('open-d-service')).toBeVisible();
     await expect(kitchenTask).toHaveCount(0);
     await expect(bridgeTask).toHaveCount(0);
-    await expect(page.locator('.cockpit-wing--port')).toBeVisible();
-    await expect(page.locator('.cockpit-wing--starboard')).toBeVisible();
+    await expect(page.getByTestId('bridge-post')).toBeVisible();
+    await expect(page.getByTestId('bridge-today')).toBeVisible();
     await page.screenshot({ path: info.outputPath('bridge-after-two-departments.png'), fullPage: false });
 
     // The scenario is a causal process, not four unrelated checkboxes.
     const openStation = async (id: string) => {
       await page.getByTestId(`open-${id}`).click();
+      await page.getByTestId('dept-room-enter').click();
       await expect(room).toHaveAttribute('data-landed', '1');
       await expect(room).toHaveAttribute('data-dept', id);
       await page.getByTestId('wk-dock-station').click();
@@ -243,6 +255,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1180, height: 820
     await page.screenshot({ path: info.outputPath('weber-settlement.png'), fullPage: false });
     await returnToBridge();
     await page.getByTestId('open-d-service').click();
+    await page.getByTestId('dept-room-enter').click();
     await expect(room).toHaveAttribute('data-landed', '1');
     await expect(page.getByTestId('wk-mora-reorder-btn')).toBeVisible();
     await page.screenshot({ path: info.outputPath('weber-follow-up.png'), fullPage: false });

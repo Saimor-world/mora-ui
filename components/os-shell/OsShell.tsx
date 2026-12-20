@@ -239,7 +239,7 @@ export function OsShell({ preview }: { preview: boolean }) {
 
         {moraOpen && active.id !== 'mora' ? <MoraStage navigate={navigate} onClose={closeMora} /> : null}
 
-        <OsDock
+        <OsDock key={JSON.stringify([postIdentity, demoCompany])}
           showLegacy={internal || preview}
           items={dockItems}
           mobileItems={nav.mobileBar.filter((m) => m.id !== 'mora')}

@@ -25,7 +25,7 @@ export function StageLayer({ stage, img, label, under, children, className, test
     <div className={`wk-stage${className ? ` ${className}` : ''}`} data-testid={testId}
       style={{ width: STAGE_W, height: STAGE_H, transform: `translate(${stage.x}px, ${stage.y}px) scale(${stage.k})` }}>
       {under}
-      {ext ? <>
+      {ext && /^\/werkstatt\/room-(?:werkstatt|(?:schreibtisch-)?(?:atelier|bar|kontor))(?:-morgen)?$/.test(ext) ? <>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="wk-stage__ext wk-stage__ext--top" src={`${ext}-top.webp`} alt="" draggable={false} />
         {/* eslint-disable-next-line @next/next/no-img-element */}
