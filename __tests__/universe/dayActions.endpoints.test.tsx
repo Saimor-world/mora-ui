@@ -34,6 +34,13 @@ describe('Arbeitsfläche → CORE (dieselben Endpunkte wie Heute)', () => {
     expect(invalidateToday).toHaveBeenCalled();
   });
 
+  it('sendet assignee beim Anlegen und bestätigt ihn aus CORE', async () => {
+    corePost.mockResolvedValue({ data: { id: 'task_new', title: 'Neu', status: 'backlog', folder_id: 'f-brief', assignee: 'Marius', company_id: 'comp-1' } });
+    const { result } = setup();
+    await act(async () => { expect(await result.current.addTask('Neu', 'f-brief', null, 'dept-fin', 'Marius')).toBe(true); });
+    expect(corePost).toHaveBeenCalledWith('/v3/tasks', { title: 'Neu', due_date: undefined, folder_id: 'f-brief', company_id: 'comp-1', assignee: 'Marius' });
+  });
+
   it('rejects unsupported department-only placement without creating an orphan in CORE', async () => {
     const { qc, result } = setup();
     await act(async () => { expect(await result.current.addTask('Abteilungsaufgabe', null, null, 'dept-fin')).toBe(false); });
@@ -63,6 +70,17 @@ describe('Arbeitsfläche → CORE (dieselben Endpunkte wie Heute)', () => {
     expect(invalidateToday).not.toHaveBeenCalled();
     await act(async () => { expect(await result.current.update(task, { title: 'Neu' })).toBe(true); });
     expect(qc.getQueryData(key())).toMatchObject([{ id: 't1', title: 'Neu' }]);
+  });
+
+  it('verwirft eine Titeländerung, wenn CORE die Mailquelle austauscht', async () => {
+    const linked = { ...(task as object), source: { kind: 'mail', mail_id: 'mail-b' }, assignee: 'Marius' } as never;
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    qc.setQueryData(key(), [linked]);
+    const wrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
+    const { result } = renderHook(() => useDayActions('comp-1'), { wrapper });
+    corePost.mockResolvedValue({ data: { id: 't1', title: 'Neu', company_id: 'comp-1', assignee: 'Marius', source: { kind: 'mail', mail_id: 'mail-a' } } });
+    await act(async () => { expect(await result.current.update(linked, { title: 'Neu' })).toBe(false); });
+    expect(qc.getQueryData(key())).toEqual([linked]);
   });
 
   it('hakt ab und nimmt zurück: POST /v3/tasks/{id} {status}', async () => {

@@ -49,7 +49,8 @@ describe.each(cases)('%s source identity boundary', (_name, hook, response) => {
     coreGet.mockClear();
     await act(async () => { await previous.fetch(); });
     expect(coreGet).not.toHaveBeenCalled();
-    expect(client.getQueryData(previous.queryKey)).toBeNull();
+    if (_name === 'briefing') expect(client.getQueryData(previous.queryKey)).toBeNull();
+    else expect(client.getQueryData(previous.queryKey)).toBeUndefined();
   });
 });
 it('does not request original mail in demo, even on explicit refetch', async () => {
@@ -72,4 +73,30 @@ it('discards a late original mail response after a session change', async () => 
   await waitFor(() => expect(client.getQueryState(previous.queryKey)?.fetchStatus).toBe('idle'));
   expect(client.getQueryData(previous.queryKey)).toBeUndefined();
   expect(result.current.data).toBeUndefined();
+});
+
+it('drops cached inbox rows on a company switch within the same login', async () => {
+  const { Wrapper, client } = wrapper();
+  const switchTo = (active_company_id: string) => useSessionStore.setState({
+    user: { id: 'principal-a', tenant_id: 'tenant-a', active_company_id } as never,
+  });
+  switchTo('A');
+  coreGet.mockResolvedValueOnce([{ id: 'only-A' }]).mockResolvedValue([{ id: 'only-B' }]);
+  const { result } = renderHook(() => usePostInbox(), { wrapper: Wrapper });
+  await waitFor(() => expect(result.current.data).toEqual([{ id: 'only-A' }]));
+  act(() => switchTo('B'));
+  expect(result.current.data).toBeUndefined();
+  await waitFor(() => expect(result.current.data).toEqual([{ id: 'only-B' }]));
+  await waitFor(() => expect(JSON.stringify(client.getQueriesData({ queryKey: ['os','post'] }))).not.toContain('only-A'));
+  expect(coreGet).toHaveBeenLastCalledWith('/v3/mail/messages?company_id=B', expect.anything());
+});
+
+it('verwirft ein Original der anderen Firma', async () => {
+  useSessionStore.setState({ user: { id: 'principal-a', tenant_id: 'tenant-a', active_company_id: 'B' } as never, sessionGeneration: 1 });
+  coreGet.mockResolvedValue({ id: 'mail-a', company_id: 'A', body_text: 'GEHEIM-A-1111', lab_draft_authorized: true });
+  const { Wrapper } = wrapper();
+  const { result } = renderHook(() => useOriginalMail('mail-a', true), { wrapper: Wrapper });
+  await waitFor(() => expect(result.current.isError).toBe(true));
+  expect(result.current.data).toBeUndefined();
+  expect(coreGet).toHaveBeenCalledWith('/v3/mail/messages/mail-a?company_id=B', expect.anything());
 });

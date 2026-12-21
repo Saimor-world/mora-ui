@@ -66,6 +66,8 @@ export type TodayTask = {
   due_date?: string | null;
   department_id?: string | null;
   folder_id?: string | null;
+  company_id?: string | null;
+  assignee?: string | null;
   completed_at?: string | null;
   is_overdue?: boolean | null;
   /** Herkunft eines abgeleiteten Eintrags (nur für den Postfach-Inhaber gesetzt). */

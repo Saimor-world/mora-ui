@@ -632,7 +632,8 @@
 .os-mail__rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; max-height: 560px; overflow: auto; }
 .os-mail__row { width: 100%; display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 10px 10px 10px 6px; border-radius: 12px; border: 1px solid transparent; }
 .os-mail__row:hover { background: color-mix(in srgb, var(--os-surface) 70%, transparent); }
-.os-mail__row.is-open { background: var(--os-surface); border-color: var(--os-hairline); }
+.os-mail__row.is-open { background: radial-gradient(ellipse at 32% 50%, rgba(128, 183, 166, .18), transparent 72%); }
+.os-mail__row.is-open .os-mail__dot { background: #88bfaf; }
 .os-mail__row:focus-visible { outline: 2px solid var(--os-focus, #d9b98a); outline-offset: 1px; }
 .os-mail__dot { flex: 0 0 6px; width: 6px; height: 6px; margin-top: 15px; border-radius: 50%; background: transparent; }
 .os-mail__row.is-unread .os-mail__dot { background: #d9b98a; }
@@ -655,6 +656,10 @@
 .os-mail__pane-meta { display: flex; gap: 10px; align-items: center; font-size: 14px; color: var(--os-text); }
 .os-mail__pane-meta small { color: var(--os-text-muted); }
 .os-mail__pane-body { font-size: 15px; line-height: 1.6; color: var(--os-text); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 56vh; overflow-y: auto; }
+.os-mail__task { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 4px 0 8px; }
+.os-mail__task-label { display: flex; flex-direction: column; gap: 4px; width: min(100%, 420px); font-size: 13px; color: var(--os-text-muted); }
+.os-mail__task-label input { min-height: 40px; padding: 8px 14px; border: 0; border-radius: 999px; background: radial-gradient(ellipse at 20% 0%, rgba(184, 234, 219, .16), rgba(255, 255, 255, .04) 70%); color: var(--os-text); }
+.os-mail__task-label input:focus-visible { outline: 2px solid var(--os-focus, #d9b98a); outline-offset: 1px; }
 .os-mail__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .os-mail__problem { display: flex; flex-wrap: wrap; align-items: center; justify-content: inherit; gap: 6px 10px; }
 .os-mail__pane-empty .os-mail__problem { flex-direction: column; }

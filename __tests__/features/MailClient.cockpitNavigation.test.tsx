@@ -21,6 +21,7 @@ const items = [
 const mockOriginal = useOriginalMail as jest.Mock;
 const originalMatchMedia = window.matchMedia;
 beforeEach(() => {
+  sessionStorage.removeItem('os.post.selection');
   useOsShellStore.setState({ postOpenId: null, postReturn: null });
   window.matchMedia = jest.fn().mockReturnValue({ matches: true });
   mockOriginal.mockReset();
@@ -174,7 +175,25 @@ describe('Antwort mit MÔRA uses the native reply workflow', () => {
   it('does not launch into a different company context', () => {
     useNavStore.setState({ activeCompanyId: 'company-b' });
     render(<MailClient items={twins} live />);
-    expect(screen.getByRole('button', { name: 'Antwort mit MÔRA' })).toBeDisabled();
+    expect(screen.getByRole('status')).toHaveTextContent('Firma wird gewechselt');
+    expect(screen.queryByTestId('post-mail-row')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Antwort mit MÔRA' })).toBeNull();
     expect(readMoraWorkspaceIntent()).toBeNull();
   });
+});
+
+it('restores B after reopening Post and discards it on a company switch', () => {
+  useSessionStore.setState({ user: { id: 'm', tenant_id: 't', active_company_id: 'A' } as never });
+  useNavStore.setState({ activeCompanyId: 'A' });
+  const first = render(<MailClient items={items} live />);
+  fireEvent.click(screen.getByRole('button', { name: /Second mail von/ }));
+  first.unmount();
+  render(<MailClient items={items} live />);
+  expect(screen.getByText('Full body for mail-second')).toBeVisible();
+  act(() => {
+    useSessionStore.setState({ user: { id: 'm', tenant_id: 't', active_company_id: 'B' } as never });
+    useNavStore.setState({ activeCompanyId: 'B' });
+  });
+  expect(screen.queryByText('Full body for mail-second')).toBeNull();
+  expect(sessionStorage.getItem('os.post.selection')).not.toContain('mail-second');
 });

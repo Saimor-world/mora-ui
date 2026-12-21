@@ -189,18 +189,21 @@ html[data-palette='1'] .bridge__reflect, html[data-palette='0'] .bridge__reflect
 @media (max-width:1366px) { .bridge__legacy, .bridge__status [aria-label='Tastenkürzel'] { display:none; } }
 
 /* 5 · App-Leiste: zentriert, Lupe, Punkt, Tooltips */
-.bridge__pill { position:absolute; z-index:6; left:50%; bottom:12px; transform:translateX(-50%); display:flex; align-items:flex-end; gap:6px; height:58px; padding:6px 8px; border-radius:20px; pointer-events:auto;
+.bridge__pill { position:absolute; z-index:6; left:50%; bottom:12px; transform:translateX(-50%); display:flex; align-items:flex-end; gap:6px; height:72px; padding:6px 10px 8px; border-radius:28px; pointer-events:auto;
   background:var(--br-glass); -webkit-backdrop-filter:blur(24px) saturate(180%); backdrop-filter:blur(24px) saturate(180%); border:1px solid var(--br-line); box-shadow:inset 0 1px 0 var(--br-glass-hi),0 8px 24px rgba(0,0,0,.28); }
-.bridge__app { position:relative; display:grid; place-items:center; width:44px; height:44px; padding:0; border:0; background:none; color:var(--br-text); cursor:pointer; pointer-events:auto; transform-origin:bottom center; transition:transform .45s var(--br-spring), margin .45s var(--br-spring); }
-.bridge__app-icon { display:grid; place-items:center; width:44px; height:44px; border-radius:13px; background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03)); box-shadow:inset 0 1px 0 rgba(255,255,255,.14); color:rgba(238,246,241,.9); }
-.bridge__app[data-active='true'] .bridge__app-icon { color:var(--br-accent); background:linear-gradient(180deg,color-mix(in srgb,var(--br-accent) 22%,transparent),color-mix(in srgb,var(--br-accent) 6%,transparent)); }
-.bridge__app[data-active='true']::after { content:''; position:absolute; bottom:-5px; left:50%; width:4px; height:4px; margin-left:-2px; border-radius:50%; background:var(--br-text); }
+.bridge__app { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:3px; width:52px; min-height:58px; padding:0; border:0; background:none; color:var(--br-text); cursor:pointer; pointer-events:auto; transform-origin:bottom center; transition:transform .45s var(--br-spring), margin .45s var(--br-spring); }
+.bridge__app-icon { display:grid; place-items:center; width:44px; height:44px; border-radius:50%; background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.16),rgba(255,255,255,.03) 68%); box-shadow:inset 0 1px 0 rgba(255,255,255,.14); color:rgba(238,246,241,.9); }
+.bridge__app-name { display:block; max-width:56px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:550 10px/12px var(--br-font); letter-spacing:.01em; color:var(--br-mute); }
+.bridge__app[data-active='true'] .bridge__app-icon { color:#d7f3ea; background:radial-gradient(circle at 35% 30%,rgba(184,234,219,.42),rgba(88,140,128,.16) 72%); box-shadow:0 0 0 2px rgba(184,234,219,.28), inset 0 1px 0 rgba(255,255,255,.18); }
+.bridge__app[data-active='true'] .bridge__app-name { color:#e7f6f0; }
+.bridge__app[data-active='true']::after { content:''; position:absolute; bottom:-2px; left:50%; width:14px; height:4px; margin-left:-7px; border-radius:999px; background:radial-gradient(ellipse at 50% 50%,#cfeee3,rgba(184,234,219,.15) 78%); }
 .bridge__app:hover, .bridge__app:focus-visible { transform:scale(1.32); margin:0 8px; z-index:2; }
 .bridge__app:hover + .bridge__app, .bridge__app:has(+ .bridge__app:hover) { transform:scale(1.14); margin:0 3px; }
 .bridge__app::before { content:attr(data-tip); position:absolute; bottom:calc(100% + 10px); left:50%; transform:translateX(-50%) scale(.76); padding:4px 8px; border-radius:8px; background:rgba(20,30,28,.86); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); border:1px solid var(--br-line); color:var(--br-text); font:500 11px/16px var(--br-font); white-space:nowrap; opacity:0; pointer-events:none; transition:opacity .15s; }
 .bridge__app:hover::before, .bridge__app:focus-visible::before { opacity:1; }
-.bridge__badge { position:absolute; top:-4px; right:-4px; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:#ff5b4f; color:#fff; font:600 11px/18px var(--br-font); text-align:center; box-shadow:0 1px 4px rgba(0,0,0,.35); }
-.bridge__badge[data-alert='true'] { background:#ff3b30; }
+.bridge__badge { position:absolute; top:0; right:2px; min-width:16px; height:16px; padding:0 5px; border-radius:999px; background:#8aa39a; color:#10241f; font:600 10px/16px var(--br-font); text-align:center; box-shadow:0 0 0 2px rgba(8,26,34,.55); }
+.bridge__badge[data-kind='mail'] { background:#c4b48a; color:#2a2418; }
+.bridge__badge[data-alert='true'] { background:#c98978; color:#2a1612; }
 
 /* Im Gespräch: MÔRA ist über dem See, das Deck tritt zurück, bleibt aber lesbar */
 .bridge__body[data-stage='true'] :is(.bridge__inst,.bridge__field,.bridge__status,.bridge__day) { opacity:.38; filter:saturate(.7); transition:opacity .5s var(--br-ease), filter .5s; }
@@ -218,7 +221,7 @@ html[data-palette='1'] .bridge__reflect, html[data-palette='0'] .bridge__reflect
   .bridge__comp-text strong { font-size:17px; }
   .bridge__inst-list li:nth-child(n+3) { display:none; }
   .bridge__inst-actions button[data-ask='true'] { display:none; }
-  .bridge__app, .bridge__app-icon { width:44px; height:44px; } .bridge__pill { height:58px; }
+  .bridge__app { width:50px; min-height:56px; } .bridge__app-icon { width:44px; height:44px; } .bridge__pill { height:70px; }
   .bridge__clock small { display:none; }
   .bridge__status .bridge__chip { display:none; } .bridge__status .bridge__chip[aria-pressed] { display:inline-flex; padding:0 9px; } .bridge__status .bridge__chip[aria-pressed] span { display:none; }
   .bridge__status[data-side='left'] { left:16px; } .bridge__status[data-side='right'] { right:16px; }
@@ -250,8 +253,8 @@ html[data-palette='1'] .bridge__reflect, html[data-palette='0'] .bridge__reflect
   .bridge__voice { font-size:13px; line-height:17px; -webkit-line-clamp:1; }
   .bridge__ask > button { height:36px; }
   .bridge__status { display:none; }
-  .bridge__pill { bottom:8px; max-width:calc(100vw - 16px); gap:4px; padding:5px 8px; height:52px; border-radius:18px; }
-  .bridge__app, .bridge__app-icon { width:40px; height:40px; flex:none; } .bridge__app-icon { border-radius:11px; }
+  .bridge__pill { bottom:8px; max-width:calc(100vw - 16px); gap:4px; padding:5px 8px; height:64px; border-radius:26px; }
+  .bridge__app { width:46px; min-height:52px; flex:none; } .bridge__app-icon { width:40px; height:40px; border-radius:50%; }
   .bridge__app:hover, .bridge__app:hover + .bridge__app, .bridge__app:has(+ .bridge__app:hover) { transform:none; margin:0; }
   .bridge__app::before { display:none; }
 }
@@ -382,8 +385,8 @@ html[data-dock='c'] {
 /* Status und App-Leiste */
 .bridge__clock b { font:200 28px/32px var(--br-font); }
 .bridge__chip { height:32px; border-radius:16px; border:.5px solid var(--br-line); font-weight:500; }
-.bridge__pill { gap:8px; padding:8px 12px; height:64px; border-radius:24px; border:.5px solid rgba(255,255,255,.14); box-shadow:var(--pm-inner),var(--pm-shadow); }
-.bridge__app-icon { border-radius:12px; background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02)); box-shadow:inset 0 .5px 0 rgba(255,255,255,.18); }
+.bridge__pill { gap:8px; padding:8px 12px; height:76px; border-radius:32px; border:.5px solid rgba(255,255,255,.14); box-shadow:var(--pm-inner),var(--pm-shadow); }
+.bridge__app-icon { border-radius:50%; background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.12),rgba(255,255,255,.02) 70%); box-shadow:inset 0 .5px 0 rgba(255,255,255,.18); }
 .bridge__badge { font-weight:600; letter-spacing:-.01em; box-shadow:0 0 0 2px rgba(8,26,34,.9); }
 /* Heute-Karten: schwebendes Glas über dem Himmel */
 .ck-focus { gap:16px; }
@@ -412,7 +415,7 @@ html[data-dock='c'] {
   .bridge__inst[data-station='team'] { grid-column:1; grid-row:3; } .bridge__inst[data-station='next'] { grid-column:2; grid-row:3; }
   .bridge__comp { min-height:32px; }
   .bridge__field { padding:44px 12px 8px; border-radius:20px; }
-  .bridge__pill { height:56px; padding:6px 8px; border-radius:20px; }
+  .bridge__pill { height:70px; padding:6px 8px; border-radius:28px; }
   .ck-focus { gap:8px; } .ck-focus__card { min-width:0; padding:12px 16px; } .ck-focus__card b { font-size:17px; line-height:22px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -436,7 +439,8 @@ html[data-dock='c'] {
 }
 .bridge__ring-track { stroke:rgba(255,255,255,.09); stroke-width:2.5; }
 .bridge__ring-fill { stroke-width:2.5; filter:drop-shadow(0 0 3px color-mix(in srgb,var(--br-accent) 45%,transparent)); }
-.bridge__app { width:44px; height:44px; }
+.bridge__app { width:52px; min-height:58px; }
+.bridge__app-icon { width:44px; height:44px; }
 .bridge__badge { font-variant-numeric:tabular-nums; min-width:18px; height:18px; line-height:18px; top:-3px; right:-3px; }
 .bridge__comp:focus-visible, .bridge__inst-actions button:focus-visible, .bridge__chip:focus-visible, .bridge__ask > button:focus-visible { outline:2px solid color-mix(in srgb,var(--br-accent) 80%,white); outline-offset:2px; }
 .bridge__app:focus-visible .bridge__app-icon { box-shadow:0 0 0 2px color-mix(in srgb,var(--br-accent) 80%,white); }
@@ -964,12 +968,14 @@ html[data-dock='c'] .os-root[data-look='kosmos']:is([data-phase='flow'],[data-ph
   .os-shell:is([data-place='home'],[data-place='universe']) .bridge__ask > button {height:44px;border-radius:24px;background:#ffffff0b;border:1px solid #b4e7da6b;font-size:14px}
   .os-shell:is([data-place='home'],[data-place='universe']) .bridge__pill {display:none}
   .bridge-rail {
-    display:grid;grid-template-columns:repeat(2,44px);gap:4px;position:absolute;left:calc(5% - 46px);
+    display:grid;grid-template-columns:repeat(2,58px);gap:6px;position:absolute;left:calc(5% - 62px);
     bottom:calc(var(--foot) + (3 * var(--row) - 96px)/2);z-index:8;pointer-events:auto
   }
-  .bridge-rail .bridge__app,.bridge-rail .bridge__app-icon {width:44px;height:44px;margin:0;transform:none;transition:none}
-  .bridge-rail .bridge__app-icon {border-radius:14px;background:#f6eeff0b;border:1px solid #ffffff0f;box-shadow:none}
-  .bridge-rail .bridge__app[data-active] .bridge__app-icon {background:#9eead427;color:#b5eddb;border-color:#a9efdc44}
+  .bridge-rail .bridge__app {width:58px;min-height:58px;margin:0;transform:none;transition:none}
+  .bridge-rail .bridge__app-icon {width:44px;height:44px;border-radius:50%;background:#f6eeff0b;border:0;box-shadow:none}
+  .bridge-rail .bridge__app-name {color:#d7e6df}
+  .bridge-rail .bridge__app[data-active] .bridge__app-icon {background:#d6f1e7;color:#243d39}
+  .bridge-rail .bridge__app[data-active] .bridge__app-name {color:#eaf7f1}
   .bridge-rail .bridge__app::before {display:none}
   .os-shell:is([data-place='home'],[data-place='universe']) .cockpit-agents {display:block;position:absolute;right:0;width:10%;bottom:calc(var(--foot) + 3.2dvh);z-index:7;pointer-events:auto}
   .cockpit-agent {display:flex;flex-direction:column;align-items:center;width:100%;color:var(--ink);background:none;border:none;position:relative;font-size:13px;gap:13px}
@@ -1113,6 +1119,8 @@ html[data-dock=c] .os-root .ck-sys.ck-sys--big [data-context=true].ck-planet b.c
   }
   .os-shell[data-place=universe] .bridge-rail .bridge__app .bridge__app-icon {border-radius:50%;background:none;border:none;color:white}
   .os-shell[data-place=universe] .bridge-rail .bridge__app[data-active] .bridge__app-icon{color:#243d39;background:#d6f1e7}
+  .os-shell[data-place=universe] .bridge-rail .bridge__app-name {color:#efe6d6}
+  .os-shell[data-place=universe] .bridge-rail .bridge__app[data-active] .bridge__app-name {color:#f6efe2}
   .os-shell[data-place=universe] .bridge-rail .bridge__app:is(:hover,:focus-visible) .bridge__app-icon {background:#fff3}
   .bridge-rail .bridge__app:hover::before,.bridge-rail .bridge__app:focus-visible::before {display:block;position:absolute;top:50%;left:115%;bottom:auto;transform:translateY(-50%);padding:7px 12px;color:#fff8ed;background:#24283df5;font-size:14px;border-radius:18px;content:attr(data-tip);white-space:nowrap}
   .os-shell[data-place=universe] .bridge__body .bridge__hull{--dw-top:#806785;--dw-mid:#3c3854;--dw-bot:#152638;--dw-rim-hi:#ffebb9}
@@ -1157,7 +1165,7 @@ html[data-dock=c] .os-root .ck-sys.ck-sys--big [data-context=true].ck-planet b.c
   .os-shell[data-place=universe] .bridge__body .cockpit-queue li button {line-height:1.24}
   .os-shell[data-place=universe] .bridge__body .bridge__mark,.os-shell[data-place=universe] .bridge__body .bridge__now {z-index:2}
   .os-shell[data-place=universe] .bridge__body .bridge__day :is(.bridge__mark,.bridge__now){translate:0 -14px}
-  .os-shell[data-place=universe] .bridge__body .bridge-rail .bridge__badge {display:none}
+  .os-shell[data-place=universe] .bridge__body .bridge-rail .bridge__badge {display:inline-block}
   .os-shell[data-place=universe] .bridge__body .bridge__day .bridge__curve-control{top:5%;max-width:29%}
   .os-shell[data-place=universe] .bridge__body .bridge__curve-control--schedule{left:4%}
   .os-shell[data-place=universe] .bridge__body .bridge__curve-control--focus{right:4%}
@@ -1226,4 +1234,26 @@ html[data-dock=c] .os-root .ck-sys.ck-sys--big [data-context=true].ck-planet b.c
   html[data-os-work=deck] .bridge__pill{display:none!important}
   .ws-station .ws-day-list{max-height:clamp(160px,42dvh,520px)}
   .ws-station .ws-day-list button small{max-width:clamp(150px,17vw,232px)}
+}
+
+@media (min-width:900px) {
+  .os-shell:not([data-place='home'], [data-place='universe']) .bridge__body::after {display:none}
+  /* Arbeitsseiten: feste Ziele auch beim Wechsel zwischen Maus und Tastatur. */
+  .os-shell:not([data-place='home'], [data-place='universe']) .bridge__pill {
+    bottom:12px; height:58px; padding:6px; gap:3px; align-items:center;
+    border-radius:999px; background:rgba(14,29,39,.84); border:1px solid #dbfff21f;
+    box-shadow:inset 0 1px #ffffff12, 0 8px 26px #08112238;
+    & .bridge__app {
+      display:flex; flex-direction:row; gap:8px; width:auto; padding:0 16px; min-height:44px; height:44px; margin:0;
+      border-radius:999px; transform:none; color:#d5e0e2; transition:background-color .18s;
+    }
+    & .bridge__app-name {display:inline; max-width:none; color:inherit; font:500 14px/1.3 var(--br-font); white-space:nowrap}
+    & .bridge__app-icon {width:22px; height:22px; background:none; box-shadow:none; color:inherit}
+    & .bridge__app::before, & .bridge__app::after {display:none}
+    & .bridge__app:hover {background:#ffffff14}
+    & .bridge__app[data-active] {color:#143830; background:#bde5d8}
+    & .bridge__app:focus-visible {outline:2px solid #fff; outline-offset:1px}
+    & .bridge__badge {position:static; background:#d4ede6; color:#143830; box-shadow:none}
+    & [data-active] .bridge__badge {background:#204b43; color:#effff9}
+  }
 }
