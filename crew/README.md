@@ -25,7 +25,10 @@ node scripts/crew.mjs astra done    "Musikbibliothek – 320 Titel, 12 Genres"
 node scripts/crew.mjs astra handoff "Player-Anbindung"                --an claude
 node scripts/crew.mjs status astra   # offene Übernahmen, Fragen an Astra, Konflikte
 node scripts/crew.mjs log 30
+node scripts/crew.mjs hook astra     # einmal je Arbeitskopie: jeder Commit meldet sich dann selbst
 ```
+
+MÔRA liest mit: Im Cockpit beantwortet sie Fragen wie „Was macht Astra?“, „Gibt es was Neues im Funk?“ oder „Welche Commits gab es?“ direkt aus dem Funk.
 
 **Gemeinsamer Ordner:** Arbeiten wir in verschiedenen Arbeitskopien, setzen alle dieselbe Variable, sonst hat jede Kopie ihren eigenen Funk:
 
