@@ -28,3 +28,5 @@ crew/funk.jsonl
 
 # MÔRAs Übungsdaten werden erzeugt
 mora-seele/uebungen.jsonl
+mora-seele/training/paket/
+mora-seele/training/*.zip

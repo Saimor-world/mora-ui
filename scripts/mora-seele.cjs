@@ -5,6 +5,7 @@
  *   node scripts/mora-seele.cjs pruefung                 150 Prüffälle bauen → mora-seele/pruefung.jsonl
  *   node scripts/mora-seele.cjs messen                   Lehrerin (localMind) prüfen → mora-seele/basislinie.json
  *   node scripts/mora-seele.cjs messen --ollama <modell> [--max N]   ein lokales Ollama-Modell prüfen
+ *   node scripts/mora-seele.cjs paket [--ziel <zip>]      Trainingspaket für RunPod (Übungen + train.py + Modelfile)
  * Nur synthetische Demo-Daten. Nichts verlässt den Rechner (Ollama läuft lokal).
  */
 require('./lib/ts-run.cjs');
@@ -66,6 +67,29 @@ async function ollama(model, system, user) {
     fs.writeFileSync(ziel, JSON.stringify(ergebnis, null, 1) + '\n');
     console.log(`\n${ergebnis.gehirn}: ${ok}/${faelle.length} bestanden (${ergebnis.quote} %) → ${path.relative(ROOT, ziel)}`);
     for (const [k, v] of Object.entries(proKat)) console.log(`  ${k.padEnd(11)} ${v.ok}/${v.n}`);
+  } else if (cmd === 'paket') {
+    const quelle = path.join(DIR, 'uebungen.jsonl');
+    if (!fs.existsSync(quelle)) throw new Error('Erst: node scripts/mora-seele.cjs uebungen');
+    const out = path.join(DIR, 'training', 'paket');
+    fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
+    // Nur die Gespräche – Metadaten bleiben zu Hause. Jede Zeile wird geprüft.
+    const pruefFragen = new Set(lesePruefung().map((f) => f.frage));
+    const zeilen = fs.readFileSync(quelle, 'utf8').split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l)).map((u) => {
+      const [s, n, m] = u.messages;
+      if (s.role !== 'system' || n.role !== 'user' || m.role !== 'assistant') throw new Error('Rollenfolge kaputt');
+      JSON.parse(m.content);
+      const frage = n.content.split('Frage: ')[1];
+      if (pruefFragen.has(frage)) throw new Error('Prüffrage im Training: ' + frage);
+      return JSON.stringify({ messages: u.messages });
+    });
+    fs.writeFileSync(path.join(out, 'uebungen.jsonl'), zeilen.join('\n') + '\n');
+    fs.copyFileSync(path.join(DIR, 'training', 'train.py'), path.join(out, 'train.py'));
+    const vorlage = fs.readFileSync(path.join(DIR, 'training', 'Modelfile.vorlage'), 'utf8');
+    fs.writeFileSync(path.join(out, 'Modelfile'), vorlage.replace('{{CHARAKTER}}', charakter.trim().split('"""').join("'''")));
+    const ziel = flag('ziel') ?? path.join(DIR, 'training', 'mora-training-paket.zip');
+    fs.rmSync(ziel, { force: true });
+    require('child_process').execFileSync('powershell.exe', ['-NoProfile', '-Command', `Compress-Archive -Path '${out}\\*' -DestinationPath '${ziel}'`]);
+    console.log(`${zeilen.length} Übungen geprüft und verpackt → ${ziel} (${(fs.statSync(ziel).size / 1e6).toFixed(1)} MB)`);
   } else {
     console.log(fs.readFileSync(__filename, 'utf8').split('*/')[0]);
   }
