@@ -29,6 +29,7 @@ import {
     closeTerminalSession,
 } from "@/lib/api/coreClient";
 import type { TerminalSession, TerminalInputResult, TerminalSessionState } from "@/lib/api/coreClient";
+import { mora } from "@/lib/mora/core";
 import { buildChatContext } from "@/lib/api/moraAgentClient";
 import { useNavStore } from "@/lib/store/navStore";
 import { useSessionStore } from "@/lib/store/sessionStore";
@@ -385,7 +386,7 @@ export default function TerminalApp({ paneId }: AppProps) {
                 } else if (requireOnline("MORA")) {
                     addLine("mora", "MORA denkt nach...");
                     try {
-                        const response = await corePost("/v3/chat", {
+                        const response = await mora.raw({
                             message: question,
                             context: buildChatContext({ session_id: "terminal" }),
                             include_synthesis: true,
@@ -411,7 +412,7 @@ export default function TerminalApp({ paneId }: AppProps) {
                 } else if (requireOnline("Ollama")) {
                     addLine("system", "Sende an Ollama...");
                     try {
-                        const response = await corePost("/v3/chat", {
+                        const response = await mora.raw({
                             message: prompt,
                             provider_preference: "ollama",
                             context: buildChatContext({ session_id: "terminal_ollama" }),

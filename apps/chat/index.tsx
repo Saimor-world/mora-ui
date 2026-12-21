@@ -37,7 +37,7 @@ import { useOrbStore } from '@/lib/store/orbStore';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import { useDepartments } from '@/lib/queries/useDepartments';
 import { CoreError, learnInsight, searchMemory } from '@/lib/api/coreClient';
-import { buildChatContext, moraAgentClient } from '@/lib/api/moraAgentClient';
+import { buildChatContext } from '@/lib/api/moraAgentClient';
 import { toast } from 'sonner';
 import { getMoraPresence, setMoraPresence } from '@/lib/universe/moraPresence';
 import { useMoraPerception } from '@/lib/queries/useMoraPerception';
@@ -47,7 +47,6 @@ import { useMoraFrameStream } from '@/lib/hooks/useMoraFrameStream';
 import { FramedMessage } from '@/components/mora/dialogue/FramedMessage';
 import { isMoraDialogueV1Enabled } from '@/lib/featureFlags';
 import type { MoraFrame } from '@/lib/types/moraFrame';
-import { executeAgenticLoop } from '@/lib/api/cognitionClient';
 import { ConfirmationCard } from '@/components/mora/ConfirmationCard';
 import { Send, Sparkles, Loader2, Bot, User, Brain, BookmarkPlus, Lightbulb, Check, Maximize2, Minimize2, LayoutList, WifiOff, RefreshCw, BarChart3 } from 'lucide-react';
 import { useMoraContext } from '@/lib/mora/useMoraContext';
@@ -77,6 +76,7 @@ import { SaveInsightButton, MemoryHint, RelevantMemories } from './components/Me
 import { MORA_MODES, sendModeMessage, type MoraMode, type MoraModeResult } from '@/lib/mora/moraModes';
 import { MoraModeAnswer } from '@/components/mora/MoraModeAnswer';
 import { SetupRequiredCard, InputLoadingPlaceholder, OfflineCard, ChatSuggestions, ChatSuggestionsMemo } from './components/ChatStatusCards';
+import { mora } from '@/lib/mora/core';
 
 interface PendingAction {
     tool_name: string;
@@ -649,7 +649,7 @@ export default function ChatApp({ paneId, initialData }: AppProps) {
             try {
                 // Use the conversation endpoint directly. Quoted mail must never pass
                 // through navigation, memory-write or agent/tool intent detection.
-                const result = await moraAgentClient.chat({ message: content, history: [], context: { pane_id: paneId } });
+                const result = await mora.chat({ message: content, history: [], context: { pane_id: paneId } });
                 if (scope !== currentMailDraftScope() || request !== directRequest.current) return;
                 if (!result.response?.trim()) throw new Error('Empty answer');
                 setMoraPresence({ state: 'done', target: paneId });
@@ -770,7 +770,7 @@ export default function ChatApp({ paneId, initialData }: AppProps) {
                                 ? { entityId: activeDepartmentId, entityType: 'department' as const }
                                 : { entityId: undefined, entityType: undefined };
 
-                    const agentResponse = await executeAgenticLoop(
+                    const agentResponse = await mora.agent(
                         content,
                         {
                             level: viewLevel,

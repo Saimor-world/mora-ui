@@ -8,7 +8,6 @@
  * Das klassische Chat-Fenster bleibt über „Im Fenster weiter“ erreichbar.
  */
 import React, { useCallback, useState } from 'react';
-import { corePost } from '@/lib/api/coreClient';
 import { buildChatContext } from '@/lib/api/moraAgentClient';
 import { hasVerifiedExecutionPath, MORA_MODES, sendModeMessage, describeFlag, type MoraMode } from '@/lib/mora/moraModes';
 import { setMoraPresence } from '@/lib/universe/moraPresence';
@@ -17,6 +16,7 @@ import { MOTION } from '@/lib/universe/motion';
 import { approveLabel, type ApproveOutcome } from '@/lib/universe/approve';
 import { answerBox } from '@/lib/universe/answerLayout';
 import { UV, TYPE } from '@/lib/universe/tokens';
+import { mora } from '@/lib/mora/core';
 
 type Anchor = { name: string; x: number; y: number; r: number };
 export type SpaceState = { status: 'idle' } | { status: 'thinking'; question: string; mode: MoraMode } | { status: 'answer'; answer: SpaceAnswer } | { status: 'error'; question: string; mode: MoraMode };
@@ -29,7 +29,7 @@ export function useMoraSpace(demo: boolean) {
     try {
       let answer: SpaceAnswer;
       if (mode === 'denken') {
-        const r = (await corePost('/v3/chat', { message: question, history, context: buildChatContext({ session_id: 'universe_space' }) })) as { reply?: string; response?: string };
+        const r = (await mora.raw({ message: question, history, context: buildChatContext({ session_id: 'universe_space' }) })) as { reply?: string; response?: string };
         answer = { mode, question, text: r?.reply || r?.response || '', sources: [], proposals: [], flags: [] };
       } else {
         const r = await sendModeMessage(mode, question, history);

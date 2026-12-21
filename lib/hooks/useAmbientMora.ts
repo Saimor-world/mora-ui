@@ -10,12 +10,12 @@
 
 import { useCallback, useState } from 'react';
 import { toast } from 'sonner';
-import { corePost } from '@/lib/api/http';
 import { buildChatContext, type ChatContext } from '@/lib/api/moraAgentClient';
 import { getMoraPlaygroundTarget } from '@/lib/os/moraPlayground';
 import { usePaneStore } from '@/lib/store/paneStore';
 import { useNavStore } from '@/lib/store/navStore';
 import type { UiToolCall } from '@/lib/lagefeld/types';
+import { mora } from '@/lib/mora/core';
 
 type CreateNodeInput = { title: string; content: string; folder_id?: string; folder_ref?: string; type?: string };
 type CreateFolderInput = { name: string; space_id?: string; parent_folder_id?: string; ref?: string };
@@ -89,7 +89,7 @@ export function useAmbientMora(): UseAmbientMoraReturn {
                     requestBody.session_id = sessionId;
                 }
 
-                const response = await corePost('/v3/mora/field', requestBody) as FieldResponse | null;
+                const response = await mora.field(requestBody) as FieldResponse | null;
 
                 if (!response) {
                     throw new Error('Mora Field ist nicht erreichbar.');
@@ -115,7 +115,7 @@ export function useAmbientMora(): UseAmbientMoraReturn {
 
     const executeMoraTools = useCallback(
         async (calls: AmbientToolCall[]): Promise<void> => {
-            const response = await corePost('/v3/mora/field/execute', {
+            const response = await mora.fieldExecute({
                 tools: calls.map(call => ({ tool: call.tool, input: call.input })),
                 context: buildFieldContext(buildChatContext()),
             }) as { results?: Array<{ ok: boolean; error?: string }>; uiActions?: AmbientToolCall[] } | null;

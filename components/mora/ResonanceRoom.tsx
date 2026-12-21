@@ -7,7 +7,6 @@ import { useOrbStore } from "@/lib/store/orbStore";
 import { usePaneStore } from "@/lib/store/paneStore";
 import { useUser } from "@/lib/hooks/useUser";
 import { coreGet, learnInsight } from "@/lib/api/coreClient";
-import { executeAgenticLoop } from "@/lib/api/cognitionClient";
 import { hasMemoryTrigger, extractInsight, guessCategory } from "@/lib/memory";
 import { dispatchMoraPresence } from "@/lib/mora/presenceEvents";
 import { MoraOrb } from "./MoraOrb";
@@ -21,6 +20,7 @@ import {
     Brain
 } from "lucide-react";
 import { isAdmin as checkIsAdmin } from "@/lib/auth/roles";
+import { mora } from '@/lib/mora/core';
 
 /**
  * RESONANCE ROOM - The Unified MORA Interface
@@ -201,7 +201,7 @@ export const ResonanceRoom: React.FC<Props> = ({
                     : activeDepartmentId
                         ? { entityId: activeDepartmentId, entityType: 'department' as const }
                         : { entityId: undefined, entityType: undefined };
-            const response = await executeAgenticLoop(userMessage.content, {
+            const response = await mora.agent(userMessage.content, {
                 level: viewMode,
                 entityId: activeContext.entityId,
                 entityType: activeContext.entityType,

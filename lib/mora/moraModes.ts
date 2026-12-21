@@ -5,7 +5,7 @@
  * - bauen / recherche: POST /v3/chat/mode. CORE führt dort nie etwas aus;
  *   Bau-Vorschläge kommen als proposeAction mit status "awaiting_approval".
  */
-import { corePost } from '@/lib/api/coreClient';
+import { mora } from '@/lib/mora/core';
 
 export type MoraMode = 'denken' | 'bauen' | 'recherche';
 
@@ -76,7 +76,7 @@ export async function sendModeMessage(
     message: string,
     history: Array<{ role: 'user' | 'assistant'; content: string }> = [],
 ): Promise<MoraModeResult> {
-    const raw = await corePost('/v3/chat/mode', {
+    const raw = await mora.mode({
         message,
         mode,
         history: history.slice(-20).map((h) => ({ role: h.role, content: h.content.slice(0, 10000) })),

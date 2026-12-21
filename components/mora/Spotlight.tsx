@@ -42,8 +42,8 @@ import { universeNavigationScope } from '@/lib/lea/universeFocus';
 import { flyToPlanet } from '@/lib/mora/planetFlight';
 import { executeCoreUiActions } from "@/lib/mora/coreUiActions";
 import { Loader2, Sparkles, Bot, User } from "lucide-react";
-import { executeAgenticLoop } from "@/lib/api/cognitionClient";
 import { openMoraCenter } from '@/lib/utils/openMoraCenter';
+import { mora } from '@/lib/mora/core';
 
 /**
  * SPOTLIGHT - Global Command Palette (Cmd+K)
@@ -157,7 +157,7 @@ export const Spotlight: React.FC<Props> = ({ isOpen, onClose }) => {
                         : { entityId: undefined, entityType: undefined };
 
             const requestedScope = universeNavigationScope();
-            const response = await executeAgenticLoop(message, {
+            const response = await mora.agent(message, {
                 level: viewLevel || 'company',
                 entityId: activeContext.entityId,
                 entityType: activeContext.entityType,

@@ -1,12 +1,12 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { corePost } from '@/lib/api/http';
 import { buildChatContext } from '@/lib/api/moraAgentClient';
 import { describeLagebild } from '@/lib/lagefeld/describeLagebild';
 import { extractLagefeldActions, type FieldToolCall } from '@/lib/lagefeld/extractFieldActions';
 import type { OpenFlowLagebild } from '@/lib/openflow/types';
 import type { UiToolCall } from '@/lib/lagefeld/types';
+import { mora } from '@/lib/mora/core';
 
 type FieldResponse = {
   text?: string;
@@ -43,10 +43,10 @@ export function useLagefeldDeutung(): UseLagefeldDeutungReturn {
     setError(null);
     try {
       const ctx = buildChatContext();
-      const response = (await corePost('/v3/mora/field', {
+      const response = (await mora.field({
         message,
         context: { source: 'lagefeld-deuten', surface: ctx?.route_path },
-      })) as FieldResponse | null;
+      }, { quiet: false })) as FieldResponse | null;
 
       const next = extractLagefeldActions(response?.toolCalls);
       if (next.length === 0) {
