@@ -278,6 +278,10 @@ export class AmbientEngine {
       const t = layer.next + part.swing * unit + part.lag;
       layer.bus.gain.linearRampToValueAtTime(part.fade, t);
       if (part.chord) this.pad(layer, part.chord, t, 16 * unit);
+      part.backing.forEach((note, i) => {
+        const weight = part.backing.length > 1 ? 0.42 : part.lead ? 0.54 : 0.76;
+        this.stringVoice(layer, note, t + i * 0.012, part.velocity * weight, song.recipe.guitar);
+      });
       if (part.bass) this.bass(layer, part.bass, t, 7 * unit, 0.085);
       if (part.kick) this.kick(layer, t, 0.36);
       if (part.hat) this.hat(layer, t, 0.24);

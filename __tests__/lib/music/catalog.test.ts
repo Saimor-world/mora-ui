@@ -70,5 +70,10 @@ it('keeps new phrases in a playable register with breathing room and accents', (
     expect(new Set(steps.filter(s => s.lead).map(s => s.velocity)).size).toBeGreaterThan(3);
     expect(steps.every(s => s.lag >= 0 && s.lag < 0.015)).toBe(true);
     expect(steps.slice(-8).every(s => s.lead === null && !s.kick && !s.hat)).toBe(true);
+    if (['Neoklassik', 'Akustikfolk', 'Bossa Nova'].includes(song.genre)) {
+      expect(steps.some(s => s.backing.length)).toBe(true);
+      expect(steps.every(s => !s.chord && !s.bass && s.backing.every(n => n !== s.lead && n >= 33 && n <= 72))).toBe(true);
+      expect(steps.slice(-8).every(s => !s.backing.length)).toBe(true);
+    } else expect(steps.every(s => !s.backing.length)).toBe(true);
   }
 });
