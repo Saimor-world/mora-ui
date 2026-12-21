@@ -1,4 +1,6 @@
 import React from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import * as today from '@/lib/os/useScopedToday';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MailClient } from '@/features/post/MailClient';
 import { useOriginalMail } from '@/features/post/data/usePost';
@@ -99,6 +101,33 @@ it('legt den Eintrag mit source.mail_id an und behält assignee nach dem Speiche
     source: { kind: 'mail', mail_id: 'mail-b' },
   }, expect.anything());
   expect(await screen.findByText('Zuständig: Marius')).toBeVisible();
+});
+
+it('refreshes Today links only after workspace targets are ready', async () => {
+  const client = new QueryClient();
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  const refresh = jest.spyOn(client, 'invalidateQueries').mockReturnValue(pending);
+  const notify = jest.fn();
+  window.addEventListener(today.TODAY_INVALIDATE_EVENT, notify);
+  try {
+    jest.mocked(corePost).mockResolvedValue({
+      id: 'task-b', title: 'Rückruf', company_id: 'company-a',
+      source: { kind: 'mail', mail_id: 'mail-b' },
+    });
+    render(<QueryClientProvider client={client}><MailClient items={twins} live /></QueryClientProvider>);
+    fireEvent.click(screen.getAllByTestId('post-mail-row')[1]);
+    fireEvent.change(await screen.findByTestId('post-linked-task-title'), { target: { value: 'Rückruf' } });
+    fireEvent.click(screen.getByTestId('post-linked-task-save'));
+    await waitFor(() => expect(refresh).toHaveBeenCalledWith({ queryKey: ['lea-world'] }));
+    expect(notify).not.toHaveBeenCalled();
+    await act(async () => { release(); await pending; });
+    expect(notify).toHaveBeenCalledTimes(1);
+  } finally {
+    release();
+    window.removeEventListener(today.TODAY_INVALIDATE_EVENT, notify);
+    client.clear();
+  }
 });
 
 it('preserves input during revalidation and locks saving until the original is confirmed', async () => {
