@@ -59,3 +59,16 @@ it('advances through the filtered selection before returning to automatic playba
   expect(useMusicStore.getState().selection).toBeNull();
   expect(useMusicStore.getState().queue).toEqual([]);
 });
+
+it('keeps new phrases in a playable register with breathing room and accents', () => {
+  for (const song of catalog) {
+    const bars = song.recipe.bars;
+    const steps = Array.from({length:bars*16}, (_,i) => score(song,i)!);
+    const notes = steps.flatMap(part => part.lead === null ? [] : [part.lead]);
+    expect(Math.max(...notes)).toBeLessThanOrEqual(76);
+    expect(Math.min(...notes)).toBeGreaterThanOrEqual(57);
+    expect(new Set(steps.filter(s => s.lead).map(s => s.velocity)).size).toBeGreaterThan(3);
+    expect(steps.every(s => s.lag >= 0 && s.lag < 0.015)).toBe(true);
+    expect(steps.slice(-8).every(s => s.lead === null && !s.kick && !s.hat)).toBe(true);
+  }
+});

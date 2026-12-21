@@ -73,19 +73,37 @@ export function score(song: Song, step: number) {
   const scale = r.minor ? [0,2,3,5,7,8,10] : [0,2,4,5,7,9,11];
   const tone = (d: number) => 36 + r.tonic + scale[d % 7] + 12 * Math.floor(d / 7);
   const degree = bar === r.bars - 1 ? 0 : r.progression[(bar + (bridge ? 2 : 0)) % 4];
-  const chord = [0,2,4,6].map(d => tone(degree + d) + 12);
+  // Keep the inner voices close across chord changes, with space below the melody.
+  const extensions = song.genre === 'Kammerjazz' || song.genre === 'Bossa Nova' || song.genre === 'Lo-Fi';
+  const intervals = extensions ? [0,2,4,6,8] : song.genre === 'Drone' ? [0,4,8] : [0,2,4,8];
+  const fold = (n: number, low: number) => low + ((n - low) % 12 + 12) % 12;
+  const chord = intervals.map(d => fold(tone(degree + d), 49)).sort((a,b) => a-b);
+  // Open the voicing instead of clustering seconds at the bottom of the chord.
+  if (chord[1] - chord[0] < 3) chord[1] += 12;
+  chord.sort((a,b) => a-b);
   const idx = r.rhythm.findIndex(n => n === tick);
-  const motif = r.motif[(idx + (bar % 4) * 4 + (bridge ? 7 : 0)) % 16];
   const sparse = intro || outro;
-  const root = tone(degree);
-  const lead = idx < 0 || (sparse && idx % 2 !== 0) ? null :
-    tick === 0 ? chord[bar % 2 ? 2 : 0] : tone(degree + [0,1,2,4,6][motif]) + (bridge ? 24 : 12);
+  const root = fold(tone(degree), 33);
+  const position = bar % 4;
+  const phrase = Math.floor(bar / 4);
+  const variation = randomFrom(r.seed + 7919 * step);
+  const passing = tick % 4 !== 0 && position !== 3;
+  const motif = r.motif[(Math.max(0,idx) + 4 * (position % 2) + (bridge ? 8 : 0)) % 16];
+  const offset = (passing ? [0,1,2,4,5] : [0,2,2,4,4])[motif];
+  const target = 64 + (bridge ? 4 : 0) + [0,2,0,-2][position];
+  const rest = idx < 0 || (sparse && (idx % 2 !== 0 || tick > 10)) ||
+    (position === 3 && tick >= 8) || (tick !== 0 && variation() < (phrase % 2 ? 0.18 : 0.08));
+  const cadence = bar === r.bars - 1 || (position === 3 && tick === 0);
+  const lead = rest ? null : fold(tone(degree + (cadence ? 0 : offset)), target - 5);
+  const velocity = (tick === 0 ? 1 : tick % 4 === 0 ? 0.85 : 0.68) *
+    (0.87 + 0.13 * variation()) * (sparse ? 0.7 : 1);
   return {
+    velocity, lag: tick === 0 ? 0 : variation() * 0.014,
     chord: tick === 0 ? chord : null, lead,
-    bass: !sparse && (tick === 0 || (tick === 8 && r.kick.length)) ? root + (tick ? 7 : 0) : null,
+    bass: !sparse && (tick === 0 || (tick === 8 && r.kick.length)) ? root + (tick ? (r.minor && degree === 1 || !r.minor && degree === 6 ? 6 : 7) : 0) : null,
     kick: !sparse && r.kick.some(k => k === tick),
     hat: !sparse && r.hats.some(k => k === tick),
-    swing: ['Lo-Fi', 'Kammerjazz','Chillhop'].includes(song.genre) && tick % 4 === 2 ? 0.48 : 0,
+    swing: ['Lo-Fi', 'Kammerjazz','Chillhop'].includes(song.genre) && tick % 4 === 2 ? 0.29 : 0,
     fade: outro ? (r.bars * 16 - step) / 64 : 1,
   };
 }
