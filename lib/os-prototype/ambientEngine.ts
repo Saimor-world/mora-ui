@@ -1,8 +1,8 @@
-import { loadPiano, playPiano } from '../music/piano';
+import { loadInstrument, playSample } from '../music/piano';
 import { randomFrom, score, type Song } from '../music/catalog';
 /**
  * Generative Ambient-Musik für SAIMÔR OS – komplett im Browser erzeugt (Web Audio),
- * optional mit lokalen CC0-Klavieraufnahmen. Vier Stimmungen folgen der Himmelsuhr und
+ * optional mit lokalen CC0-Instrumenten. Vier Stimmungen folgen der Himmelsuhr und
  * blenden stetig ineinander:
  *   Morgen  – D-lydisch, gläserne Glocken, offene Flächen, Luft
  *   Tag     – F-Dur, weiche Marimba-Arpeggien, leiser Puls (Fokus, nicht Club)
@@ -128,8 +128,8 @@ export function layerWeights(hour: number, style: EngineStyle = 'tageslauf'): Re
 type LayerState = { def: LayerDef; bus: GainNode; air?: GainNode; step: number; next: number; chord: number; active: boolean; motif: number[] };
 
 export class AmbientEngine {
-  private piano?: AudioBuffer;
-  private pianoPending = false;
+  private instrument?: AudioBuffer;
+  private instrumentPending = false;
   private ctx: AudioContext;
   private master: GainNode;
   private verb: ConvolverNode;
@@ -150,11 +150,11 @@ export class AmbientEngine {
     const ctx = this.ctx;
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -19; comp.ratio.value = 2; comp.attack.value = 0.02; comp.release.value = 0.4;
-    if (song && ['Neoklassik','Kammerjazz','Lo-Fi'].includes(song.genre)) {
-      this.pianoPending = true;
-      void loadPiano(ctx).then(buffer => {
-        if (buffer && this.layers.every(l => l.step === 0)) this.piano = buffer;
-        this.pianoPending = false;
+    if (song && ['Neoklassik','Kammerjazz','Lo-Fi','Akustikfolk','Bossa Nova'].includes(song.genre)) {
+      this.instrumentPending = true;
+      void loadInstrument(ctx, song.recipe.guitar ? 'nylon' : 'upright').then(buffer => {
+        if (buffer && this.layers.every(l => l.step === 0)) this.instrument = buffer;
+        this.instrumentPending = false;
       });
     }
     this.master = ctx.createGain(); this.master.gain.value = 0;
@@ -274,7 +274,7 @@ export class AmbientEngine {
   }
 
   private scheduleSong(song: Song, layer: LayerState, ahead: number) {
-    if (this.pianoPending && this.ctx.currentTime < layer.next + 0.5) return;
+    if (this.instrumentPending && this.ctx.currentTime < layer.next + 0.5) return;
     if (!layer.step) layer.next = Math.max(layer.next, this.ctx.currentTime + 0.01);
     const unit = 15 / song.bpm;
     if (layer.next < this.ctx.currentTime - 0.5) layer.next = this.ctx.currentTime + 0.04;
@@ -310,7 +310,7 @@ export class AmbientEngine {
   // has a different attack, a darker body and a faster high-frequency decay.
   private stringVoice(layer: LayerState, note: number, t: number, velocity: number, guitar: boolean) {
     const ctx = this.ctx;
-    if (!guitar && this.piano) return playPiano(ctx, this.piano, layer.bus, note, t, velocity);
+    if (this.instrument) return playSample(guitar ? 'nylon' : 'upright', ctx, this.instrument, layer.bus, note, t, velocity);
     const pan = ctx.createStereoPanner();
     pan.pan.value = Math.max(-0.3, Math.min(0.3, (note - 63) / 42));
     pan.connect(layer.bus);
