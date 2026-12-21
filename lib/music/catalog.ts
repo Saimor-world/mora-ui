@@ -97,10 +97,28 @@ export function score(song: Song, step: number) {
   const lead = rest ? null : fold(tone(degree + (cadence ? 0 : offset)), target - 5);
   const velocity = (tick === 0 ? 1 : tick % 4 === 0 ? 0.85 : 0.68) *
     (0.87 + 0.13 * variation()) * (sparse ? 0.7 : 1);
+  // Schedule each attack on its own step so pause and track changes stay responsive.
+  const piano = song.genre === 'Neoklassik';
+  const folk = song.genre === 'Akustikfolk';
+  const bossa = song.genre === 'Bossa Nova';
+  const acoustic = piano || folk || bossa;
+  const backing: number[] = [];
+  if (acoustic && !(position === 3 && tick >= 8) && !(sparse && tick > 8)) {
+    if (tick === 0) backing.push(root + (piano || root >= 40 ? 0 : 12));
+    else if (bossa) {
+      if ((bar % 2 ? [2,6,12] : [3,6,10,14]).includes(tick)) backing.push(chord[1], chord[2], chord[3]);
+      if (tick === 8) backing.push(chord[0]);
+    } else {
+      const rhythm = folk ? [2,4,6,8,10,12,14] : bridge ? [3,6,10,12] : [4,8,12];
+      const index = rhythm.indexOf(tick);
+      if (index >= 0) backing.push(chord[(bar % 2 ? [1,2,0,1,2,1,0] : [0,2,1,0,1,2,1])[index]]);
+    }
+  }
   return {
     velocity, lag: tick === 0 ? 0 : variation() * 0.014,
-    chord: tick === 0 ? chord : null, lead,
-    bass: !sparse && (tick === 0 || (tick === 8 && r.kick.length)) ? root + (tick ? (r.minor && degree === 1 || !r.minor && degree === 6 ? 6 : 7) : 0) : null,
+    chord: !acoustic && tick === 0 ? chord : null, lead,
+    backing: backing.filter(note => note !== lead),
+    bass: !acoustic && !sparse && (tick === 0 || (tick === 8 && r.kick.length)) ? root + (tick ? (r.minor && degree === 1 || !r.minor && degree === 6 ? 6 : 7) : 0) : null,
     kick: !sparse && r.kick.some(k => k === tick),
     hat: !sparse && r.hats.some(k => k === tick),
     swing: ['Lo-Fi', 'Kammerjazz','Chillhop'].includes(song.genre) && tick % 4 === 2 ? 0.29 : 0,
