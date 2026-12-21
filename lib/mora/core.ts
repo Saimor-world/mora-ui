@@ -91,7 +91,6 @@ export const mora = {
   },
 
   /** Rohantwort von CORE /v3/chat – für Oberflächen, die selbst JSON aus der Antwort lesen. */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- wie corePost: Aufrufer lesen ihre eigene Form
   raw<T = any>(body: { message?: string; history?: AgentMessage[]; context?: ChatContext } & Record<string, unknown>, opts: Quiet = {}): Promise<T> {
     return withMood('thinking', opts.quiet, () => corePost('/v3/chat', body) as Promise<T>);
   },
