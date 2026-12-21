@@ -1,4 +1,5 @@
 'use client';
+import { planetHue, planetLoad, usePlanetLook } from '@/lib/os-prototype/planetLook';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { MindContext } from '@/lib/mora/localMind';
@@ -94,6 +95,20 @@ export function DataSky({ ctx }: { ctx: MindContext }) {
   const free = useMemo(() => data.filter((d) => !d.dept).slice(0, 40), [data]);
   const refs = useRef(new Map<string, HTMLButtonElement>());
   const hovered = usePlanetAim((s) => s.hovered ?? s.aimed);
+
+  // Planeten-Aussehen: Farbe und „wie viel los ist“ an die Planeten schreiben (für Perlmutt/Lebend/Terrarium).
+  const look = usePlanetLook((s) => s.look);
+  useEffect(() => { document.documentElement.dataset.planetLook = look; }, [look]);
+  useEffect(() => {
+    const count = new Map<string, number>();
+    data.forEach((d) => { if (d.dept) count.set(d.dept, (count.get(d.dept) ?? 0) + 1); });
+    const paint = () => document.querySelectorAll<HTMLElement>('.ck-universe-unified .ck-planet[data-planet-key]').forEach((el) => {
+      const key = el.dataset.planetKey ?? '';
+      el.style.setProperty('--pl-h', String(planetHue(key)));
+      el.dataset.load = planetLoad(count.get(key) ?? 0);
+    });
+    paint(); const t = window.setInterval(paint, 1500); return () => clearInterval(t);
+  }, [data]);
 
   // Monde kreisen: Positionen direkt am Element, ohne React-Render pro Bild.
   useEffect(() => {

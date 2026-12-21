@@ -343,3 +343,137 @@ html:is([data-phase='lounge'], [data-phase='night']) .dsky__milkyway { opacity: 
 @media (prefers-reduced-motion: reduce) { .dsky__star { animation: none; } }
 @media (max-width: 699px) { .dsky { display: none; } }
 
+
+/* ── Planeten-Aussehen (html[data-planet-look]) ─────────────────────────────
+   Alle drei malen über dieselbe .glass-orb, Glas-Bild wird ausgeblendet.
+   --pl-h = Grundfarbe je Planet, data-load = wie viel los ist (DataSky). */
+@property --pearl-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@property --band-x { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+html:not([data-planet-look='glas'])[data-planet-look] .ck-universe-unified .glass-orb > img,
+html:not([data-planet-look='glas'])[data-planet-look] .ck-universe-unified .glass-orb > .glass-orb__ring { opacity: 0 !important; }
+html:not([data-planet-look='glas'])[data-planet-look] .ck-universe-unified .glass-orb { border-radius: 50%; isolation: isolate; }
+html:not([data-planet-look='glas'])[data-planet-look] .ck-universe-unified .glass-orb::before,
+html:not([data-planet-look='glas'])[data-planet-look] .ck-universe-unified .glass-orb::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; }
+
+/* Perlmutt: weiche Perle, das Farbspiel dreht sich langsam, Kante fängt das Himmelslicht. */
+html[data-planet-look='perlmutt'] .ck-universe-unified .glass-orb::before {
+  z-index: 1;
+  background:
+    radial-gradient(circle at 32% 27%, rgba(255, 255, 255, .95) 0 5%, rgba(255, 255, 255, .45) 14%, transparent 38%),
+    radial-gradient(circle at 68% 78%, transparent 40%, rgba(40, 30, 70, .28) 100%),
+    conic-gradient(from var(--pearl-a) at 58% 62%,
+      hsl(var(--pl-h) 62% 86%), hsl(calc(var(--pl-h) + 55) 66% 88%), hsl(calc(var(--pl-h) + 140) 52% 89%),
+      hsl(calc(var(--pl-h) + 215) 60% 87%), hsl(calc(var(--pl-h) + 290) 58% 88%), hsl(var(--pl-h) 62% 86%));
+  box-shadow: inset -9px -13px 24px rgba(52, 38, 80, .32), inset 7px 9px 16px rgba(255, 255, 255, .55), 0 14px 26px rgba(4, 6, 14, .32), 0 0 34px hsl(var(--pl-h) 80% 82% / .38);
+  animation: pearl-turn 38s linear infinite;
+}
+html[data-planet-look='perlmutt'] .ck-universe-unified .glass-orb::after {
+  z-index: 2; mix-blend-mode: screen;
+  background: radial-gradient(circle at 74% 80%, transparent 58%, color-mix(in srgb, var(--sky-glow, #fff) 55%, transparent) 70%, transparent 74%);
+}
+@keyframes pearl-turn { to { --pearl-a: 360deg; } }
+
+/* Lebend: matte Welt mit ziehenden Wolkenbändern; der Lichthof zeigt die Last. */
+html[data-planet-look='lebend'] .ck-universe-unified .glass-orb {
+  background: radial-gradient(circle at 34% 30%, hsl(var(--pl-h) 42% 74%) 0%, hsl(var(--pl-h) 38% 50%) 42%, hsl(var(--pl-h) 44% 22%) 82%, hsl(var(--pl-h) 50% 12%) 100%);
+  --halo: 158 70% 72%; --pulse: 6.5s; --band: 60s;
+}
+html[data-planet-look='lebend'] .ck-universe-unified .ck-planet[data-load='einiges'] .glass-orb { --halo: 38 95% 66%; --pulse: 3.6s; --band: 34s; }
+html[data-planet-look='lebend'] .ck-universe-unified .ck-planet[data-load='viel'] .glass-orb { --halo: 12 92% 64%; --pulse: 1.9s; --band: 18s; }
+html[data-planet-look='lebend'] .ck-universe-unified .glass-orb::before {
+  z-index: 1;
+  background:
+    radial-gradient(circle at 30% 26%, rgba(255, 255, 255, .5), transparent 34%),
+    radial-gradient(circle at 70% 76%, transparent 44%, rgba(4, 8, 20, .55) 100%),
+    repeating-linear-gradient(-16deg, transparent 0 8%, rgba(255, 255, 255, .2) 9% 12%, transparent 13% 19%, rgba(255, 255, 255, .1) 20% 22%, transparent 23% 31%);
+  background-size: 100% 100%, 100% 100%, 260% 100%;
+  background-position: 0 0, 0 0, var(--band-x) 0;
+  animation: band-drift var(--band) linear infinite;
+}
+html[data-planet-look='lebend'] .ck-universe-unified .glass-orb::after {
+  z-index: 0; inset: -18%;
+  background: radial-gradient(circle, transparent 52%, hsl(var(--halo) / .85) 57%, hsl(var(--halo) / .35) 64%, hsl(var(--halo) / .1) 72%, transparent 78%);
+  animation: halo-breathe var(--pulse) ease-in-out infinite;
+}
+@keyframes band-drift { to { --band-x: 260%; } }
+@keyframes halo-breathe { 0%, 100% { opacity: .55; transform: scale(.97); } 50% { opacity: 1; transform: scale(1.04); } }
+
+/* Terrarium: kleine Welt unter Glas. Innenhimmel = Himmelsuhr, Lichter nachts. */
+html[data-planet-look='terrarium'] .ck-universe-unified .glass-orb {
+  background: linear-gradient(180deg, var(--sky-top, #2c78d6) 0%, var(--sky-mid, #79b7ef) 45%, var(--sky-hor, #dbeefc) 75%);
+}
+html[data-planet-look='terrarium'] .ck-universe-unified .glass-orb::before {
+  z-index: 1;
+  background:
+    /* Lichter (nachts) */
+    radial-gradient(circle at 38% 80%, rgba(255, 214, 140, calc(var(--sky-stars, 0) * 1)) 0 2.2%, transparent 3.4%),
+    radial-gradient(circle at 62% 78%, rgba(255, 214, 140, calc(var(--sky-stars, 0) * .9)) 0 1.8%, transparent 3%),
+    radial-gradient(circle at 50% 86%, rgba(255, 200, 120, calc(var(--sky-stars, 0) * .8)) 0 1.6%, transparent 2.8%),
+    /* Bäumchen */
+    radial-gradient(ellipse 5% 7% at 31% 70%, hsl(calc(var(--pl-h) + 10) 40% 30%) 0 90%, transparent 100%),
+    radial-gradient(ellipse 6% 9% at 69% 68%, hsl(calc(var(--pl-h) + 10) 40% 34%) 0 90%, transparent 100%),
+    radial-gradient(ellipse 4% 6% at 45% 69%, hsl(calc(var(--pl-h) + 20) 38% 38%) 0 90%, transparent 100%),
+    /* Hügel */
+    radial-gradient(ellipse 80% 48% at 50% 100%, hsl(var(--pl-h) 42% 52%) 0 58%, hsl(var(--pl-h) 40% 38%) 78%, transparent 80%),
+    radial-gradient(ellipse 60% 36% at 26% 92%, hsl(calc(var(--pl-h) - 10) 38% 44%) 0 70%, transparent 72%);
+  filter: brightness(calc(.55 + var(--sky-day, 1) * .5));
+}
+html[data-planet-look='terrarium'] .ck-universe-unified .glass-orb::after {
+  z-index: 2;
+  background: radial-gradient(circle at 30% 24%, rgba(255, 255, 255, .85) 0 4%, rgba(255, 255, 255, .25) 12%, transparent 30%);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .6), inset -8px -12px 22px rgba(255, 255, 255, .22), inset 8px 6px 16px rgba(255, 255, 255, .14), 0 14px 24px rgba(4, 6, 14, .3);
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-planet-look] .ck-universe-unified .glass-orb::before, html[data-planet-look] .ck-universe-unified .glass-orb::after { animation: none !important; }
+}
+
+/* ── Crew-Funk ─────────────────────────────────────────────────────────── */
+.crew-chip { position: relative; gap: 8px; }
+.crew-faces { display: inline-flex; }
+.crew-faces i, .crew__face { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font: 700 10px/1 var(--sa-font-ui, system-ui); font-style: normal; color: #fff;
+  background: radial-gradient(circle at 35% 30%, hsl(var(--h) 75% 70%), hsl(var(--h) 55% 42%)); box-shadow: 0 0 0 1.5px var(--cd-face-2, #fff); }
+.crew-faces i + i { margin-left: -6px; }
+.crew-chip__badge { display: inline-grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: var(--sa-accent, #e07a5f); color: #fff; font-size: 10.5px; }
+.crew { position: fixed; right: max(3.4vw, 46px); bottom: 72px; z-index: 70; width: min(440px, calc(100vw - 32px)); max-height: min(640px, calc(100dvh - 140px));
+  display: grid; grid-template-rows: auto auto auto auto minmax(0, 1fr) auto; gap: 10px; padding: 16px; border-radius: 24px;
+  background: rgba(20, 22, 36, .86); color: #f6f1ea; -webkit-backdrop-filter: blur(22px) saturate(1.2); backdrop-filter: blur(22px) saturate(1.2);
+  box-shadow: 0 28px 60px -24px rgba(5, 8, 20, .7), inset 0 0 0 1px rgba(255, 255, 255, .08); font-family: var(--sa-font-ui, system-ui);
+  animation: crew-in .45s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes crew-in { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+.crew__head { display: flex; align-items: center; justify-content: space-between; }
+.crew__title { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
+.crew__title small { font-weight: 400; color: rgba(246, 241, 234, .55); font-size: 12px; }
+.crew__close { width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .08); color: inherit; display: grid; place-items: center; cursor: pointer; }
+.crew__mora { margin: 0; padding: 10px 14px; border-radius: 16px; background: rgba(141, 255, 164, .08); color: #e6fbe9; font-size: 13px; line-height: 1.45; box-shadow: inset 0 0 0 1px rgba(141, 255, 164, .18); }
+.crew__mora b { color: #8dffa4; font-weight: 700; letter-spacing: .06em; margin-right: 6px; font-size: 11px; }
+.crew__members { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.crew__members li { display: flex; gap: 8px; align-items: center; padding: 8px; border-radius: 14px; background: rgba(255, 255, 255, .05); min-width: 0; }
+.crew__members .crew__face { width: 26px; height: 26px; font-size: 12px; flex: none; box-shadow: 0 0 0 2px rgba(20, 22, 36, .9), 0 0 12px hsl(var(--h) 80% 60% / .45); }
+.crew__members span { display: grid; min-width: 0; font-size: 12.5px; }
+.crew__members small { color: rgba(246, 241, 234, .55); font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crew__claims { display: flex; flex-wrap: wrap; gap: 6px; }
+.crew__claims span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-size: 12px; background: hsl(var(--h) 60% 50% / .14); box-shadow: inset 0 0 0 1px hsl(var(--h) 70% 65% / .35); }
+.crew__claims i { width: 6px; height: 6px; border-radius: 50%; background: hsl(var(--h) 80% 65%); animation: crew-pulse 2.4s ease-in-out infinite; }
+@keyframes crew-pulse { 50% { opacity: .35; } }
+.crew__log { list-style: none; margin: 0; padding: 0 4px 0 0; overflow-y: auto; display: grid; gap: 10px; align-content: start; scrollbar-width: thin; }
+.crew__log li { display: flex; gap: 10px; }
+.crew__log li[data-from='marius'] { flex-direction: row-reverse; text-align: right; }
+.crew__log li > div { max-width: 82%; padding: 8px 12px; border-radius: 16px; background: rgba(255, 255, 255, .06); }
+.crew__log li[data-from='marius'] > div { background: hsl(28 70% 55% / .2); }
+.crew__log li[data-kind='ask'] > div { box-shadow: inset 0 0 0 1px rgba(255, 200, 120, .45); }
+.crew__log li[data-kind='done'] > div { box-shadow: inset 0 0 0 1px rgba(141, 255, 164, .35); }
+.crew__log small { color: rgba(246, 241, 234, .5); font-size: 10.5px; }
+.crew__log p { margin: 2px 0 0; font-size: 13px; line-height: 1.45; white-space: pre-wrap; }
+.crew__log code { display: block; margin-top: 4px; font-size: 10.5px; color: rgba(246, 241, 234, .55); }
+.crew__reply { margin-top: 6px; border: 0; background: none; color: #ffd59a; cursor: pointer; padding: 0; font: inherit; font-size: 12px; }
+.crew__empty { color: rgba(246, 241, 234, .5); font-size: 13px; }
+.crew__say { display: flex; gap: 6px; align-items: center; padding: 5px; border-radius: 999px; background: rgba(255, 255, 255, .07); }
+.crew__say select, .crew__replying { border: 0; border-radius: 999px; background: rgba(255, 255, 255, .08); color: inherit; padding: 6px 10px; font: inherit; font-size: 12px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.crew__replying button { border: 0; background: none; color: inherit; cursor: pointer; display: grid; place-items: center; }
+.crew__say select option { color: #111; }
+.crew__say input { flex: 1; min-width: 0; border: 0; background: none; outline: none; color: inherit; font: inherit; font-size: 13.5px; padding: 6px; }
+.crew__ask, .crew__send { width: 32px; height: 32px; flex: none; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; color: inherit; background: rgba(255, 255, 255, .08); font-weight: 700; }
+.crew__ask[aria-pressed='true'] { background: #ffd59a; color: #2a1d0c; }
+.crew__send { background: #8dffa4; color: #0d2414; }
+.crew__send:disabled { opacity: .4; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .crew { animation: none; } .crew__claims i { animation: none; } }

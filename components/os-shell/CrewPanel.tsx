@@ -1,0 +1,122 @@
+'use client';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Radio, Send, X } from 'lucide-react';
+import { KIND_LABEL, moraSummary, openAsks, openClaims, type Crew, type CrewId, type FunkMsg } from '@/lib/crew/crew';
+
+/**
+ * Crew-Funk im OS: Marius, Claude und Astra im selben Konto, jede*r als eigener Nutzer.
+ * Agenten schreiben per `node scripts/crew.mjs`, Marius hier. MÔRA fasst oben zusammen.
+ * Nur in der lokalen Vorschau (die API antwortet sonst 404 – dann bleibt der Knopf weg).
+ */
+const HUE: Record<string, number> = { marius: 28, claude: 18, astra: 262, mora: 150 };
+const hueOf = (id: CrewId) => HUE[id] ?? ([...id].reduce((h, c) => h * 31 + c.charCodeAt(0), 7) % 360);
+
+function useFunk(open: boolean) {
+  const [crew, setCrew] = useState<Crew | null>(null);
+  const [msgs, setMsgs] = useState<FunkMsg[]>([]);
+  const [ok, setOk] = useState(false);
+  const load = useCallback(async () => {
+    try {
+      const r = await fetch('/api/crew', { cache: 'no-store' });
+      if (!r.ok) { setOk(false); return; }
+      const j = (await r.json()) as { crew: Crew | null; messages: FunkMsg[] };
+      setOk(!!j.crew); setCrew(j.crew); setMsgs(j.messages);
+    } catch { setOk(false); }
+  }, []);
+  useEffect(() => { void load(); const t = window.setInterval(load, open ? 4000 : 30000); return () => clearInterval(t); }, [load, open]);
+  return { crew, msgs, ok, reload: load };
+}
+
+export function CrewChip() {
+  const [open, setOpen] = useState(false);
+  const { crew, msgs, ok, reload } = useFunk(open);
+  const asks = useMemo(() => openAsks(msgs, 'marius').length, [msgs]);
+  if (!ok || !crew) return null;
+  const agents = crew.members.filter((m) => m.role === 'agent');
+  return (
+    <>
+      <button type="button" className="cdeck__chip crew-chip" onClick={() => setOpen((v) => !v)} aria-expanded={open} data-testid="crew-chip" title="Crew-Funk">
+        <span className="crew-faces" aria-hidden>{agents.map((a) => <i key={a.id} style={{ ['--h' as string]: hueOf(a.id) }}>{a.name[0]}</i>)}</span>
+        Crew{asks ? <b className="crew-chip__badge">{asks}</b> : null}
+      </button>
+      {open ? <CrewPanel crew={crew} msgs={msgs} onClose={() => setOpen(false)} onSent={reload} /> : null}
+    </>
+  );
+}
+
+function CrewPanel({ crew, msgs, onClose, onSent }: { crew: Crew; msgs: FunkMsg[]; onClose: () => void; onSent: () => void }) {
+  const [text, setText] = useState('');
+  const [to, setTo] = useState<CrewId | 'alle'>('alle');
+  const [ask, setAsk] = useState(false);
+  const [replyTo, setReplyTo] = useState<FunkMsg | null>(null);
+  const list = useRef<HTMLOListElement | null>(null);
+  const name = (id?: CrewId) => (id === 'alle' || !id ? 'alle' : crew.members.find((m) => m.id === id)?.name ?? id);
+  const claims = openClaims(msgs);
+  const summary = moraSummary(crew, msgs, 'marius');
+  const lastSeen = (id: CrewId) => [...msgs].reverse().find((m) => m.from === id)?.at;
+
+  useEffect(() => { list.current?.scrollTo({ top: list.current.scrollHeight }); }, [msgs.length]);
+  useEffect(() => { const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
+
+  const send = async () => {
+    const t = text.trim(); if (!t) return;
+    await fetch('/api/crew', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: t, to: replyTo?.from ?? to, kind: ask ? 'ask' : 'note', reply: replyTo?.id }) });
+    setText(''); setReplyTo(null); setAsk(false); onSent();
+  };
+
+  return (
+    <section className="crew" role="dialog" aria-label="Crew-Funk" data-testid="crew-panel">
+      <header className="crew__head">
+        <span className="crew__title"><Radio size={14} aria-hidden /> Crew-Funk <small>{crew.account}</small></span>
+        <button type="button" className="crew__close" onClick={onClose} aria-label="Schließen"><X size={14} /></button>
+      </header>
+
+      <p className="crew__mora" data-testid="crew-mora"><b>MÔRA</b> {summary}</p>
+
+      <ul className="crew__members">
+        {crew.members.filter((m) => m.role !== 'host').map((m) => {
+          const seen = lastSeen(m.id);
+          return (
+            <li key={m.id} style={{ ['--h' as string]: hueOf(m.id) }}>
+              <i className="crew__face">{m.name[0]}</i>
+              <span><b>{m.name}</b><small>{m.role === 'owner' ? 'entscheidet' : m.tool ?? 'Agent'}{m.branch ? ` · ${m.branch}` : ''}</small><small>{seen ? `zuletzt ${new Date(seen).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}` : 'noch still'}</small></span>
+            </li>
+          );
+        })}
+      </ul>
+
+      {claims.length ? (
+        <div className="crew__claims">
+          {claims.map((c) => <span key={c.id} style={{ ['--h' as string]: hueOf(c.from) }}><i />{name(c.from)}: {c.text}</span>)}
+        </div>
+      ) : null}
+
+      <ol className="crew__log" ref={list}>
+        {msgs.slice(-40).map((m) => (
+          <li key={m.id} data-from={m.from} data-kind={m.kind} style={{ ['--h' as string]: hueOf(m.from) }}>
+            <i className="crew__face">{name(m.from)[0]}</i>
+            <div>
+              <small>{name(m.from)}{m.to && m.to !== 'alle' ? ` → ${name(m.to)}` : ''} · {KIND_LABEL[m.kind]} · {new Date(m.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</small>
+              <p>{m.text}</p>
+              {m.files?.length ? <code>{m.files.join(' · ')}</code> : null}
+              {m.from !== 'marius' && m.kind === 'ask' ? <button type="button" className="crew__reply" onClick={() => setReplyTo(m)}>Antworten</button> : null}
+            </div>
+          </li>
+        ))}
+        {!msgs.length ? <li className="crew__empty">Noch still im Funk.</li> : null}
+      </ol>
+
+      <form className="crew__say" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+        {replyTo ? <span className="crew__replying">Antwort an {name(replyTo.from)} <button type="button" onClick={() => setReplyTo(null)} aria-label="Antwort verwerfen"><X size={11} /></button></span> : (
+          <select value={to} onChange={(e) => setTo(e.target.value)} aria-label="An wen">
+            <option value="alle">an alle</option>
+            {crew.members.filter((m) => m.role === 'agent').map((m) => <option key={m.id} value={m.id}>an {m.name}</option>)}
+          </select>
+        )}
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Nachricht an die Crew …" aria-label="Nachricht" data-testid="crew-input" />
+        <button type="button" className="crew__ask" aria-pressed={ask} onClick={() => setAsk(!ask)} title="Als Frage markieren">?</button>
+        <button type="submit" className="crew__send" aria-label="Senden" disabled={!text.trim()}><Send size={14} /></button>
+      </form>
+    </section>
+  );
+}

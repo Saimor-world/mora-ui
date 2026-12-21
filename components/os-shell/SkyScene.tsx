@@ -58,6 +58,8 @@ export function SkyScene() {
     root.setProperty('--sky-deck', rgb(sky.deck));
     root.setProperty('--sky-glow', rgb(sky.glow));
     root.setProperty('--sky-hor', rgb(sky.hor));
+    root.setProperty('--sky-top', rgb(sky.top));
+    root.setProperty('--sky-mid', rgb(sky.mid));
     root.setProperty('--sky-day', sky.sun.toFixed(3));
     document.documentElement.dataset.sky = sky.sun > 0.3 ? 'day' : sky.stars > 0.6 ? 'night' : 'dusk';
   });

@@ -6,7 +6,7 @@ import { JadeMora } from '@/components/world/JadeMora';
 import type { SpiritMood } from '@/components/world/MoraSpirit';
 import type { FeatureManifest } from '@/features/types';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
-import { SCENES, sceneFor, greetingFor, type SceneId } from '@/lib/os-prototype/scene';
+import { SCENES, sceneFor, greetingFor, greetingForPhase, type SceneId } from '@/lib/os-prototype/scene';
 import { useScopedToday } from '@/lib/os/useScopedToday';
 import { topAttention, departmentPulse, isoDay, type MindAction, type MindNudge } from '@/lib/mora/localMind';
 import { AttentionThreads, DayArc, usePlanetPulse } from './DeckInstruments';
@@ -14,6 +14,7 @@ import { useLocalMindEnabled, useMindContext } from '@/lib/mora/useMindContext';
 import { NeedsList } from './NeedsList';
 import { PlanetPreview } from './PlanetPreview';
 import { DataSky } from './DataSky';
+import { CrewChip } from './CrewPanel';
 import { useDemoPhase } from '@/lib/os-prototype/skyClock';
 import { usePlanetAim } from '@/lib/universe/planetAim';
 import { useMoraPresence } from '@/lib/mora/moraPresence';
@@ -162,7 +163,7 @@ export function CommandDeck({ items, activeId, onNavigate, onMora, onAsk, onMore
   const stand = asOf && !isNaN(asOf.getTime()) ? hm(asOf) : null;
   const dateText = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'short' }).format(now);
 
-  const greeting = greetingFor(now, ctx.userName).replace(/\.$/, '');
+  const greeting = (demoPhase ? greetingForPhase(demoPhase, ctx.userName) : greetingFor(now, ctx.userName)).replace(/\.$/, '');
   const line = nudges.length === 0 ? 'alles ruhig. Genieß es.'
     : nudges.length === 1 ? 'eine Sache braucht dich.'
     : `${nudges.length === 2 ? 'zwei' : 'drei'} Dinge brauchen dich.`;
@@ -256,6 +257,7 @@ export function CommandDeck({ items, activeId, onNavigate, onMora, onAsk, onMore
           </button>
         {pill}
         {stand ? <span className="cdeck__stand">Stand {stand}</span> : null}
+        <CrewChip />
         <button type="button" className="cdeck__chip cdeck__owl" onClick={() => useOsShellStore.getState().setNightwatchOpen(true)} aria-label="Nachtwache öffnen" title="Nachtwache">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/nightwatch/eule.png" alt="" width={13} height={16} />

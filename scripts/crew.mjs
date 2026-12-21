@@ -1,0 +1,83 @@
+#!/usr/bin/env node
+/**
+ * Crew-Funk für Agenten (Claude, Astra, …) – dasselbe Protokoll, das das OS anzeigt.
+ *
+ *   node scripts/crew.mjs <wer> note    "Text"            [--an astra|claude|marius|alle]
+ *   node scripts/crew.mjs <wer> ask     "Frage"           [--an marius]
+ *   node scripts/crew.mjs <wer> claim   "Thema"           --dateien "lib/music/**,public/music/**"
+ *   node scripts/crew.mjs <wer> done    "Thema – Ergebnis" [--antwort <id>]
+ *   node scripts/crew.mjs <wer> release "Thema"
+ *   node scripts/crew.mjs <wer> handoff "Was übergeben wird" --an claude
+ *   node scripts/crew.mjs log [n]          letzte Nachrichten
+ *   node scripts/crew.mjs status [wer]     offene Übernahmen, Fragen an <wer>, Konflikte
+ *
+ * Regeln: vor dem Anfassen von Dateien „claim“ mit --dateien; bei Konflikt erst klären.
+ * Nichts pushen, mergen oder deployen – das entscheidet Marius.
+ */
+import { promises as fs } from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// CREW_DIR: gemeinsamer Ordner, wenn Agenten in verschiedenen Arbeitskopien sitzen (sonst <repo>/crew).
+const DIR = process.env.CREW_DIR || path.join(ROOT, 'crew');
+const FUNK = path.join(DIR, 'funk.jsonl');
+const KINDS = ['note', 'ask', 'claim', 'done', 'handoff', 'release'];
+
+const args = process.argv.slice(2);
+const flag = (n) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : undefined; };
+const positional = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--')));
+
+const crew = JSON.parse(await fs.readFile(path.join(DIR, 'crew.json'), 'utf8'));
+const members = new Map(crew.members.map((m) => [m.id, m]));
+const readFunk = async () => (await fs.readFile(FUNK, 'utf8').catch(() => '')).split(/\r?\n/).filter(Boolean).flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } });
+const name = (id) => members.get(id)?.name ?? id;
+const topic = (t) => t.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
+const norm = (f) => f.replace(/\*\*.*$/, '').replace(/\*.*$/, '');
+const time = (iso) => new Date(iso).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'short', timeStyle: 'short' });
+
+function openClaims(msgs) {
+  let open = [];
+  for (const m of msgs) {
+    if (m.kind === 'claim') open = [...open.filter((c) => !(c.from === m.from && topic(c.text) === topic(m.text))), m];
+    if (m.kind === 'done' || m.kind === 'release') open = open.filter((c) => (m.reply ? c.id !== m.reply : !(c.from === m.from && topic(m.text).startsWith(topic(c.text)))));
+  }
+  return open;
+}
+
+const [first, second, third] = positional;
+if (!first || first === 'help') { console.log((await fs.readFile(fileURLToPath(import.meta.url), 'utf8')).split('*/')[0]); process.exit(0); }
+
+if (first === 'log') {
+  const n = Number(second) || 20;
+  for (const m of (await readFunk()).slice(-n)) console.log(`${time(m.at)}  ${name(m.from)} → ${m.to ? name(m.to) : 'alle'} · ${m.kind}: ${m.text}${m.files ? `  [${m.files.join(', ')}]` : ''}   (${m.id})`);
+  process.exit(0);
+}
+
+if (first === 'status') {
+  const msgs = await readFunk(); const me = second;
+  const claims = openClaims(msgs);
+  console.log('Offene Übernahmen:'); for (const c of claims) console.log(`  · ${name(c.from)}: ${c.text}${c.files ? `  [${c.files.join(', ')}]` : ''}`); if (!claims.length) console.log('  – keine');
+  const answered = new Set(msgs.filter((m) => m.reply).map((m) => m.reply));
+  const asks = msgs.filter((m) => m.kind === 'ask' && !answered.has(m.id) && (!me || m.to === me || m.to === 'alle'));
+  console.log(me ? `Offene Fragen an ${name(me)}:` : 'Offene Fragen:'); for (const a of asks) console.log(`  · ${name(a.from)}: ${a.text}   (${a.id})`); if (!asks.length) console.log('  – keine');
+  for (let i = 0; i < claims.length; i++) for (let j = i + 1; j < claims.length; j++) {
+    const a = claims[i], b = claims[j]; if (a.from === b.from) continue;
+    if ((a.files ?? []).some((x) => (b.files ?? []).some((y) => norm(x).startsWith(norm(y)) || norm(y).startsWith(norm(x))))) console.log(`KONFLIKT: ${name(a.from)} und ${name(b.from)} wollen an dieselben Dateien.`);
+  }
+  process.exit(0);
+}
+
+const who = first, kind = second, text = third;
+if (!members.has(who)) { console.error(`Unbekannt: ${who}. Crew: ${[...members.keys()].join(', ')}`); process.exit(1); }
+if (!KINDS.includes(kind) || !text) { console.error('Aufruf: node scripts/crew.mjs <wer> <note|ask|claim|done|release|handoff> "Text" [--an wer] [--dateien a,b] [--antwort id]'); process.exit(1); }
+const files = flag('dateien')?.split(',').map((s) => s.trim()).filter(Boolean);
+if (kind === 'claim') {
+  const mine = files ?? [];
+  const clash = openClaims(await readFunk()).filter((c) => c.from !== who && (c.files ?? []).some((x) => mine.some((y) => norm(x).startsWith(norm(y)) || norm(y).startsWith(norm(x)))));
+  if (clash.length) { console.error(`Nicht übernommen – überschneidet sich mit ${clash.map((c) => `${name(c.from)} („${c.text}“)`).join(', ')}. Erst im Funk klären.`); process.exit(2); }
+}
+const msg = { id: `f_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`, at: new Date().toISOString(), from: who, to: flag('an') ?? 'alle', kind, text, ...(files ? { files } : {}), ...(flag('antwort') ? { reply: flag('antwort') } : {}) };
+await fs.mkdir(DIR, { recursive: true });
+await fs.appendFile(FUNK, JSON.stringify(msg) + '\n', 'utf8');
+console.log(`gesendet (${msg.id})`);

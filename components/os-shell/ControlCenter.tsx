@@ -7,6 +7,7 @@ import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 import { SCENES } from '@/lib/os-prototype/scene';
 import { usePhase } from '@/lib/os-prototype/usePhase';
 import { MusicPanel } from './MusicPanel';
+import { PLANET_LOOKS, usePlanetLook } from '@/lib/os-prototype/planetLook';
 import { DEMO_SECONDS, useSkyDemo } from '@/lib/os-prototype/skyClock';
 
 /**
@@ -18,6 +19,7 @@ import { DEMO_SECONDS, useSkyDemo } from '@/lib/os-prototype/skyClock';
 export function ControlCenter({ onClose, navigate, online, org, demo }: { onClose: () => void; navigate: (id: string) => void; online: boolean; org: string; demo: boolean }) {
   const { phase, auto } = usePhase();
   const demoFrom = useSkyDemo((s) => s.demoFrom);
+  const planetLook = usePlanetLook((s) => s.look);
   const world = useWorld();
   const scene = SCENES.find((x) => x.id === phase) ?? SCENES[1];
   const focusUntil = useOsShellStore((s) => s.focusUntil);
@@ -73,6 +75,17 @@ export function ControlCenter({ onClose, navigate, online, org, demo }: { onClos
             <button type="button" className="os-cc__focus" data-testid="focus-toggle" onClick={() => useOsShellStore.getState().setFocusUntil(focusUntil ? null : Date.now() + 25 * 60_000)}>
               <Timer size={14} aria-hidden /> {focusUntil ? 'Focus beenden' : 'Focus · 25 min'}
             </button>
+          </section>
+          <section className="os-cc__card os-cc__card--wide" data-testid="cc-planets">
+            <Text variant="eyebrow">Planeten</Text>
+            <div className="os-cc__scenes cc-looks">
+              {PLANET_LOOKS.map((l) => (
+                <button key={l.id} type="button" className="os-cc__scene" data-active={planetLook === l.id ? 'true' : undefined} aria-pressed={planetLook === l.id}
+                  data-testid={`cc-planets-${l.id}`} onClick={() => usePlanetLook.getState().setLook(l.id)}>
+                  <i className="cc-looks__swatch" data-look={l.id} aria-hidden /><b>{l.label}</b><span>{l.hint}</span>
+                </button>
+              ))}
+            </div>
           </section>
           <MusicPanel />
           {links.map(([id, t, d, Icon]) => (

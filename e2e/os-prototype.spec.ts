@@ -281,7 +281,7 @@ test.describe('OS prototype (/os, local preview)', () => {
         const r = await page.evaluate(() => {
           const cap = document.querySelector('[data-testid="context-capsule"]')!;
           const kids = [...cap.querySelectorAll('.os-context__capsule > *'), document.querySelector('.os-status__btn')].filter((e): e is Element => Boolean(e)).filter((e) => getComputedStyle(e).display !== 'none' && (e as HTMLElement).offsetWidth > 0).map((e) => e.getBoundingClientRect());
-          const others = [...document.querySelectorAll('.os-shell__topbar > div:first-child > *, [aria-label="Befehle öffnen"], [data-testid="mora-toggle"]')].map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0);
+          const others = [...document.querySelectorAll('.os-shell__topbar > div:first-child > *, [aria-label="Befehle öffnen"]')].map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0);
           const capBox = cap.getBoundingClientRect();
           const hit = others.some((o) => kids.some((k) => Math.min(k.right, o.right) - Math.max(k.left, o.left) > 0 && Math.min(k.bottom, o.bottom) - Math.max(k.top, o.top) > 0));
           const clipped = kids.slice(0, -1).some((k) => k.right > capBox.right + 1);

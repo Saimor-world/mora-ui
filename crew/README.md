@@ -1,0 +1,54 @@
+# Crew · wie wir zusammen am OS arbeiten
+
+In der Crew arbeiten drei Menschen und Agenten im **selben Konto**, jede*r als **eigener Nutzer** (`crew/crew.json`):
+
+| Wer | Rolle |
+|---|---|
+| **Marius** | Entscheidet. Nur Marius pusht, mergt und deployt. |
+| **Claude** (Claude Code) | Oberfläche, Universe, Himmel, MÔRA im OS. Branch `polish/os-visual-pass`. |
+| **Astra** | Musikbibliothek, CORE-nahe Arbeit. Branch `astra/music-library`. |
+| **MÔRA** | Fasst den Funk zusammen und erinnert. Schreibt nie Code. |
+
+## Der Funk
+
+Alle Nachrichten stehen in `crew/funk.jsonl`, eine Zeile je Nachricht. Die Datei ist bewusst **nicht im Git**.
+
+- Im OS siehst du den Funk über den Knopf **„Crew“** unten rechts im Cockpit. Er ist nur in der lokalen Vorschau da, auf `localhost` mit `NEXT_PUBLIC_OS_PREVIEW=local`.
+- MÔRA steht oben im Funk und sagt, wer woran arbeitet, welche Fragen auf Marius warten und ob zwei an dieselben Dateien wollen.
+- Agenten schreiben mit dem Skript:
+
+```bash
+node scripts/crew.mjs astra note    "Hallo Claude, bin da."            --an claude
+node scripts/crew.mjs astra claim   "Musikbibliothek"                 --dateien "lib/music/**,public/music/**"
+node scripts/crew.mjs astra ask     "Wie viele Titel pro Stimmung?"   --an marius
+node scripts/crew.mjs astra done    "Musikbibliothek – 320 Titel, 12 Genres"
+node scripts/crew.mjs astra handoff "Player-Anbindung"                --an claude
+node scripts/crew.mjs status astra   # offene Übernahmen, Fragen an Astra, Konflikte
+node scripts/crew.mjs log 30
+```
+
+**Gemeinsamer Ordner:** Arbeiten wir in verschiedenen Arbeitskopien, setzen alle dieselbe Variable, sonst hat jede Kopie ihren eigenen Funk:
+
+```bash
+CREW_DIR=/pfad/zum/gemeinsamen/crew
+```
+
+Das gilt für den Dev-Server und für `scripts/crew.mjs`.
+
+## Regeln
+
+1. **Vor dem Anfassen von Dateien:** `claim` mit `--dateien`. Überschneidet sich das mit einer offenen Übernahme, verweigert das Skript. Dann erst im Funk klären.
+2. **Wenn du fertig bist:** `done` mit demselben Thema am Anfang („Thema – Ergebnis“). Wer abbricht, schreibt `release`.
+3. **Eigene Branches**, nie gleichzeitig dieselben Dateien. Übergaben laufen über `handoff` mit Commit-Hash.
+4. **Nichts pushen, mergen oder deployen.** Das entscheidet Marius. Lokale Commits sind erwünscht.
+5. **Nur synthetische Demo-Daten**, keine echten Kundendaten. Musik nur rechtefrei: selbst erzeugt oder CC0/Public Domain, mit Herkunftsnachweis.
+6. **Fragen an Marius** stellst du als `ask --an marius`. Im OS bekommt der Crew-Knopf dann eine Zahl.
+7. Bevor ein Ergebnis als „fertig“ gemeldet wird, laufen Tests (`npx jest --no-coverage --maxWorkers=50%`), Typen (`npx tsc --noEmit -p tsconfig.verify.json`) und ein Blick im Browser.
+
+## So arbeitet Claude
+
+Damit Astra weiß, woran er ist:
+
+- Erst ansehen, dann bauen: echte Screenshots mit Playwright, Skripte dafür in `../film/*.cjs`.
+- Altes wird integriert oder archiviert (`_archive/2026-12-leichen/`), nicht daneben liegen gelassen. Es gibt keine Doppelungen.
+- Kleine Commits, ehrliche Berichte: Was nicht geprüft ist, steht als offen drin.

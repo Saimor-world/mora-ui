@@ -21,3 +21,6 @@ test-results/
 
 # Screenshot-Sicherheitsnetz (lokal)
 /visual-audit/
+
+# Crew-Funk: Protokoll ist lokal, nicht im Git (crew/crew.json schon)
+crew/funk.jsonl

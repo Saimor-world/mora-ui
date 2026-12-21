@@ -785,3 +785,9 @@ button.os-cc__scene:hover { border-color: var(--os-text-faint); }
 .music__divider { color: var(--os-text-faint); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; padding: 8px 8px 2px !important; }
 .music__other .music__name { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; text-align: left; color: var(--os-text-muted); cursor: pointer; font: inherit; font-size: 13px; width: auto; height: auto; border-radius: 0; }
 .music__list button.music__name:hover { background: none; color: var(--os-text); }
+.cc-looks .os-cc__scene { position: relative; padding-left: 52px; min-height: 52px; justify-content: center; }
+.cc-looks__swatch { position: absolute; left: 12px; top: 50%; width: 30px; height: 30px; margin-top: -15px; border-radius: 50%; }
+.cc-looks__swatch[data-look='glas'] { background: radial-gradient(circle at 32% 28%, #fff 0 8%, #b9c7d8 30%, #5b6b82 75%, #2c3444); }
+.cc-looks__swatch[data-look='perlmutt'] { background: radial-gradient(circle at 32% 27%, #fff 0 8%, transparent 34%), conic-gradient(#f7d9e6, #dff2ea, #dfe3fb, #fbefd6, #f7d9e6); }
+.cc-looks__swatch[data-look='lebend'] { background: repeating-linear-gradient(-16deg, transparent 0 4px, rgba(255,255,255,.22) 4px 6px), radial-gradient(circle at 34% 30%, #e7b08f, #9a5a3a 50%, #3b1d12); box-shadow: 0 0 0 3px rgba(255, 190, 110, .45); }
+.cc-looks__swatch[data-look='terrarium'] { background: radial-gradient(ellipse 80% 48% at 50% 100%, #8cbf7a 0 58%, transparent 60%), linear-gradient(#5d9ae0, #cfe6fa); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.7); }

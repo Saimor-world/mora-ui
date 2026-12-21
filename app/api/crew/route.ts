@@ -1,0 +1,45 @@
+import { NextResponse } from 'next/server';
+import { promises as fs } from 'fs';
+import path from 'path';
+import { newId, parseFunk, type FunkKind, type FunkMsg } from '@/lib/crew/crew';
+
+/**
+ * Crew-Funk: liest crew/crew.json und crew/funk.jsonl aus dem Arbeitsordner und
+ * nimmt Nachrichten aus dem OS an. Nur in der lokalen Vorschau / Entwicklung –
+ * in Produktion gibt es diesen Weg nicht (404).
+ */
+export const dynamic = 'force-dynamic';
+// CREW_DIR: gemeinsamer Ordner, wenn Agenten in verschiedenen Arbeitskopien sitzen.
+const DIR = process.env.CREW_DIR || path.join(process.cwd(), 'crew');
+const allowed = () => process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_OS_PREVIEW === 'local';
+const KINDS: FunkKind[] = ['note', 'ask', 'claim', 'done', 'handoff', 'release'];
+
+export async function GET() {
+  if (!allowed()) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  try {
+    const [crew, funk] = await Promise.all([
+      fs.readFile(path.join(DIR, 'crew.json'), 'utf8'),
+      fs.readFile(path.join(DIR, 'funk.jsonl'), 'utf8').catch(() => ''),
+    ]);
+    return NextResponse.json({ crew: JSON.parse(crew), messages: parseFunk(funk).slice(-200) });
+  } catch {
+    return NextResponse.json({ crew: null, messages: [] });
+  }
+}
+
+export async function POST(req: Request) {
+  if (!allowed()) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  const body = (await req.json().catch(() => null)) as Partial<FunkMsg> | null;
+  const text = String(body?.text ?? '').trim().slice(0, 2000);
+  if (!text) return NextResponse.json({ error: 'text fehlt' }, { status: 400 });
+  // Aus dem OS schreibt immer Marius (der angemeldete Mensch) – Agenten nutzen scripts/crew.mjs.
+  const msg: FunkMsg = {
+    id: newId(), at: new Date().toISOString(), from: 'marius',
+    to: typeof body?.to === 'string' ? body.to.slice(0, 40) : 'alle',
+    kind: KINDS.includes(body?.kind as FunkKind) ? (body!.kind as FunkKind) : 'note',
+    text, ...(typeof body?.reply === 'string' ? { reply: body.reply.slice(0, 60) } : {}),
+  };
+  await fs.mkdir(DIR, { recursive: true });
+  await fs.appendFile(path.join(DIR, 'funk.jsonl'), JSON.stringify(msg) + '\n', 'utf8');
+  return NextResponse.json({ ok: true, message: msg });
+}
