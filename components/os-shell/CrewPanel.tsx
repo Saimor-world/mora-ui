@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Radio, Send, X } from 'lucide-react';
+import { getMoraPresence, setMoraPresence } from '@/lib/universe/moraPresence';
 import { KIND_LABEL, moraSummary, openAsks, openClaims, type Crew, type CrewId, type FunkMsg } from '@/lib/crew/crew';
 
 /**
@@ -31,6 +32,12 @@ export function CrewChip() {
   const [open, setOpen] = useState(false);
   const { crew, msgs, ok, reload } = useFunk(open);
   const asks = useMemo(() => openAsks(msgs, 'marius').length, [msgs]);
+  // Wartet jemand aus der Crew auf dich, sieht man es MÔRA an („braucht dich“) – nur aus der Ruhe heraus.
+  useEffect(() => {
+    const cur = getMoraPresence().state;
+    if (asks && cur === 'calm') setMoraPresence({ state: 'needs' });
+    if (!asks && cur === 'needs') setMoraPresence({ state: 'calm' });
+  }, [asks]);
   if (!ok || !crew) return null;
   const agents = crew.members.filter((m) => m.role === 'agent');
   return (

@@ -5,6 +5,7 @@ import { useMoraConversation } from './conversationStore';
 import { useScopeCompanyId } from '@/lib/demo/demoStore';
 import { answerLocally, toChatEnvelope, type ChatAction, type ChatEnvelope, type ChatSource, type MindContext } from '@/lib/mora/localMind';
 import { useOptionalMindContext } from '@/lib/mora/useMindContext';
+import { setMoraPresence } from '@/lib/universe/moraPresence';
 import { answerCrew, isCrewQuestion, type Crew, type FunkMsg } from '@/lib/crew/crew';
 
 /** Crew-Funk lesen (nur lokale Vorschau; sonst null). */
@@ -66,10 +67,13 @@ export function useMoraSend(surface: { featureId: string; contextLabel: string; 
       if (!read) throw new Error('MÔRA hat keine Antwort geliefert');
       return read;
     },
+    onMutate: () => { setMoraPresence({ state: 'thinking' }); },
     onSuccess: (r) => {
+      setMoraPresence({ state: 'done' });
       add({ role: 'mora', text: r.text, sources: r.sources, actions: r.actions, local: r.local });
     },
     onError: () => {
+      setMoraPresence({ state: 'calm' });
       add({ role: 'system', text: 'MÔRA ist gerade nicht erreichbar (CORE /v3/chat). Deine Nachricht wurde nicht verarbeitet.' });
     },
   });

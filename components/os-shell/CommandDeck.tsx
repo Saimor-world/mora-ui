@@ -18,6 +18,7 @@ import { CrewChip } from './CrewPanel';
 import { useDemoPhase } from '@/lib/os-prototype/skyClock';
 import { usePlanetAim } from '@/lib/universe/planetAim';
 import { useMoraPresence } from '@/lib/mora/moraPresence';
+import { getMoraPresence, setMoraPresence, MORA_STATE_LABEL, useMoraPresence as useMoraState } from '@/lib/universe/moraPresence';
 import './command-deck.css';
 
 /**
@@ -103,6 +104,7 @@ export function CommandDeck({ items, activeId, onNavigate, onMora, onAsk, onMore
 
   // Tagesphase: wie bisher am <html> gespiegelt (Alt-CSS liest html[data-phase]).
   const away = useMoraPresence((s) => s.target.kind === 'anchor');
+  const moraState = useMoraState().state;
   const phaseOverride = useOsShellStore((s) => s.phaseOverride);
   const demoPhase = useDemoPhase();
   const phase: SceneId = demoPhase ?? phaseOverride ?? sceneFor(now).id;
@@ -225,16 +227,20 @@ export function CommandDeck({ items, activeId, onNavigate, onMora, onAsk, onMore
         <section className="cdeck__zone cdeck__mora" aria-label="MÔRA">
           <p className="cdeck__line" aria-live="polite"><span>{greeting}</span> – {line}</p>
           {/* MÔRA als Hologramm: ein Emitter im Pult projiziert sie als Licht in die Scheibe. */}
-          <button type="button" className="cdeck__orb cdeck__holo" onClick={onMora} aria-pressed={moraOpen} aria-label="MÔRA" data-testid="dock-mora" data-mood={mood}>
+          <button type="button" className="cdeck__orb cdeck__holo" onClick={onMora} aria-pressed={moraOpen} aria-label="MÔRA" data-testid="dock-mora" data-mood={mood} data-state={moraState}>
             <span className="cdeck__holo-beam" aria-hidden>{[0, 1, 2, 3, 4, 5].map((i) => <b key={i} style={{ ['--i' as string]: i } as React.CSSProperties} />)}</span>
             <span className="cdeck__holo-figure" data-testid="mora-mark">
               <span className="cdeck__holo-core"><JadeMora size={92} mood={mood} /></span>
               <i className="cdeck__holo-scan" aria-hidden />
             </span>
             <span className="cdeck__holo-pad" aria-hidden />
+            {moraState !== 'calm' ? <span className="cdeck__holo-state" data-state={moraState} aria-live="polite" data-testid="mora-state">{MORA_STATE_LABEL[moraState]}</span> : null}
           </button>
           <form className="cdeck__ask" onSubmit={(e) => { e.preventDefault(); ask(draft); }} data-testid="deck-ask">
-            <input ref={inputRef} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Sag MÔRA, was du willst …" aria-label="Sag MÔRA, was du willst" autoComplete="off" />
+            <input ref={inputRef} value={draft} onChange={(e) => setDraft(e.target.value)}
+              onFocus={() => { if (getMoraPresence().state === 'calm' || getMoraPresence().state === 'needs') setMoraPresence({ state: 'listening' }); }}
+              onBlur={() => { if (getMoraPresence().state === 'listening') setMoraPresence({ state: 'calm' }); }}
+              placeholder="Sag MÔRA, was du willst …" aria-label="Sag MÔRA, was du willst" autoComplete="off" />
             <kbd aria-hidden>⌘K</kbd>
             <button type="submit" aria-label="An MÔRA senden" data-ready={draft.trim() ? 'true' : undefined}><ArrowUp size={16} aria-hidden /></button>
           </form>
