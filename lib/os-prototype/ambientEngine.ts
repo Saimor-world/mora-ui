@@ -146,19 +146,19 @@ export class AmbientEngine {
     this.ctx = new AC();
     const ctx = this.ctx;
     const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -20; comp.ratio.value = 3; comp.attack.value = 0.02; comp.release.value = 0.4;
+    comp.threshold.value = -19; comp.ratio.value = 2; comp.attack.value = 0.02; comp.release.value = 0.4;
     this.master = ctx.createGain(); this.master.gain.value = 0;
     comp.connect(this.master).connect(ctx.destination);
     // Hall: synthetischer Raum (abklingendes Rauschen, stereo)
-    this.verb = ctx.createConvolver(); this.verb.buffer = this.impulse(5.5, 2.6);
+    this.verb = ctx.createConvolver(); this.verb.buffer = this.impulse(2.35, 3.2);
     this.verbIn = ctx.createGain(); this.verbIn.gain.value = 1;
-    const verbOut = ctx.createGain(); verbOut.gain.value = 0.9;
+    const verbOut = ctx.createGain(); verbOut.gain.value = 0.42;
     this.verbIn.connect(this.verb).connect(verbOut).connect(comp);
     // Echo für Glocken
-    this.delay = ctx.createDelay(2); this.delay.delayTime.value = 0.62;
-    const fb = ctx.createGain(); fb.gain.value = 0.36;
+    this.delay = ctx.createDelay(2); this.delay.delayTime.value = 0.375 * 60 / (song?.bpm ?? 78);
+    const fb = ctx.createGain(); fb.gain.value = 0.19;
     const dLp = ctx.createBiquadFilter(); dLp.type = 'lowpass'; dLp.frequency.value = 2600;
-    this.delayIn = ctx.createGain(); this.delayIn.gain.value = 1;
+    this.delayIn = ctx.createGain(); this.delayIn.gain.value = 0.32;
     this.delayIn.connect(this.delay); this.delay.connect(dLp).connect(fb).connect(this.delay);
     dLp.connect(this.verbIn); dLp.connect(comp);
     this.noise = this.noiseBuffer();
@@ -275,39 +275,62 @@ export class AmbientEngine {
         }
         return;
       }
-      const t = layer.next + part.swing * unit;
+      const t = layer.next + part.swing * unit + part.lag;
       layer.bus.gain.linearRampToValueAtTime(part.fade, t);
       if (part.chord) this.pad(layer, part.chord, t, 16 * unit);
       if (part.bass) this.bass(layer, part.bass, t, 7 * unit, 0.085);
       if (part.kick) this.kick(layer, t, 0.36);
       if (part.hat) this.hat(layer, t, 0.24);
       if (part.lead) {
-        if (song.recipe.guitar) this.pluck(layer, part.lead, t);
-        else this.bell(layer, part.lead, t, layer.def.keys);
+        if (song.recipe.guitar) this.stringVoice(layer, part.lead, t, part.velocity, true);
+        else this.bell(layer, part.lead, t, { ...layer.def.keys, level: layer.def.keys.level * part.velocity });
       }
       layer.next += unit;
       layer.step++;
     }
   }
 
-  // A picked string loses its higher harmonics first.
-  private pluck(layer: LayerState, note: number, t: number) {
-    const f = midi(note);
-    for (const harmonic of [1, 2, 3, 5]) {
-      const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
-      osc.frequency.value = f * harmonic;
-      gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(0.08 / harmonic, t + 0.005);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 2.2 / harmonic);
-      osc.connect(gain).connect(layer.bus);
-      osc.start(t);
-      osc.stop(t + 2.3 / harmonic);
-    }
+  // Piano strings have stretched partials and a beating unison. A picked string
+  // has a different attack, a darker body and a faster high-frequency decay.
+  private stringVoice(layer: LayerState, note: number, t: number, velocity: number, guitar: boolean) {
+    const ctx = this.ctx;
+    const pan = ctx.createStereoPanner();
+    pan.pan.value = Math.max(-0.3, Math.min(0.3, (note - 63) / 42));
+    pan.connect(layer.bus);
+    const frequency = midi(note);
+    const length = (guitar ? 2.65 : 3.9) * Math.pow(220 / frequency, 0.24);
+    const spectrum = guitar ? [1,0.54,0.18,0.055,0.085,0.03] : [1,0.44,0.22,0.12,0.055,0.025];
+    const attack = guitar ? 0.004 : 0.009;
+    const partial = (h: number, level: number, cents: number) => {
+      const osc = ctx.createOscillator(), amp = ctx.createGain();
+      const f = frequency * h * Math.sqrt(1 + (guitar ? 0.00005 : 0.0003) * h * h);
+      const decay = length / Math.pow(h, 0.8);
+      const peak = 0.103 * velocity * level;
+      osc.frequency.setValueAtTime(f * (guitar ? 1.005 : 1.001), t);
+      osc.frequency.exponentialRampToValueAtTime(f, t + 0.055);
+      osc.detune.value = cents;
+      amp.gain.setValueAtTime(0,t);
+      amp.gain.linearRampToValueAtTime(peak,t + attack);
+      amp.gain.exponentialRampToValueAtTime(peak * 0.33,t + decay * 0.11);
+      amp.gain.exponentialRampToValueAtTime(0.00001,t + decay);
+      osc.connect(amp).connect(pan);
+      osc.start(t); osc.stop(t + decay + 0.01);
+    };
+    spectrum.forEach((v,i) => partial(i + 1, v * (i ? velocity : guitar ? 1 : 0.73), 0));
+    if (!guitar) partial(1,0.27,2.1);
+    const contact = ctx.createBufferSource(), body = ctx.createBiquadFilter(), env = ctx.createGain();
+    contact.buffer = this.noise;
+    body.type = 'bandpass'; body.frequency.value = guitar ? 1370 : 680; body.Q.value = 0.85;
+    env.gain.setValueAtTime(0,t);
+    env.gain.linearRampToValueAtTime(velocity * (guitar ? 0.027 : 0.018),t + 0.003);
+    env.gain.exponentialRampToValueAtTime(0.00001,t + 0.075);
+    contact.connect(body).connect(env).connect(pan);
+    contact.start(t, this.random()); contact.stop(t + 0.08);
   }
 
   private newMotif(d: LayerDef) {
     const out: number[] = []; let i = Math.floor(this.random() * d.scale.length);
-    for (let k = 0; k < 6; k++) { i = Math.max(0, Math.min(d.scale.length - 1, i + [-2, -1, 1, 2, 0][Math.floor(this.random() * 5)])); out.push(d.scale[i]); }
+    for (let k = 0; k < 6; k++) { i = Math.max(0, Math.min(d.scale.length - 1, i + [-1, -1, 1, 1, 0][Math.floor(this.random() * 5)])); out.push(d.scale[i]); }
     return out;
   }
 
@@ -324,7 +347,7 @@ export class AmbientEngine {
     if (k.arp) {
       if (s % 2 === 0 && this.random() < k.density) {
         const notes = ch.notes, idx = (s / 2) % (notes.length * 2 - 2), n = idx < notes.length ? notes[idx] : notes[notes.length * 2 - 2 - idx];
-        this.bell(L, n + 12 + (this.random() < 0.15 ? 12 : 0), t, k);
+        this.bell(L, n > 71 ? n - 12 : n, t, k);
       }
     } else if (k.comp) {
       if ((s % 16 === 0 || s % 16 === 7 || (s % 16 === 11 && this.random() < 0.5))) for (const n of ch.notes) this.bell(L, n + k.octave - 12, t + this.random() * 0.02, { ...k, level: k.level * 0.55 });
@@ -340,11 +363,11 @@ export class AmbientEngine {
     const lfo = ctx.createOscillator(); lfo.frequency.value = 0.07 + this.random() * 0.05; const lg = ctx.createGain(); lg.gain.value = p.cutoff * 0.35;
     lfo.connect(lg).connect(lp.frequency);
     const g = ctx.createGain(); g.gain.value = 0;
-    const att = Math.min(3, dur * 0.35), end = t + dur + 3.5;
+    const att = Math.min(1.6, dur * 0.26), end = t + dur + Math.min(1.4, dur * 0.4);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(p.level, t + att); g.gain.setValueAtTime(p.level, t + dur); g.gain.linearRampToValueAtTime(0, end);
     lp.connect(g).connect(L.bus);
-    for (const n of notes) for (const det of [-7, 7]) {
-      const o = ctx.createOscillator(); o.type = p.wave; o.frequency.value = midi(n); o.detune.value = det + (this.random() * 4 - 2);
+    for (const n of notes) for (const det of [-3, 3]) {
+      const o = ctx.createOscillator(); o.type = p.wave === 'sawtooth' || p.wave === 'square' ? 'triangle' : 'sine'; o.frequency.value = midi(n); o.detune.value = det + (this.random() * 4 - 2);
       const og = ctx.createGain(); og.gain.value = 1 / notes.length;
       o.connect(og).connect(lp); o.start(t); o.stop(end + 0.1);
     }
@@ -352,17 +375,22 @@ export class AmbientEngine {
   }
 
   private bell(L: LayerState, n: number, t: number, k: LayerDef['keys'], echo = false) {
+    while (n > 78) n -= 12;
     if (k.chip) { this.chip(L, n, t, k); return; }
+    if (L.def.id === 'regen' || ['Neoklassik','Lo-Fi','Kammerjazz'].includes(this.song?.genre ?? '')) {
+      this.stringVoice(L, n, t, Math.min(1, k.level / L.def.keys.level) * 0.9, false);
+      return;
+    }
     const ctx = this.ctx, f = midi(n);
     const car = ctx.createOscillator(); car.frequency.value = f;
-    const mod = ctx.createOscillator(); mod.frequency.value = f * k.ratio;
-    const mg = ctx.createGain(); mg.gain.setValueAtTime(f * k.index, t); mg.gain.exponentialRampToValueAtTime(f * 0.05 + 0.01, t + k.decay * 0.6);
+    const mod = ctx.createOscillator(); mod.frequency.value = f * Math.min(2, Math.round(k.ratio));
+    const mg = ctx.createGain(); mg.gain.setValueAtTime(f * k.index * 0.21, t); mg.gain.exponentialRampToValueAtTime(f * 0.05 + 0.01, t + k.decay * 0.6);
     mod.connect(mg).connect(car.frequency);
     const g = ctx.createGain(); const lvl = k.level * (0.6 + this.random() * 0.4);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(lvl, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + k.decay);
     let out: AudioNode = g;
     if (k.trem) { const tr = ctx.createGain(); const lfo = ctx.createOscillator(); lfo.frequency.value = 4.6; const lg = ctx.createGain(); lg.gain.value = 0.25; tr.gain.value = 0.75; lfo.connect(lg).connect(tr.gain); lfo.start(t); lfo.stop(t + k.decay + 0.1); g.connect(tr); out = tr; }
-    const pan = ctx.createStereoPanner(); pan.pan.value = this.random() * 1.2 - 0.6;
+    const pan = ctx.createStereoPanner(); pan.pan.value = this.random() * 0.38 - 0.19;
     car.connect(g); out.connect(pan).connect(L.bus);
     if (echo) { const s = ctx.createGain(); s.gain.value = 0.5 * (L.bus.gain.value || 0.5); pan.connect(s).connect(this.delayIn); }
     car.start(t); mod.start(t); car.stop(t + k.decay + 0.1); mod.stop(t + k.decay + 0.1);
@@ -370,8 +398,8 @@ export class AmbientEngine {
 
   /** Phosphor: weiche Rechteckwelle mit Bandleiern, wie alte Heimcomputer. */
   private chip(L: LayerState, n: number, t: number, k: LayerDef['keys']) {
-    const ctx = this.ctx, o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = midi(n);
-    const wob = ctx.createOscillator(); wob.frequency.value = 5.2; const wg = ctx.createGain(); wg.gain.value = 9; wob.connect(wg).connect(o.detune);
+    const ctx = this.ctx, o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = midi(n);
+    const wob = ctx.createOscillator(); wob.frequency.value = 5.2; const wg = ctx.createGain(); wg.gain.value = 2; wob.connect(wg).connect(o.detune);
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(2600, t); lp.frequency.exponentialRampToValueAtTime(700, t + k.decay);
     const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(k.level, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + k.decay);
     const pan = ctx.createStereoPanner(); pan.pan.value = this.random() * 0.8 - 0.4;
@@ -414,7 +442,7 @@ export class AmbientEngine {
   private brush(L: LayerState, t: number) {
     const ctx = this.ctx, src = ctx.createBufferSource(); src.buffer = this.noise;
     const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3200; bp.Q.value = 0.8;
-    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.035, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.017, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
     src.connect(bp).connect(g).connect(L.bus); src.start(t, this.random()); src.stop(t + 0.3);
   }
 }
