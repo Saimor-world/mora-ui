@@ -52,3 +52,13 @@ describe('Crew-Funk', () => {
     expect(answerCrew('Welche Commits gab es?', crew, log)).toContain('abc123');
   });
 });
+
+test('Head und Grok bezeichnen dieselbe Quelle, ohne aktive Verbindung zu behaupten', () => {
+  const team: Crew = { ...crew, members: [...crew.members, {id:'grok', name:'Grok', role:'agent', aliases:['Head']}] };
+  expect(isCrewQuestion('Was macht Head?', team)).toBe(true);
+  expect(isCrewQuestion('Header ändern', team)).toBe(false);
+  expect(answerCrew('Head?', team, [])).toContain('noch nichts im Funk');
+  const log = [m('g1', 'grok', 'note', 'Testmeldung')];
+  expect(answerCrew('Head?', team, log)).toEqual(answerCrew('Grok?', team, log));
+  expect(answerCrew('Head?', team, log)).toContain('Testmeldung');
+});
