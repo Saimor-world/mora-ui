@@ -107,8 +107,8 @@ export const mora = {
 
   /** MÔRA handelt mit Werkzeugen (Agenten-Schleife): sie „arbeitet“. */
   agent(intent: string, view?: Parameters<typeof executeAgenticLoop>[1], work?: Parameters<typeof executeAgenticLoop>[2], opts: Quiet = {}): Promise<AgentResponse> {
-    // Nur übergebene Argumente weiterreichen – die Schleife unterscheidet „fehlt“ von „undefined“.
-    const args = [intent, view, work].slice(0, work !== undefined ? 3 : view !== undefined ? 2 : 1) as Parameters<typeof executeAgenticLoop>;
+    // Genau die Argumente weiterreichen, die der Aufrufer geschrieben hat (auch ein ausdrückliches undefined).
+    const args = [intent, view, work].slice(0, Math.min(arguments.length, 3)) as Parameters<typeof executeAgenticLoop>;
     return withMood('working', opts.quiet, () => executeAgenticLoop(...args));
   },
 
