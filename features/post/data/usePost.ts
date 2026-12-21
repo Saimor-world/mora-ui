@@ -31,7 +31,7 @@ export function usePostInbox() {
       const current = capturePersonalSourceScope(identity);
       if (!current()) return null;
       const data = await readList<PostMessage>('/v3/mail/messages' + (company ? '?company_id=' + encodeURIComponent(company) : ''), ['messages', 'items', 'data'], identity);
-      return current() ? data : null;
+      return current() ? data?.filter(mail => mail.company_id == null || mail.company_id === company) ?? null : null;
     },
     enabled: Boolean(tenant),
     staleTime: 60_000,

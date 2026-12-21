@@ -1,6 +1,6 @@
 'use client';
 import { LabReview } from './LabReview';
-import { MailLinkedTask } from './MailLinkedTask';
+import { MailLinkedTask, type mailTaskFolders } from './MailLinkedTask';
 import { mailSurfaceKey } from './mailSurfaceKey';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -48,7 +48,7 @@ export function MailClient(props: Parameters<typeof Reader>[0]) {
   return <Reader key={scope} {...props} />;
 }
 
-function Reader({ items, live, relatedTasks = [], onOpenRelatedTask }: { items: PostMessage[]; live: boolean; relatedTasks?: TodayTask[]; onOpenRelatedTask?: (task: TodayTask, mailId: string) => boolean }) {
+function Reader({ items, live, relatedTasks = [], taskFolders, taskReady = true, onOpenRelatedTask }: { items: PostMessage[]; live: boolean; taskReady?: boolean; taskFolders?: ReturnType<typeof mailTaskFolders>; relatedTasks?: TodayTask[]; onOpenRelatedTask?: (task: TodayTask, mailId: string) => boolean }) {
   const [filter, setFilter] = useState<MailFilter>('all');
   const [navigationIssue, setNavigationIssue] = useState<{ mailId: string; taskId: string } | null>(null);
   const requestedId = useOsShellStore(s => s.postOpenId);
@@ -105,9 +105,10 @@ function Reader({ items, live, relatedTasks = [], onOpenRelatedTask }: { items: 
   // A list summary or a stale result for a different mail is not the original.
   const item = open && forMail(open.id);
   const trial = useJournal(item);
-  const replyMail = live && originalId === openId && original.data && original.data.id === openId
-    && !original.isError && !original.isFetching && plainText(original.data.body_text)
+  const loadedMail = live && originalId === openId && original.data && original.data.id === openId
+    && !original.isError && plainText(original.data.body_text)
     && companyId === navCompanyId && sourceCurrent() ? original.data : null;
+  const replyMail = original.isFetching ? null : loadedMail;
   const labEnabled = replyMail?.lab_draft_authorized === true && !!companyId;
   const prepareReply = () => {
     if (!replyMail || !sourceCurrent() || draftScope !== currentMailDraftScope()) return;
@@ -188,14 +189,14 @@ function Reader({ items, live, relatedTasks = [], onOpenRelatedTask }: { items: 
                 {linked.length > 3 ? <Text variant="meta">Weitere {linked.length - 3} im aktuellen Überblick.</Text> : null}
               </section>
             ) : null}
-            {live && replyMail && companyId && (
-              <MailLinkedTask
-                key={mailSurfaceKey('task', companyId, replyMail.id)}
-                mailId={replyMail.id}
+            {live && taskReady && loadedMail && companyId && (
+              <MailLinkedTask folders={taskFolders} refreshing={original.isFetching}
+                key={mailSurfaceKey('task', companyId, loadedMail.id)}
+                mailId={loadedMail.id}
                 company={companyId}
                 identity={sourceKey}
-                subject={plainText(replyMail.subject) || ''}
-                linked={linked.find(t => t.source?.mail_id === replyMail.id) ?? null}
+                subject={plainText(loadedMail.subject) || ''}
+                linked={linked.find(t => t.source?.mail_id === loadedMail.id) ?? null}
               />
             )}
             {labEnabled && replyMail && companyId && (

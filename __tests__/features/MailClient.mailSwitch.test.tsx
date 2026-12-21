@@ -100,3 +100,37 @@ it('legt den Eintrag mit source.mail_id an und behält assignee nach dem Speiche
   }, expect.anything());
   expect(await screen.findByText('Zuständig: Marius')).toBeVisible();
 });
+
+it('preserves input during revalidation and locks saving until the original is confirmed', async () => {
+  let fetching = false;
+  mockOriginal.mockImplementation((id: keyof typeof originals) => ({
+    data: originals[id], isError: false, isFetching: fetching,
+  }));
+  const view = render(<MailClient items={twins} live />);
+  fireEvent.click(screen.getAllByTestId('post-mail-row')[1]);
+  fireEvent.change(await screen.findByTestId('post-linked-task-title'), {target:{value:'Nur B'}});
+  fetching = true;
+  view.rerender(<MailClient items={twins} live />);
+  expect(screen.getByTestId('post-linked-task-save')).toBeDisabled();
+  fetching = false;
+  view.rerender(<MailClient items={twins} live />);
+  expect(screen.getByTestId('post-linked-task-title')).toHaveValue('Nur B');
+  expect(screen.getByTestId('post-linked-task-save')).toBeEnabled();
+  expect(corePost).not.toHaveBeenCalled();
+  await screen.findByText('MÔRA hat den Entwurf verworfen.');
+});
+
+it.each([{company_id: 'company-b'}, {company_id: undefined}, {folder_id: 'other'}, {title: 'A'}, {source: null}])(
+  'rejects an unconfirmed task %j', async mismatch => {
+    jest.mocked(corePost).mockResolvedValue({
+      id: 'task-b', title: 'Reservierung Samstag', company_id: 'company-a', folder_id: 'office',
+      source: { kind: 'mail', mail_id: 'mail-b' }, ...mismatch,
+    });
+    render(<MailClient items={twins} live taskFolders={[{id:'office', department:'service', label:'Büro'}]} />);
+    fireEvent.click(screen.getAllByTestId('post-mail-row')[1]);
+    fireEvent.click(await screen.findByTestId('post-linked-task-save'));
+    expect(await screen.findByTestId('post-linked-task-error')).toBeVisible();
+    expect(corePost).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Verknüpfter Eintrag')).toBeNull();
+  }
+);

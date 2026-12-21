@@ -35,7 +35,7 @@ export function LabReview({ mailId, company, identity }: { mailId: string; compa
         if (data?.mail_id !== mailId || data.company_id !== company ||
             !STATUSES.includes(data.status) ||
             (create && data.status === 'idle') ||
-            (data.status === 'draft' && !(typeof data.body === 'string' && data.body.trim() &&
+            (data.status === 'draft' && !(data.requires_human_review === true && typeof data.body === 'string' && data.body.trim() &&
               typeof data.reason === 'string' && data.reason.trim()))) throw new Error();
         setResult(data);
         if (data.status === 'queued' || data.status === 'running') timer = setTimeout(() => void read(), 3000);
