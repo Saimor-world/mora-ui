@@ -1,3 +1,4 @@
+import { randomFrom, score, type Song } from '../music/catalog';
 /**
  * Generative Ambient-Musik für SAIMÔR OS – komplett im Browser erzeugt (Web Audio),
  * keine Dateien, keine Rechte Dritter. Vier Stimmungen folgen der Himmelsuhr und
@@ -138,7 +139,9 @@ export class AmbientEngine {
   private volume = 0.6;
   private on = false;
 
-  constructor() {
+  private random: () => number;
+  constructor(private song?: Song, private onEnd?: () => void) {
+    this.random = song ? randomFrom(song.recipe.seed) : Math.random;
     const AC = (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext);
     this.ctx = new AC();
     const ctx = this.ctx;
@@ -169,12 +172,12 @@ export class AmbientEngine {
 
   private impulse(seconds: number, decay: number) {
     const ctx = this.ctx, len = Math.floor(ctx.sampleRate * seconds), buf = ctx.createBuffer(2, len, ctx.sampleRate);
-    for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay); }
+    for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (this.random() * 2 - 1) * Math.pow(1 - i / len, decay); }
     return buf;
   }
   private noiseBuffer() {
     const ctx = this.ctx, len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    for (let i = 0; i < len; i++) d[i] = this.random() * 2 - 1;
     return buf;
   }
 
@@ -185,7 +188,13 @@ export class AmbientEngine {
 
   start() {
     if (this.on) return; this.on = true;
-    void this.ctx.resume();
+    if (this.song) {
+      const layer = this.layers.find(l => l.def.id === this.song?.recipe.layer)!;
+      layer.active = true;
+      layer.next = this.ctx.currentTime + 0.08;
+      layer.bus.gain.value = 1;
+    }
+    void this.ctx.resume().catch(() => undefined);
     this.ramp(this.master.gain, this.volume * 0.9, 4);
     if (this.timer == null) this.timer = window.setInterval(() => this.schedule(), 60);
   }
@@ -194,6 +203,7 @@ export class AmbientEngine {
     this.ramp(this.master.gain, 0, 2);
     window.setTimeout(() => { if (!this.on) { if (this.timer != null) window.clearInterval(this.timer); this.timer = null; void this.ctx.suspend(); after?.(); } }, 2300);
   }
+  pauseSong() { return this.ctx.suspend(); }
   dispose() { if (this.timer != null) window.clearInterval(this.timer); void this.ctx.close(); }
 
   /** Stetiger Übergang zwischen den Stimmungen nach Tageszeit. */
@@ -232,6 +242,10 @@ export class AmbientEngine {
     const ctx = this.ctx, ahead = ctx.currentTime + 0.3;
     for (const L of this.layers) {
       if (!L.active) continue;
+      if (this.song) {
+        this.scheduleSong(this.song, L, ahead);
+        continue;
+      }
       const d = L.def, sixteenth = 60 / d.bpm / 4, stepsPerChord = 16 * d.barsPerChord;
       if (L.next < ctx.currentTime - 0.5) L.next = ctx.currentTime + 0.05; // nach Pausen nicht nachholen
       while (L.next < ahead) {
@@ -249,9 +263,51 @@ export class AmbientEngine {
     }
   }
 
+  private scheduleSong(song: Song, layer: LayerState, ahead: number) {
+    const unit = 15 / song.bpm;
+    if (layer.next < this.ctx.currentTime - 0.5) layer.next = this.ctx.currentTime + 0.04;
+    while (layer.next < ahead) {
+      const part = score(song, layer.step);
+      if (!part) {
+        if (this.ctx.currentTime >= layer.next) {
+          layer.active = false;
+          this.onEnd?.();
+        }
+        return;
+      }
+      const t = layer.next + part.swing * unit;
+      layer.bus.gain.linearRampToValueAtTime(part.fade, t);
+      if (part.chord) this.pad(layer, part.chord, t, 16 * unit);
+      if (part.bass) this.bass(layer, part.bass, t, 7 * unit, 0.085);
+      if (part.kick) this.kick(layer, t, 0.36);
+      if (part.hat) this.hat(layer, t, 0.24);
+      if (part.lead) {
+        if (song.recipe.guitar) this.pluck(layer, part.lead, t);
+        else this.bell(layer, part.lead, t, layer.def.keys);
+      }
+      layer.next += unit;
+      layer.step++;
+    }
+  }
+
+  // A picked string loses its higher harmonics first.
+  private pluck(layer: LayerState, note: number, t: number) {
+    const f = midi(note);
+    for (const harmonic of [1, 2, 3, 5]) {
+      const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+      osc.frequency.value = f * harmonic;
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(0.08 / harmonic, t + 0.005);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 2.2 / harmonic);
+      osc.connect(gain).connect(layer.bus);
+      osc.start(t);
+      osc.stop(t + 2.3 / harmonic);
+    }
+  }
+
   private newMotif(d: LayerDef) {
-    const out: number[] = []; let i = Math.floor(Math.random() * d.scale.length);
-    for (let k = 0; k < 6; k++) { i = Math.max(0, Math.min(d.scale.length - 1, i + [-2, -1, 1, 2, 0][Math.floor(Math.random() * 5)])); out.push(d.scale[i]); }
+    const out: number[] = []; let i = Math.floor(this.random() * d.scale.length);
+    for (let k = 0; k < 6; k++) { i = Math.max(0, Math.min(d.scale.length - 1, i + [-2, -1, 1, 2, 0][Math.floor(this.random() * 5)])); out.push(d.scale[i]); }
     return out;
   }
 
@@ -260,20 +316,20 @@ export class AmbientEngine {
     if (d.bass && d.bass.pattern.includes(s % 16)) this.bass(L, s % 16 === 0 ? ch.root : (s % 16 === 10 ? ch.root + 7 : ch.root), t, six * 5, d.bass.level);
     if (d.pulse) {
       if (d.pulse.kick.includes(s % 16)) this.kick(L, t, d.pulse.level);
-      if (d.pulse.hat.includes(s % 16) && Math.random() < 0.85) this.hat(L, t, d.pulse.level * (s % 4 === 2 ? 1 : 0.6));
+      if (d.pulse.hat.includes(s % 16) && this.random() < 0.85) this.hat(L, t, d.pulse.level * (s % 4 === 2 ? 1 : 0.6));
     }
     if (d.brush && d.brush.includes(s % 16)) this.brush(L, t);
-    if (d.drops && Math.random() < 0.35) this.drop(L, t + Math.random() * six);
+    if (d.drops && this.random() < 0.35) this.drop(L, t + this.random() * six);
     const k = d.keys;
     if (k.arp) {
-      if (s % 2 === 0 && Math.random() < k.density) {
+      if (s % 2 === 0 && this.random() < k.density) {
         const notes = ch.notes, idx = (s / 2) % (notes.length * 2 - 2), n = idx < notes.length ? notes[idx] : notes[notes.length * 2 - 2 - idx];
-        this.bell(L, n + 12 + (Math.random() < 0.15 ? 12 : 0), t, k);
+        this.bell(L, n + 12 + (this.random() < 0.15 ? 12 : 0), t, k);
       }
     } else if (k.comp) {
-      if ((s % 16 === 0 || s % 16 === 7 || (s % 16 === 11 && Math.random() < 0.5))) for (const n of ch.notes) this.bell(L, n + k.octave - 12, t + Math.random() * 0.02, { ...k, level: k.level * 0.55 });
-      if (s % 4 === 2 && Math.random() < k.density) this.bell(L, L.motif[(s / 2) % L.motif.length | 0] + 12, t, { ...k, decay: 1.4 });
-    } else if (s % 2 === 0 && Math.random() < k.density) {
+      if ((s % 16 === 0 || s % 16 === 7 || (s % 16 === 11 && this.random() < 0.5))) for (const n of ch.notes) this.bell(L, n + k.octave - 12, t + this.random() * 0.02, { ...k, level: k.level * 0.55 });
+      if (s % 4 === 2 && this.random() < k.density) this.bell(L, L.motif[(s / 2) % L.motif.length | 0] + 12, t, { ...k, decay: 1.4 });
+    } else if (s % 2 === 0 && this.random() < k.density) {
       this.bell(L, L.motif[(s / 2) % L.motif.length | 0] + k.octave, t, k, true);
     }
   }
@@ -281,14 +337,14 @@ export class AmbientEngine {
   private pad(L: LayerState, notes: number[], t: number, dur: number) {
     const ctx = this.ctx, p = L.def.pad;
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = p.cutoff; lp.Q.value = 0.5;
-    const lfo = ctx.createOscillator(); lfo.frequency.value = 0.07 + Math.random() * 0.05; const lg = ctx.createGain(); lg.gain.value = p.cutoff * 0.35;
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 0.07 + this.random() * 0.05; const lg = ctx.createGain(); lg.gain.value = p.cutoff * 0.35;
     lfo.connect(lg).connect(lp.frequency);
     const g = ctx.createGain(); g.gain.value = 0;
     const att = Math.min(3, dur * 0.35), end = t + dur + 3.5;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(p.level, t + att); g.gain.setValueAtTime(p.level, t + dur); g.gain.linearRampToValueAtTime(0, end);
     lp.connect(g).connect(L.bus);
     for (const n of notes) for (const det of [-7, 7]) {
-      const o = ctx.createOscillator(); o.type = p.wave; o.frequency.value = midi(n); o.detune.value = det + (Math.random() * 4 - 2);
+      const o = ctx.createOscillator(); o.type = p.wave; o.frequency.value = midi(n); o.detune.value = det + (this.random() * 4 - 2);
       const og = ctx.createGain(); og.gain.value = 1 / notes.length;
       o.connect(og).connect(lp); o.start(t); o.stop(end + 0.1);
     }
@@ -302,11 +358,11 @@ export class AmbientEngine {
     const mod = ctx.createOscillator(); mod.frequency.value = f * k.ratio;
     const mg = ctx.createGain(); mg.gain.setValueAtTime(f * k.index, t); mg.gain.exponentialRampToValueAtTime(f * 0.05 + 0.01, t + k.decay * 0.6);
     mod.connect(mg).connect(car.frequency);
-    const g = ctx.createGain(); const lvl = k.level * (0.6 + Math.random() * 0.4);
+    const g = ctx.createGain(); const lvl = k.level * (0.6 + this.random() * 0.4);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(lvl, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + k.decay);
     let out: AudioNode = g;
     if (k.trem) { const tr = ctx.createGain(); const lfo = ctx.createOscillator(); lfo.frequency.value = 4.6; const lg = ctx.createGain(); lg.gain.value = 0.25; tr.gain.value = 0.75; lfo.connect(lg).connect(tr.gain); lfo.start(t); lfo.stop(t + k.decay + 0.1); g.connect(tr); out = tr; }
-    const pan = ctx.createStereoPanner(); pan.pan.value = Math.random() * 1.2 - 0.6;
+    const pan = ctx.createStereoPanner(); pan.pan.value = this.random() * 1.2 - 0.6;
     car.connect(g); out.connect(pan).connect(L.bus);
     if (echo) { const s = ctx.createGain(); s.gain.value = 0.5 * (L.bus.gain.value || 0.5); pan.connect(s).connect(this.delayIn); }
     car.start(t); mod.start(t); car.stop(t + k.decay + 0.1); mod.stop(t + k.decay + 0.1);
@@ -318,7 +374,7 @@ export class AmbientEngine {
     const wob = ctx.createOscillator(); wob.frequency.value = 5.2; const wg = ctx.createGain(); wg.gain.value = 9; wob.connect(wg).connect(o.detune);
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(2600, t); lp.frequency.exponentialRampToValueAtTime(700, t + k.decay);
     const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(k.level, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + k.decay);
-    const pan = ctx.createStereoPanner(); pan.pan.value = Math.random() * 0.8 - 0.4;
+    const pan = ctx.createStereoPanner(); pan.pan.value = this.random() * 0.8 - 0.4;
     o.connect(lp).connect(g).connect(pan).connect(L.bus);
     const s = ctx.createGain(); s.gain.value = 0.35; pan.connect(s).connect(this.delayIn);
     o.start(t); wob.start(t); o.stop(t + k.decay + 0.05); wob.stop(t + k.decay + 0.05);
@@ -326,10 +382,10 @@ export class AmbientEngine {
 
   /** Regentropfen am Fenster: kurze, hohe Tupfer. */
   private drop(L: LayerState, t: number) {
-    const ctx = this.ctx, o = ctx.createOscillator(); const f = 1800 + Math.random() * 2600;
+    const ctx = this.ctx, o = ctx.createOscillator(); const f = 1800 + this.random() * 2600;
     o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.6, t + 0.05);
-    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.012 + Math.random() * 0.012, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
-    const pan = ctx.createStereoPanner(); pan.pan.value = Math.random() * 1.8 - 0.9;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.012 + this.random() * 0.012, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+    const pan = ctx.createStereoPanner(); pan.pan.value = this.random() * 1.8 - 0.9;
     o.connect(g).connect(pan).connect(L.bus); o.start(t); o.stop(t + 0.08);
   }
 
@@ -352,13 +408,13 @@ export class AmbientEngine {
     const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 7000;
     const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.03 * level, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
     const pan = ctx.createStereoPanner(); pan.pan.value = 0.3;
-    src.connect(hp).connect(g).connect(pan).connect(L.bus); src.start(t, Math.random()); src.stop(t + 0.08);
+    src.connect(hp).connect(g).connect(pan).connect(L.bus); src.start(t, this.random()); src.stop(t + 0.08);
   }
 
   private brush(L: LayerState, t: number) {
     const ctx = this.ctx, src = ctx.createBufferSource(); src.buffer = this.noise;
     const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3200; bp.Q.value = 0.8;
     const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.035, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
-    src.connect(bp).connect(g).connect(L.bus); src.start(t, Math.random()); src.stop(t + 0.3);
+    src.connect(bp).connect(g).connect(L.bus); src.start(t, this.random()); src.stop(t + 0.3);
   }
 }

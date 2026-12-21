@@ -1,14 +1,16 @@
 'use client';
+import { catalog, songById } from '../music/catalog';
 import { create } from 'zustand';
 import type { SceneId } from './scene';
 
 /**
- * Musik im OS: zwei Quellen.
+ * Musik im OS: drei Quellen.
+ *  bibliothek – komponierte Titel aus lokalen Rezepten
  *  gen – SAIMÔR-Klang, live erzeugt, mit wählbarem Stil
  *  own – eigene Dateien in eigenen Playlists; liegen nur in diesem Browser (IndexedDB)
  * Eine Playlist kann einer Tageszeit gehören – dann spielt sie automatisch, wenn der Himmel dort ist.
  */
-export type MusicSource = 'gen' | 'own';
+export type MusicSource = 'gen' | 'own' | 'bibliothek';
 export type GenStyle = 'tageslauf' | 'fokus' | 'morgen' | 'lounge' | 'ruhe' | 'retro' | 'regen';
 export type TrackSlot = 'immer' | SceneId;
 export type PlaylistSlot = 'manuell' | TrackSlot;
@@ -36,7 +38,7 @@ function load(): Persisted {
   try {
     type Legacy = OwnTrack & { slot?: TrackSlot };
     const raw = JSON.parse(localStorage.getItem(LS) || '{}') as Omit<Partial<Persisted>, 'tracks' | 'source'> & { tracks?: Legacy[]; source?: string };
-    const out: Persisted = { ...DEFAULTS, ...raw, source: raw.source === 'own' ? 'own' : 'gen' } as Persisted;
+    const out: Persisted = { ...DEFAULTS, ...raw, source: raw.source === 'own' || raw.source === 'bibliothek' ? raw.source : 'gen' } as Persisted;
     // Übernahme: frühere Tageszeit-Zuordnung je Titel → Playlists je Tageszeit
     if (!raw.playlists && raw.tracks?.some((t) => t.slot && t.slot !== 'immer')) {
       const by = new Map<TrackSlot, string[]>();
@@ -49,6 +51,10 @@ function load(): Persisted {
 }
 
 type MusicState = Persisted & {
+  selection: string | null;
+  queue: string[];
+  selectSong(id: string | null, queue?: string[]): void;
+  nextSong(): void;
   nowPlaying: string | null;
   skipToken: number;
   setSource(s: MusicSource): void;
@@ -72,6 +78,14 @@ export const useMusicStore = create<MusicState>((set, get) => {
   const mapPl = (id: string, f: (p: Playlist) => Playlist) => up({ playlists: get().playlists.map((p) => (p.id === id ? f(p) : p)) });
   return {
     ...load(),
+    selection: null,
+    queue: [],
+    selectSong: (selection, queue = []) => set({ selection, queue, skipToken: get().skipToken + 1 }),
+    nextSong: () => {
+      const { selection, queue, selectSong } = get();
+      const next = selection && queue[queue.indexOf(selection) + 1];
+      selectSong(next || null, next ? queue : []);
+    },
     nowPlaying: null,
     skipToken: 0,
     setSource: (source) => up({ source }),
@@ -97,9 +111,13 @@ export const useMusicStore = create<MusicState>((set, get) => {
  * Was jetzt läuft: eine gewählte Playlist; sonst automatisch die Playlists der
  * Tageszeit, sonst die „immer“-Playlists, sonst alle eigenen Titel.
  */
-export function tracksFor(state: Pick<Persisted, 'tracks' | 'playlists' | 'playing'>, phase: SceneId): OwnTrack[] {
+export function tracksFor(state: Pick<Persisted, 'tracks' | 'playlists' | 'playing'> & { source?: MusicSource; selection?: string | null }, phase: SceneId): OwnTrack[] {
+  if (state.source === 'bibliothek') {
+    const chosen = state.selection && songById.get(state.selection);
+    return chosen ? [chosen] : catalog.filter(s => s.moods.includes(phase));
+  }
   const byId = new Map(state.tracks.map((t) => [t.id, t]));
-  const of = (pls: Playlist[]) => [...new Set(pls.flatMap((p) => p.trackIds))].map((id) => byId.get(id)).filter(Boolean) as OwnTrack[];
+  const of = (pls: Playlist[]) => [...new Set(pls.flatMap((p) => p.trackIds))].map((id) => byId.get(id) ?? songById.get(id)).filter(Boolean) as OwnTrack[];
   if (state.playing !== 'auto') { const pl = state.playlists.find((p) => p.id === state.playing); if (pl) return of([pl]); }
   const now = of(state.playlists.filter((p) => p.slot === phase));
   if (now.length) return now;
