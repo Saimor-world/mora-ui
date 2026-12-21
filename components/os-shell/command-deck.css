@@ -434,9 +434,9 @@ html[data-planet-look='terrarium'] .ck-universe-unified .glass-orb::after {
   background: radial-gradient(circle at 35% 30%, hsl(var(--h) 75% 70%), hsl(var(--h) 55% 42%)); box-shadow: 0 0 0 1.5px var(--cd-face-2, #fff); }
 .crew-faces i + i { margin-left: -6px; }
 .crew-chip__badge { display: inline-grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: var(--sa-accent, #e07a5f); color: #fff; font-size: 10.5px; }
-.crew { position: fixed; right: max(3.4vw, 46px); bottom: 72px; z-index: 70; width: min(440px, calc(100vw - 32px)); max-height: min(640px, calc(100dvh - 140px));
+.crew { position: fixed; right: max(3.4vw, 46px); bottom: 72px; z-index: 70; width: min(460px, calc(100vw - 32px)); height: min(720px, calc(100dvh - 120px));
   display: grid; grid-template-rows: auto auto auto auto minmax(0, 1fr) auto; gap: 10px; padding: 16px; border-radius: 24px;
-  background: rgba(20, 22, 36, .86); color: #f6f1ea; -webkit-backdrop-filter: blur(22px) saturate(1.2); backdrop-filter: blur(22px) saturate(1.2);
+  background: rgba(20, 22, 36, .95); color: #f6f1ea; -webkit-backdrop-filter: blur(22px) saturate(1.2); backdrop-filter: blur(22px) saturate(1.2);
   box-shadow: 0 28px 60px -24px rgba(5, 8, 20, .7), inset 0 0 0 1px rgba(255, 255, 255, .08); font-family: var(--sa-font-ui, system-ui);
   animation: crew-in .45s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes crew-in { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
@@ -444,13 +444,14 @@ html[data-planet-look='terrarium'] .ck-universe-unified .glass-orb::after {
 .crew__title { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
 .crew__title small { font-weight: 400; color: rgba(246, 241, 234, .55); font-size: 12px; }
 .crew__close { width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .08); color: inherit; display: grid; place-items: center; cursor: pointer; }
-.crew__mora { margin: 0; padding: 10px 14px; border-radius: 16px; background: rgba(141, 255, 164, .08); color: #e6fbe9; font-size: 13px; line-height: 1.45; box-shadow: inset 0 0 0 1px rgba(141, 255, 164, .18); }
+.crew__mora { all: unset; box-sizing: border-box; cursor: pointer; display: block; margin: 0; padding: 8px 14px; border-radius: 16px; background: rgba(141, 255, 164, .08); color: #e6fbe9; font-size: 13px; line-height: 1.45; box-shadow: inset 0 0 0 1px rgba(141, 255, 164, .18); }
 .crew__mora b { color: #8dffa4; font-weight: 700; letter-spacing: .06em; margin-right: 6px; font-size: 11px; }
-.crew__members { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.crew__members li { display: flex; gap: 8px; align-items: center; padding: 8px; border-radius: 14px; background: rgba(255, 255, 255, .05); min-width: 0; }
-.crew__members .crew__face { width: 26px; height: 26px; font-size: 12px; flex: none; box-shadow: 0 0 0 2px rgba(20, 22, 36, .9), 0 0 12px hsl(var(--h) 80% 60% / .45); }
+.crew__members { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.crew__members li { position: relative; display: flex; gap: 6px; align-items: center; padding: 3px 10px 3px 3px; border-radius: 999px; background: rgba(255, 255, 255, .05); min-width: 0; }
+.crew__members li[data-live='true']::after { content: ''; position: absolute; left: 22px; top: 3px; width: 7px; height: 7px; border-radius: 50%; background: #8dffa4; box-shadow: 0 0 0 2px rgba(20, 22, 36, .95); }
+.crew__members .crew__face { width: 22px; height: 22px; font-size: 12px; flex: none; box-shadow: 0 0 0 2px rgba(20, 22, 36, .9), 0 0 12px hsl(var(--h) 80% 60% / .45); }
 .crew__members span { display: grid; min-width: 0; font-size: 12.5px; }
-.crew__members small { color: rgba(246, 241, 234, .55); font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crew__members small { display: none; }
 .crew__claims { display: flex; flex-wrap: wrap; gap: 6px; }
 .crew__claims span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-size: 12px; background: hsl(var(--h) 60% 50% / .14); box-shadow: inset 0 0 0 1px hsl(var(--h) 70% 65% / .35); }
 .crew__claims i { width: 6px; height: 6px; border-radius: 50%; background: hsl(var(--h) 80% 65%); animation: crew-pulse 2.4s ease-in-out infinite; }
@@ -467,11 +468,15 @@ html[data-planet-look='terrarium'] .ck-universe-unified .glass-orb::after {
 .crew__log code { display: block; margin-top: 4px; font-size: 10.5px; color: rgba(246, 241, 234, .55); }
 .crew__reply { margin-top: 6px; border: 0; background: none; color: #ffd59a; cursor: pointer; padding: 0; font: inherit; font-size: 12px; }
 .crew__empty { color: rgba(246, 241, 234, .5); font-size: 13px; }
-.crew__say { display: flex; gap: 6px; align-items: center; padding: 5px; border-radius: 999px; background: rgba(255, 255, 255, .07); }
+.crew__say { display: flex; gap: 6px; align-items: flex-end; padding: 5px; border-radius: 22px; background: rgba(255, 255, 255, .07); }
 .crew__say select, .crew__replying { border: 0; border-radius: 999px; background: rgba(255, 255, 255, .08); color: inherit; padding: 6px 10px; font: inherit; font-size: 12px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .crew__replying button { border: 0; background: none; color: inherit; cursor: pointer; display: grid; place-items: center; }
 .crew__say select option { color: #111; }
-.crew__say input { flex: 1; min-width: 0; border: 0; background: none; outline: none; color: inherit; font: inherit; font-size: 13.5px; padding: 6px; }
+.crew__say textarea { flex: 1; min-width: 0; border: 0; background: none; outline: none; color: inherit; font: inherit; font-size: 13.5px; line-height: 1.35; padding: 6px; resize: none; field-sizing: content; max-height: 7.5em; }
+.crew__say textarea::placeholder { color: rgba(246, 241, 234, .55); }
+.crew__failed { margin: 0; padding: 7px 12px; border-radius: 14px; background: rgba(255, 150, 120, .16); color: #ffd2c4; font-size: 12px; }
+.crew-chip__badge[data-kind='fresh'] { background: #8dffa4; color: #0d2414; }
+.crew-chip[data-compact='true'] { padding-inline: 8px; }
 .crew__ask, .crew__send { width: 32px; height: 32px; flex: none; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; color: inherit; background: rgba(255, 255, 255, .08); font-weight: 700; }
 .crew__ask[aria-pressed='true'] { background: #ffd59a; color: #2a1d0c; }
 .crew__send { background: #8dffa4; color: #0d2414; }
@@ -494,3 +499,10 @@ html[data-planet-look='terrarium'] .ck-universe-unified .glass-orb::after {
 @keyframes holo-done { 30% { filter: drop-shadow(0 0 34px #eaffef) brightness(1.3); } }
 .cdeck .cdeck__holo[data-state='needs'] .cdeck__holo-pad { box-shadow: 0 0 22px rgba(255, 196, 110, .8); }
 @media (prefers-reduced-motion: reduce) { .cdeck .cdeck__holo[data-state] .cdeck__holo-figure { animation: none; } .cdeck .cdeck__holo-state { animation: none; } }
+.crew__reply:not([data-kind]) { color: rgba(246, 241, 234, .5); }
+
+.crew__mora-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.crew__mora[aria-expanded='true'] { overflow-y: auto; max-height: 40%; }
+.crew__mora[aria-expanded='true'] .crew__mora-text { display: block; }
+.crew__log { padding-bottom: 6px; }
+.crew__claims span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }

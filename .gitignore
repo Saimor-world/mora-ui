@@ -33,3 +33,6 @@ mora-seele/training/*.zip
 
 # Lokale Musikaufnahmen (scripts/music-piano.mjs)
 /public/music/
+
+# Prüf-Builds neben der laufenden Vorschau
+/.next-build/

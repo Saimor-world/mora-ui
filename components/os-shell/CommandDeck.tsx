@@ -197,6 +197,8 @@ export function CommandDeck({ items, activeId, onNavigate, onMora, onAsk, onMore
             <span data-testid="mora-mark">{away ? <i className="cdeck__echo" aria-hidden /> : <JadeMora size={30} mood={mood} />}</span>
           </button>
           {pill}
+          {/* Der Funk ist überall erreichbar, auch aus einem Raum heraus. */}
+          <CrewChip compact />
         </div>
       </nav>
     );
