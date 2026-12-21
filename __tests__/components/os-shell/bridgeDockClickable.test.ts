@@ -8,7 +8,7 @@ import { answerCards } from '@/features/mora/ui/MoraStage';
 const css = fs.readFileSync(path.join(process.cwd(), 'components/os-shell/bridge-concept.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 
 /** .os-dock sets pointer-events:none for its glass layers – every interactive part must opt back in. */
-it.each(['.bridge__pill', '.bridge__app', '.bridge__inst', '.bridge__comp', '.bridge__mora', '.bridge__ask > button', '.bridge__field'])('%s opts back into pointer events', (sel) => {
+it.each(['.bridge__pill', '.bridge__app', '.bridge__mora', '.bridge__ask > button', '.bridge__field'])('%s opts back into pointer events', (sel) => {
   const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(',').map((s) => s.trim()).includes(sel) && /pointer-events/.test(m[2]));
   expect(rules.length).toBeGreaterThan(0);
   expect(rules[rules.length - 1][2]).toMatch(/pointer-events\s*:\s*auto/);

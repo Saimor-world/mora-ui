@@ -18,3 +18,6 @@ tmp/
 playwright-report/
 test-results/
 .design-sync/
+
+# Screenshot-Sicherheitsnetz (lokal)
+/visual-audit/

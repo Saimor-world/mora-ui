@@ -1,4 +1,5 @@
 'use client';
+import { useDemoPhase } from '@/lib/os-prototype/skyClock';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { forMail } from '@/lib/universe/caseSamples';
 import { useJournal } from '@/lib/os/JournalPreview';
@@ -166,7 +167,8 @@ export function BridgeConcept({items,activeId,onNavigate,onMora,onMore,onNotific
     return () => window.clearTimeout(timeout);
   }, [focusUntil]);
   const [phase,setPhase]=useState<SceneId|null>(null);
-  useEffect(()=>{const p=phaseOverride??sceneFor(new Date()).id;setPhase(p);document.documentElement.dataset.phase=p;},[phaseOverride,now]);
+  const demoPhase=useDemoPhase();
+  useEffect(()=>{const p=demoPhase??phaseOverride??sceneFor(new Date()).id;setPhase(p);document.documentElement.dataset.phase=p;},[demoPhase,phaseOverride,now]);
   const scene=phase?SCENES.find(x=>x.id===phase)??null:null;
   const waterRef=useRef<HTMLDivElement>(null);
   const orbs=useOrbReflections(waterRef);

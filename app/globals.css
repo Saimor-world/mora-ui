@@ -348,10 +348,6 @@
     --tw-ring-color: rgba(0, 120, 212, 0.6) !important;
   }
 
-  .standard-mode .focus\:ring-emerald-400\/60:focus {
-    --tw-ring-color: rgba(0, 120, 212, 0.6) !important;
-  }
-
   /* Universe canvas - HIDDEN completely */
   .standard-mode canvas {
     opacity: 0 !important;
@@ -362,8 +358,7 @@
   /* Hide all decorative/animated elements */
   .standard-mode [data-starfield],
   .standard-mode [data-particles],
-  .standard-mode .starfield,
-  .standard-mode .particles-bg {
+  .standard-mode .starfield {
     display: none !important;
   }
 
@@ -451,7 +446,6 @@
   /* Standard mode is a different visual grammar, not a pale filter over the
      immersive scene. Keep the shared information hierarchy while giving Home
      an actual light canvas and semantic surfaces. */
-  .standard-mode .home-atmosphere,
   .standard-mode .ritual-scene-overlay {
     display: none !important;
   }
@@ -460,69 +454,9 @@
     background: #F3F3F3 !important;
   }
 
-  .standard-mode .organization-home {
-    color: #1F1F1F;
-    scrollbar-color: rgba(31, 31, 31, 0.24) transparent !important;
-  }
-
-  .standard-mode .organization-home-card {
-    background: #FFFFFF !important;
-    background-image: none !important;
-    border-color: #DEDEDE !important;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08) !important;
-    backdrop-filter: none !important;
-  }
-
-  .standard-mode .organization-home [class*="text-white"] {
-    color: rgba(31, 31, 31, 0.72) !important;
-  }
-
-  .standard-mode .organization-home h1,
-  .standard-mode .organization-home h2,
-  .standard-mode .organization-home [class~="text-white"] {
-    color: #1F1F1F !important;
-  }
-
-  .standard-mode .organization-home [class*="border-white"] {
-    border-color: #DEDEDE !important;
-  }
-
-  .standard-mode .organization-home [class*="bg-black"],
-  .standard-mode .organization-home [class*="bg-white"] {
-    background-color: #F7F7F7 !important;
-  }
-
   /* Accent tints (emerald-100, cyan-200, …) are designed for dark glass.
      On the light canvas they wash out to invisibility — remap them to their
      dark, saturated counterparts so state colours still mean something. */
-  .standard-mode .organization-home [class*="text-emerald-1"],
-  .standard-mode .organization-home [class*="text-emerald-2"],
-  .standard-mode .organization-home [class*="text-teal-1"],
-  .standard-mode .organization-home [class*="text-teal-2"] {
-    color: #047857 !important;
-  }
-
-  .standard-mode .organization-home [class*="text-cyan-1"],
-  .standard-mode .organization-home [class*="text-cyan-2"],
-  .standard-mode .organization-home [class*="text-sky-1"],
-  .standard-mode .organization-home [class*="text-sky-2"] {
-    color: #0E7490 !important;
-  }
-
-  .standard-mode .organization-home [class*="text-rose-1"],
-  .standard-mode .organization-home [class*="text-rose-2"] {
-    color: #BE123C !important;
-  }
-
-  .standard-mode .organization-home [class*="text-violet-1"],
-  .standard-mode .organization-home [class*="text-violet-2"] {
-    color: #6D28D9 !important;
-  }
-
-  .standard-mode .organization-home [class*="text-amber-1"],
-  .standard-mode .organization-home [class*="text-amber-2"] {
-    color: #B45309 !important;
-  }
 
   /* Môra pulse panel + capsule: same grammar shift as Home — a real light
      surface instead of dark glass floating over a light canvas. */
@@ -650,23 +584,6 @@
   }
 
   /* Atmospheric halo behind orb — MASSIVE */
-  .orb-glass-halo {
-    position: absolute;
-    inset: -40%;
-    border-radius: 9999px;
-    background: radial-gradient(circle, var(--orb-glow, rgba(124, 58, 237, 0.8)) 0%, transparent 65%);
-    filter: blur(24px);
-    z-index: -1;
-    pointer-events: none;
-    opacity: 0.55;
-    transition: opacity 0.35s ease, transform 0.35s ease;
-  }
-
-  .orb-glass-halo[data-active="true"],
-  .orb-glass:hover + .orb-glass-halo {
-    opacity: 0.85;
-    transform: scale(1.25);
-  }
 
   /* Inner luminous subsurface core */
   .orb-glass-core {
@@ -1005,16 +922,6 @@
   .app-state--denied .app-state__icon { color: rgb(253 164 175); border-color: rgba(251,113,133,.18); background: rgba(244,63,94,.07); }
   .app-state--denied .app-state__eyebrow { color: rgba(253,164,175,.7) !important; }
 
-  .app-state__action {
-    margin-top: 22px;
-    padding: 9px 16px;
-    border: 1px solid rgba(var(--pane-accent-rgb, 148,163,184),.2);
-    border-radius: 11px;
-    color: rgba(255,255,255,.74);
-    background: rgba(var(--pane-accent-rgb, 148,163,184),.08);
-    font-size: 11px;
-  }
-
   .app-loader { height: 22px; display: flex; align-items: center; gap: 5px; }
   .app-loader span { width: 5px; height: 5px; border-radius: 999px; background: rgb(var(--pane-accent, 148 163 184)); animation: mora-thinking-dot 1.15s ease-in-out infinite; }
   .app-loader span:nth-child(2) { animation-delay: .14s; }
@@ -1315,45 +1222,6 @@
   }
 
   /* Z-INDEX UTILITY CLASSES */
-  .z-base {
-    z-index: var(--mora-z-base);
-  }
-
-  .z-content {
-    z-index: var(--mora-z-content);
-  }
-
-  .z-elevated {
-    z-index: var(--mora-z-elevated);
-  }
-
-  .z-sidebar {
-    z-index: var(--mora-z-sidebar);
-  }
-
-  .z-backdrop {
-    z-index: var(--mora-z-backdrop);
-  }
-
-  .z-floating {
-    z-index: var(--mora-z-floating);
-  }
-
-  .z-modal {
-    z-index: var(--mora-z-modal);
-  }
-
-  .z-popup {
-    z-index: var(--mora-z-popup);
-  }
-
-  .z-fixed {
-    z-index: var(--mora-z-fixed);
-  }
-
-  .z-toast {
-    z-index: var(--mora-z-toast);
-  }
 
   .z-critical {
     z-index: var(--mora-z-critical);
@@ -1400,11 +1268,6 @@
     }
   }
 
-  .agency-highlight-pulse {
-    animation: agency-highlight-pulse 1.5s cubic-bezier(0.4, 0, 0.2, 1);
-    z-index: 50;
-  }
-
   /* ═══════════════════════════════════════════════════════════════════════════
      PHASE 9: PREMIUM UI ENHANCEMENT - SEXIER ANIMATIONS
      ═══════════════════════════════════════════════════════════════════════════ */
@@ -1430,16 +1293,6 @@
   }
 
   /* HOVER ELEVATION - Cards that lift on hover */
-  .hover-elevate {
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .hover-elevate:hover {
-    transform: translateY(-4px) scale(1.02);
-    box-shadow:
-      0 20px 40px rgba(0, 0, 0, 0.4),
-      0 0 30px rgba(124, 58, 237, 0.15);
-  }
 
   /* GLOW PULSE - Subtle emerald glow animation */
   @keyframes glow-pulse {
@@ -1456,10 +1309,6 @@
         0 0 20px rgba(124, 58, 237, 0.35),
         inset 0 0 20px rgba(124, 58, 237, 0.1);
     }
-  }
-
-  .glow-pulse {
-    animation: glow-pulse 4s ease-in-out infinite;
   }
 
   .glass-panel-runtime {
@@ -1506,11 +1355,6 @@
     }
   }
 
-  .department-cluster-active-ring {
-    animation: department-cluster-ring 3.2s ease-in-out infinite;
-    will-change: transform, opacity;
-  }
-
   @keyframes deep-space-node-drift {
     0%, 100% {
       opacity: 0.62;
@@ -1521,11 +1365,6 @@
       opacity: 0.88;
       transform: translate(-50%, -50%) scale(1.06);
     }
-  }
-
-  .deep-space-node {
-    animation: deep-space-node-drift 6s ease-in-out infinite;
-    will-change: transform, opacity;
   }
 
   .glass-panel {
@@ -1554,28 +1393,6 @@
     }
   }
 
-  .aurora-border {
-    position: relative;
-    z-index: 0;
-  }
-
-  .aurora-border::before {
-    content: '';
-    position: absolute;
-    inset: -2px;
-    border-radius: inherit;
-    background: linear-gradient(45deg,
-        #7C3AED,
-        #3B82F6,
-        #8B5CF6,
-        #7C3AED);
-    background-size: 400% 400%;
-    animation: aurora-border 12s ease infinite;
-    z-index: -1;
-    opacity: 0.6;
-    filter: blur(4px);
-  }
-
   /* BOUNCE - Dock icon animation */
   @keyframes bounce-in {
     0% {
@@ -1595,10 +1412,6 @@
       transform: scale(1);
       opacity: 1;
     }
-  }
-
-  .bounce-in {
-    animation: bounce-in 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
   }
 
   /* DOCK HOVER - Scale up with glow */
@@ -1643,10 +1456,6 @@
     }
   }
 
-  .spin-slow {
-    animation: spin-slow 8s linear infinite;
-  }
-
   /* FADE SLIDE UP - Entry animation */
   @keyframes fade-slide-up {
     from {
@@ -1660,66 +1469,9 @@
     }
   }
 
-  .fade-slide-up {
-    animation: fade-slide-up 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-  }
-
   /* GRADIENT TEXT - Premium text effect */
-  .gradient-text {
-    background: linear-gradient(135deg,
-        #7C3AED 0%,
-        #34D399 50%,
-        #6EE7B7 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
 
   /* PREMIUM BUTTON - Elevated button style */
-  .btn-premium {
-    background: linear-gradient(135deg,
-        rgba(124, 58, 237, 0.2) 0%,
-        rgba(124, 58, 237, 0.1) 100%);
-    border: 1px solid rgba(124, 58, 237, 0.3);
-    border-radius: 12px;
-    padding: 12px 24px;
-    color: #7C3AED;
-    font-weight: 500;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    position: relative;
-    overflow: hidden;
-  }
-
-  .btn-premium::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(135deg,
-        transparent 0%,
-        rgba(124, 58, 237, 0.1) 50%,
-        transparent 100%);
-    transform: translateX(-100%);
-    transition: transform 0.5s ease;
-  }
-
-  .btn-premium:hover {
-    background: linear-gradient(135deg,
-        rgba(124, 58, 237, 0.3) 0%,
-        rgba(124, 58, 237, 0.15) 100%);
-    border-color: rgba(124, 58, 237, 0.5);
-    box-shadow:
-      0 8px 24px rgba(124, 58, 237, 0.25),
-      0 0 0 1px rgba(124, 58, 237, 0.2);
-    transform: translateY(-2px);
-  }
-
-  .btn-premium:hover::before {
-    transform: translateX(100%);
-  }
-
-  .btn-premium:active {
-    transform: translateY(0);
-  }
 
   /* ORB GLOW - Intensified orb effect */
   @keyframes orb-glow {
@@ -1740,10 +1492,6 @@
         0 0 60px rgba(124, 58, 237, 0.15),
         inset 0 0 30px rgba(124, 58, 237, 0.4);
     }
-  }
-
-  .orb-glow {
-    animation: orb-glow 3s ease-in-out infinite;
   }
 
   /* ═══════════════════════════════════════════════════════════════════════════
@@ -1851,25 +1599,6 @@
   }
 
   /* ─── Utility classes ─── */
-  .animate-aurora-sweep {
-    animation: aurora-sweep 30s ease-in-out infinite;
-  }
-
-  .animate-geo-1 {
-    animation: geo-float-1 21s ease-in-out infinite;
-  }
-
-  .animate-geo-2 {
-    animation: geo-float-2 28s ease-in-out infinite;
-  }
-
-  .animate-geo-3 {
-    animation: geo-float-3 34s ease-in-out infinite;
-  }
-
-  .animate-scanline {
-    animation: scanline-sweep 20s linear infinite;
-  }
 
   @keyframes neural-grid-pulse {
     0%,
@@ -2180,11 +1909,6 @@
   }
 }
 
-.saimor-breath {
-  animation: saimorBreath var(--breath-cycle, 7.5s) ease-in-out infinite;
-  animation-delay: var(--breath-phase, 0s);
-}
-
 /* Sterne stehen nicht still: jede Tiefenschicht zieht anders schnell
    vorbei. Das gibt dem Feld Tiefe, ohne dass ein einzelner Stern auffaellt. */
 @keyframes saimorParallax {
@@ -2196,10 +1920,6 @@
   100% {
     transform: translate3d(var(--parallax-x, 2%), var(--parallax-y, -1.5%), 0);
   }
-}
-
-.saimor-star-layer {
-  animation: saimorParallax var(--parallax-cycle, 140s) ease-in-out infinite alternate;
 }
 
 /* Monde drehen sich - so langsam, dass man es nicht sieht, aber merkt. */
@@ -2214,10 +1934,6 @@
   }
 }
 
-.saimor-moon-surface {
-  animation: saimorMoonTurn var(--moon-turn, 220s) linear infinite;
-}
-
 @keyframes saimorMoonBob {
 
   0%,
@@ -2227,21 +1943,6 @@
 
   50% {
     transform: translate3d(var(--moon-drift-x, 6px), var(--moon-drift-y, -12px), 0);
-  }
-}
-
-.saimor-moon {
-  animation: saimorMoonBob var(--moon-bob, 44s) ease-in-out infinite;
-  animation-delay: var(--moon-phase, 0s);
-}
-
-@media (prefers-reduced-motion: reduce) {
-
-  .saimor-breath,
-  .saimor-star-layer,
-  .saimor-moon-surface,
-  .saimor-moon {
-    animation: none;
   }
 }
 

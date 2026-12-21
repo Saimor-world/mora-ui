@@ -12,7 +12,10 @@ import { openLegacyApp } from '@/lib/os-prototype/legacyApps';
 import { useFinanceSignal } from '@/features/finance/data/useFinanceSignal';
 import { CONTRACT_LABEL } from '@/features/finance/data/contracts';
 import type { FeatureSurfaceProps } from '../types';
-import { deriveAttention, deriveHints } from './data/attention';
+import { deriveHints } from './data/attention';
+import { topAttention } from '@/lib/mora/localMind';
+import { useLocalMindEnabled, useMindContext } from '@/lib/mora/useMindContext';
+import { NeedsList } from '@/components/os-shell/NeedsList';
 import { MoraBriefing } from './ui/MoraBriefing';
 import { OwlCard } from './ui/OwlCard';
 import { PhoneHome } from './ui/PhoneHome';
@@ -73,7 +76,10 @@ export default function TodaySurface({ navigate, preview }: FeatureSurfaceProps)
   const finance = useFinanceSignal();
   const sample = preview && !today.snapshot;
   const snapshot: TodaySnapshot | null = today.snapshot || null;
-  const attention = useMemo(() => (snapshot ? deriveAttention(snapshot) : []), [snapshot]);
+  // „Brauchen dich“ aus der einen Engine – dieselbe Liste wie im Universe-Pult.
+  const mind = useMindContext();
+  const localMind = useLocalMindEnabled();
+  const needs = useMemo(() => topAttention(mind, 5, { drafts: localMind }), [mind, localMind]);
   const hints = useMemo(() => deriveHints(snapshot), [snapshot]);
   const dateLabel = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
   // Kalender-Kachel: mit Sitzung Leas Termine samt CORE-Status – abgeschlossene überspringen, nächster offener zuerst.
@@ -124,6 +130,12 @@ export default function TodaySurface({ navigate, preview }: FeatureSurfaceProps)
         <Stack direction="row" gap={3} align="center"><Text variant="eyebrow" tone="default">{dateLabel}</Text>{sample ? <SampleTag /> : null}</Stack>
         <div className="os-today-hero mt-2"><JadeMoraMark size={40} /><Text variant="display">{greeting(phaseOverride)}{userName ? `, ${userName}` : ''}.</Text></div>
       </header>}
+
+      {snapshot || sample ? (
+        <Section icon={<CircleDot size={14} />} title="Brauchen dich" aside={sample ? <SampleTag /> : null}>
+          <div data-testid="today-needs"><NeedsList signals={needs} onNavigate={navigate} empty="Nichts Dringendes. Alles Belegte ist im grünen Bereich." /></div>
+        </Section>
+      ) : null}
 
       {!phone && world.companyId && world.enabled && !world.loading && !world.tasksUnavailable && companyView && (
         <TaskAgenda key={universeNavigationScope()} tasks={world.tasks} companyId={world.companyId} onOpen={openWorkTask}
@@ -191,27 +203,6 @@ export default function TodaySurface({ navigate, preview }: FeatureSurfaceProps)
       {today.loading && !snapshot ? <Loading lines={4} /> : null}
       {snapshot ? (
         <>
-          <Section icon={<CircleDot size={14} />} title="Braucht Aufmerksamkeit" aside={sample ? <SampleTag /> : null}>
-            {attention.length === 0 ? (
-              <Text>Nichts Dringendes. Alles Belegte ist im grünen Bereich.</Text>
-            ) : (
-              <div className="os-list">
-                {attention.map((a) => (
-                  <div key={a.id} className="os-list-row">
-                    <Stack gap={0} className="min-w-0"><Text tone="default" className="[overflow-wrap:anywhere]">{a.title}</Text><Text variant="meta">{a.reason}</Text></Stack>
-                    <Button size="sm" variant="ghost" onClick={() => {
-                      if (a.target !== 'today') { navigate(a.target); return; }
-                      const tid = a.id.startsWith('t-') ? a.id.slice(2) : null;
-                      const task = tid
-                        ? [...(snapshot.tasks.overdue ?? []), ...(snapshot.tasks.due_today ?? []), ...(snapshot.tasks.items ?? [])].find((x) => x.id === tid)
-                        : (snapshot.tasks.overdue ?? [])[0] ?? (snapshot.tasks.due_today ?? [])[0];
-                      openWorkTask(task);
-                    }}>Ansehen</Button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Section>
 
           <ResponsiveGrid columns={2}>
             <Section icon={<CalendarDays size={14} />} title="Termine heute" aside={<Button size="sm" variant="ghost" onClick={() => openLegacyApp('calendar')}>Kalender</Button>}>

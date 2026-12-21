@@ -81,52 +81,19 @@ html[data-palette='1'] .bridge__reflect, html[data-palette='0'] .bridge__reflect
 
 /* 2 · Deck: Post · Heute · MÔRA · Team · Als Nächstes. Außen höher, innen tiefer – sie folgen der Welle. */
 .bridge__deck { position:absolute; z-index:5; left:24px; right:24px; top:-26px; bottom:76px; display:grid; grid-template-columns:1fr 1fr 448px 1fr 1fr; gap:12px; pointer-events:none; }
-.bridge__inst { position:relative; display:flex; flex-direction:column; min-width:0; padding:10px 12px 10px; border-radius:20px; pointer-events:auto;
-  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015) 40%),var(--br-glass);
-  -webkit-backdrop-filter:blur(24px) saturate(170%); backdrop-filter:blur(24px) saturate(170%);
-  border:1px solid var(--br-line); box-shadow:inset 0 1px 0 var(--br-glass-hi),0 12px 32px rgba(0,0,0,.26); }
-.bridge__inst[data-col='inner'] { margin-top:56px; }
-.bridge__inst[data-tone='amber'] { border-color:rgba(242,192,106,.32); }
-.bridge__inst[data-tone='red'] { border-color:rgba(245,140,125,.4); }
-.bridge__comp { display:flex; align-items:center; gap:10px; width:100%; min-height:48px; padding:0 2px 8px; border:0; border-bottom:1px solid var(--br-line); background:none; color:var(--br-text); text-align:left; cursor:pointer; pointer-events:auto; }
-.bridge__comp:hover .bridge__chev, .bridge__comp:focus-visible .bridge__chev { transform:translateX(3px); opacity:1; }
-.bridge__chev { flex:none; opacity:.45; transition:transform .3s var(--br-spring),opacity .2s; }
 .bridge__ring { width:36px; height:36px; flex:none; }
 .bridge__ring svg { width:36px; height:36px; display:block; }
 .bridge__ring-track { fill:none; stroke:rgba(255,255,255,.12); stroke-width:3; }
 .bridge__ring-fill { fill:none; stroke:var(--br-accent); stroke-width:3; stroke-linecap:round; transition:stroke-dasharray .8s var(--br-ease); }
 .bridge__pulse { fill:none; stroke:var(--br-accent); stroke-width:1.75; stroke-linejoin:round; stroke-linecap:round; stroke-dasharray:40; animation:bridge-pulse 2.4s linear infinite; }
 @keyframes bridge-pulse { from { stroke-dashoffset:80; } to { stroke-dashoffset:0; } }
-.bridge__inst[data-tone='amber'] .bridge__ring-fill { stroke:var(--br-amber); }
-.bridge__inst[data-tone='red'] .bridge__ring-fill { stroke:var(--br-red); }
-.bridge__comp-text { display:flex; flex-direction:column; flex:1; min-width:0; }
-.bridge__comp-text small { font:600 10px/14px var(--br-font); letter-spacing:.08em; text-transform:uppercase; color:var(--br-mute); }
-.bridge__comp-text strong { font:600 20px/24px var(--br-font); letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.bridge__comp-text em { font:400 12px/16px var(--br-font); font-style:normal; color:var(--br-mute); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.bridge__inst[data-tone='amber'] .bridge__comp-text strong { color:var(--br-amber); }
-.bridge__inst[data-tone='red'] .bridge__comp-text strong { color:var(--br-red); }
 /* Unverbundene Quelle: dunkle, transluzente Bucht nur mit Kanal-Symbol. Verbundene Instrumente glimmen sanft, wenn Daten da sind. */
-.bridge__inst[data-offline='true'] { background:rgba(0,0,0,.18); border-color:rgba(255,255,255,.05); box-shadow:inset 0 1px 0 rgba(255,255,255,.03); align-items:center; justify-content:center; }
-.bridge__bay { display:grid; place-items:center; width:100%; height:100%; min-height:72px; border:0; background:none; color:var(--br-faint); opacity:.45; cursor:pointer; transition:opacity .4s var(--br-ease); }
-.bridge__bay:hover, .bridge__bay:focus-visible { opacity:.85; }
-.bridge__inst[data-live='true'] { animation:bridge-glow 4.8s var(--br-ease) infinite; }
 @keyframes bridge-glow { 50% { box-shadow:inset 0 1px 0 var(--br-glass-hi),0 12px 32px rgba(0,0,0,.26),0 0 18px -6px var(--br-accent); } }
-@media (prefers-reduced-motion: reduce) { .bridge__inst[data-live='true'] { animation:none; } }
-.bridge__inst-list { list-style:none; margin:8px 0 0; padding:0; display:flex; flex-direction:column; gap:4px; flex:1; min-height:0; overflow:hidden; }
-.bridge__inst-list li { display:flex; gap:8px; align-items:baseline; min-width:0; font:400 12px/18px var(--br-font); color:var(--br-text); }
-.bridge__inst-list li b { flex:none; min-width:44px; font-weight:600; color:var(--br-mute); font-variant-numeric:tabular-nums; }
-.bridge__inst-list li span { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.bridge__inst-list li[data-tone='amber'] b, .bridge__inst-list li[data-tone='amber'] span { color:var(--br-amber); }
-.bridge__inst-list li[data-tone='muted'] { opacity:.55; }
-.bridge__inst-empty { flex:1; margin:8px 0 0; font:400 12px/17px var(--br-font); color:var(--br-faint); }
-.bridge__inst-actions { display:flex; gap:6px; margin-top:8px; }
-.bridge__inst-actions button, .bridge__field-card button, .bridge__chips button, .bridge__chip {
+.bridge__field-card button, .bridge__chip {
   display:inline-flex; align-items:center; gap:6px; height:28px; min-height:0 !important; padding:0 10px; border-radius:10px; border:1px solid var(--br-line);
   background:rgba(255,255,255,.05); color:var(--br-text); font:500 12px/1 var(--br-font); white-space:nowrap; cursor:pointer; pointer-events:auto;
   transition:background .2s, border-color .2s, transform .3s var(--br-spring); }
-.bridge__inst-actions button:hover, .bridge__field-card button:hover, .bridge__chips button:hover, .bridge__chip:hover { background:color-mix(in srgb,var(--br-accent) 16%,transparent); border-color:color-mix(in srgb,var(--br-accent) 40%,transparent); }
-.bridge__inst-actions button:first-child { flex:1; justify-content:center; }
-.bridge__inst-actions button[data-ask='true'] { color:var(--br-accent); }
+.bridge__field-card button:hover, .bridge__chip:hover { background:color-mix(in srgb,var(--br-accent) 16%,transparent); border-color:color-mix(in srgb,var(--br-accent) 40%,transparent); }
 
 /* 3 · MÔRAs Feld: sie sitzt auf der Welle, darunter ihr Lichtfeld mit Satz, Karte, Frage und Vorschlägen */
 .bridge__heart { position:relative; display:flex; flex-direction:column; align-items:center; min-width:0; pointer-events:none; }
@@ -149,8 +116,6 @@ html[data-palette='1'] .bridge__reflect, html[data-palette='0'] .bridge__reflect
   -webkit-backdrop-filter:blur(24px) saturate(170%); backdrop-filter:blur(24px) saturate(170%);
   border:1px solid color-mix(in srgb,var(--br-accent) 26%,transparent); box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 40px color-mix(in srgb,var(--br-accent) 12%,transparent),0 12px 32px rgba(0,0,0,.28); }
 .bridge__field[data-urgent='true'] { border-color:rgba(242,180,90,.45); background:radial-gradient(120% 90% at 50% 0%,rgba(242,180,90,.16),transparent 60%),linear-gradient(180deg,rgba(255,255,255,.05),rgba(10,34,44,.5)); }
-.bridge__field-eyebrow { font:600 10px/14px var(--br-font); letter-spacing:.1em; text-transform:uppercase; color:var(--br-mute); }
-.bridge__field[data-urgent='true'] .bridge__field-eyebrow { color:var(--br-amber); }
 .bridge__voice { margin:0; max-width:100%; font:500 15px/20px var(--br-font); color:var(--br-text); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .bridge__field-card { display:flex; align-items:center; justify-content:center; gap:6px; max-width:100%; font:400 12px/16px var(--br-font); color:var(--br-mute); }
 .bridge__field-card span { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-right:4px; }
@@ -162,8 +127,6 @@ html[data-palette='1'] .bridge__reflect, html[data-palette='0'] .bridge__reflect
 .bridge__ask > button span { flex:1; text-align:left; }
 .bridge__ask > button:hover { background:rgba(10,40,48,.62); box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 0 0 4px color-mix(in srgb,var(--br-accent) 10%,transparent); }
 .bridge__ask kbd { padding:0 8px; border-radius:6px; border:1px solid var(--br-line); font:500 11px/20px var(--br-font); color:var(--br-mute); }
-.bridge__chips { display:flex; gap:6px; justify-content:center; max-width:100%; overflow:hidden; }
-.bridge__chips button { height:24px; padding:0 9px; border-radius:999px; font-size:11px; font-weight:400; color:var(--br-mute); min-width:0; overflow:hidden; text-overflow:ellipsis; flex:0 1 auto; }
 
 /* 4 · Statusleiste links/rechts der App-Leiste */
 .bridge__status { position:absolute; z-index:5; bottom:20px; display:flex; align-items:center; gap:8px; pointer-events:none; }
@@ -206,7 +169,6 @@ html[data-palette='1'] .bridge__reflect, html[data-palette='0'] .bridge__reflect
 .bridge__badge[data-alert='true'] { background:#c98978; color:#2a1612; }
 
 /* Im Gespräch: MÔRA ist über dem See, das Deck tritt zurück, bleibt aber lesbar */
-.bridge__body[data-stage='true'] :is(.bridge__inst,.bridge__field,.bridge__status,.bridge__day) { opacity:.38; filter:saturate(.7); transition:opacity .5s var(--br-ease), filter .5s; }
 .bridge__body[data-stage='true'] .bridge__field { pointer-events:none; }
 
 /* Fluganker */
@@ -216,11 +178,6 @@ html[data-palette='1'] .bridge__reflect, html[data-palette='0'] .bridge__reflect
 /* Breite 1024–1180: schmalere Instrumente, zwei Einträge */
 @media (max-width:1180px) and (min-width:700px) {
   .bridge__deck { left:16px; right:16px; gap:8px; grid-template-columns:1fr 1fr 380px 1fr 1fr; }
-  .bridge__inst { padding:8px 10px; }
-  .bridge__comp { gap:8px; } .bridge__chev { display:none; }
-  .bridge__comp-text strong { font-size:17px; }
-  .bridge__inst-list li:nth-child(n+3) { display:none; }
-  .bridge__inst-actions button[data-ask='true'] { display:none; }
   .bridge__app { width:50px; min-height:56px; } .bridge__app-icon { width:44px; height:44px; } .bridge__pill { height:70px; }
   .bridge__clock small { display:none; }
   .bridge__status .bridge__chip { display:none; } .bridge__status .bridge__chip[aria-pressed] { display:inline-flex; padding:0 9px; } .bridge__status .bridge__chip[aria-pressed] span { display:none; }
@@ -229,7 +186,6 @@ html[data-palette='1'] .bridge__reflect, html[data-palette='0'] .bridge__reflect
 /* 700–1023: je Seite ein Instrument (Post, Als Nächstes), Status nur Uhr und Fokus */
 @media (max-width:1023px) and (min-width:700px) {
   .bridge__deck { grid-template-columns:1fr 360px 1fr; }
-  .bridge__inst[data-col='inner'] { display:none; }
   .bridge__status .bridge__chip:not([data-on]) { display:none; } .bridge__status .bridge__chip[aria-pressed] { display:inline-flex; }
   .bridge__status .bridge__chip[aria-pressed] span { display:none; }
 }
@@ -241,15 +197,10 @@ html[data-palette='1'] .bridge__reflect, html[data-palette='0'] .bridge__reflect
   .bridge__mark-label, .bridge__now i { display:none; } .bridge__mark[data-problem='true'] .bridge__mark-label { display:block; font-size:11px; }
   .bridge__deck { left:8px; right:8px; top:-72px; bottom:84px; display:grid; grid-template-columns:repeat(4,1fr); grid-template-rows:1fr auto; gap:6px; }
   .bridge__heart { grid-column:1 / -1; grid-row:1; }
-  .bridge__inst { grid-row:2; margin-top:0 !important; padding:6px 8px; border-radius:14px; }
-  .bridge__inst[data-station='post'] { grid-column:1; } .bridge__inst[data-station='today'] { grid-column:2; } .bridge__inst[data-station='team'] { grid-column:3; } .bridge__inst[data-station='next'] { grid-column:4; }
-  .bridge__inst-list, .bridge__inst-empty, .bridge__inst-actions, .bridge__ring, .bridge__chev, .bridge__comp-text em { display:none; }
-  .bridge__comp { min-height:36px; padding:0; border:0; }
-  .bridge__comp-text small { font-size:9px; line-height:12px; letter-spacing:.04em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .bridge__comp-text strong, .bridge__inst[data-offline='true'] .bridge__comp-text strong { font-size:14px; line-height:18px; }
+  .bridge__ring { display:none; }
   .bridge__mora { width:88px; height:84px; margin-top:-36px; }
   .bridge__field { margin-top:-10px; padding:44px 10px 8px; border-radius:20px; gap:4px; flex:none; }
-  .bridge__field-eyebrow, .bridge__chips, .bridge__field-card span { display:none; }
+  .bridge__field-card span { display:none; }
   .bridge__voice { font-size:13px; line-height:17px; -webkit-line-clamp:1; }
   .bridge__ask > button { height:36px; }
   .bridge__status { display:none; }
@@ -259,16 +210,15 @@ html[data-palette='1'] .bridge__reflect, html[data-palette='0'] .bridge__reflect
   .bridge__app::before { display:none; }
 }
 @media (prefers-reduced-motion:reduce) {
-  .bridge__mora, .bridge__mora *, .bridge__app, .bridge__comp, .bridge__reflect, .bridge__sparkle, .bridge__aura i, .bridge__pulse, .bridge__now, .bridge__chip svg { transition:none !important; animation:none !important; }
+  .bridge__mora, .bridge__mora *, .bridge__app, .bridge__reflect, .bridge__sparkle, .bridge__aura i, .bridge__pulse, .bridge__now, .bridge__chip svg { transition:none !important; animation:none !important; }
 }
 
 /* ── OS um das Dock herum ── */
 html[data-dock='c'] .os-root { --os-dock-space:304px !important; }
 @media (max-width:699px) { html[data-dock='c'] .os-root { --os-dock-space:256px !important; } }
 /* Ein Weg zu MÔRA: sie sitzt im Dock, der Knopf oben ist dort überflüssig */
-html[data-dock='c'] .os-shell__mora-toggle { display:none !important; }
 /* Universe endet über der Welle */
-@media (min-width:700px) { html[data-dock='c'] .os-root .ck-scene--system .ck-sys:not(.ck-sys--strip) { bottom:336px !important; } html[data-dock='c'] .os-root .ck-style-toggle { top:16px !important; bottom:auto !important; left:auto !important; right:160px !important; } }
+@media (min-width:700px) { html[data-dock='c'] .os-root .ck-scene--system .ck-sys:not(.ck-sys--strip) { bottom:336px !important; } }
 html[data-dock='c'] .os-root .ck-scene--system .wd-universe { height:calc(100% - var(--os-dock-space) - 32px); min-height:0; }
 html[data-dock='c'] .os-root .ck { --ck-dock-clearance:calc(var(--os-dock-space) + 88px); }
 /* Ein See hinter jeder OS-Seite (das Pixel-Universe behält seinen Himmel) */
@@ -354,28 +304,9 @@ html[data-dock='c'] {
 .bridge__beam { opacity:.55; }
 /* Instrumente: echtes Glas, gleiche Kanten, 8pt-Innenraum */
 .bridge__deck { gap:16px; }
-.bridge__inst { padding:16px 16px 12px; border-radius:var(--pm-r);
-  background:linear-gradient(180deg,rgba(255,255,255,.075) 0%,rgba(255,255,255,.02) 48%,rgba(255,255,255,0) 100%),var(--br-glass);
-  -webkit-backdrop-filter:blur(28px) saturate(160%); backdrop-filter:blur(28px) saturate(160%);
-  border:.5px solid rgba(255,255,255,.14); box-shadow:var(--pm-inner),var(--pm-shadow);
-  transition:transform .5s var(--br-ease),box-shadow .5s var(--br-ease),background .3s; }
-.bridge__inst[data-col='inner'] { margin-top:48px; }
-.bridge__inst:hover { transform:translateY(-2px); box-shadow:var(--pm-inner),0 2px 4px rgba(0,0,0,.12),0 24px 48px -8px rgba(0,0,0,.42); }
-.bridge__inst[data-live='true'] { animation:none; }
-.bridge__inst[data-tone='amber'] { border-color:rgba(242,192,106,.22); }
-.bridge__comp { gap:12px; min-height:48px; padding:0 0 12px; border-bottom:.5px solid var(--br-line); }
 .bridge__ring, .bridge__ring svg { width:32px; height:32px; }
 .bridge__ring-track { stroke:rgba(255,255,255,.08); stroke-width:2.5; }
 .bridge__ring-fill { stroke-width:2.5; }
-.bridge__comp-text { gap:2px; }
-.bridge__comp-text small { font:600 11px/16px var(--br-font); letter-spacing:.06em; color:var(--br-faint); }
-.bridge__comp-text strong { font:600 22px/28px var(--br-font); letter-spacing:-.022em; font-variant-numeric:tabular-nums; }
-.bridge__comp-text em { font:400 13px/16px var(--br-font); color:var(--br-mute); }
-.bridge__inst-list { margin-top:12px; gap:8px; }
-.bridge__inst-list li { font:400 13px/16px var(--br-font); color:rgba(238,246,241,.82); }
-.bridge__inst-list li b { min-width:48px; font-weight:500; color:var(--br-faint); }
-.bridge__inst-actions { margin-top:auto; padding-top:8px; }
-.bridge__inst-actions button { height:32px; border-radius:12px; border:.5px solid var(--br-line); background:rgba(255,255,255,.04); color:rgba(238,246,241,.86); font:500 13px/1 var(--br-font); }
 /* MÔRAs Feld: ruhiger Schein statt Rand-Glühen */
 .bridge__field { padding:56px 24px 16px; gap:8px;
   background:radial-gradient(100% 80% at 50% 0%,color-mix(in srgb,var(--br-accent) 9%,transparent),transparent 62%),linear-gradient(180deg,rgba(255,255,255,.05),rgba(8,26,34,.46));
@@ -404,37 +335,21 @@ html[data-dock='c'] {
 .ck-planet--active > :first-child { animation-duration:6s; animation-timing-function:var(--br-ease,ease-in-out); }
 @media (max-width:699px) {
   .bridge__deck { gap:8px; }
-  .bridge__inst { padding:8px 8px; border-radius:16px; }
-  .bridge__comp { padding:0; border:0; }
-  .bridge__comp-text strong { font-size:15px; line-height:20px; letter-spacing:-.02em; overflow:visible; text-overflow:clip; }
   /* Handy: Dock als 2×2-Raster, Werte stehen voll da */
   html[data-dock='c'], html[data-dock='c'] .os-root { --os-dock-space:304px !important; }
   .bridge__body { height:304px; }
   .bridge__deck { grid-template-columns:repeat(2,1fr); grid-template-rows:1fr auto auto; }
-  .bridge__inst[data-station='post'] { grid-column:1; grid-row:2; } .bridge__inst[data-station='today'] { grid-column:2; grid-row:2; }
-  .bridge__inst[data-station='team'] { grid-column:1; grid-row:3; } .bridge__inst[data-station='next'] { grid-column:2; grid-row:3; }
-  .bridge__comp { min-height:32px; }
   .bridge__field { padding:44px 12px 8px; border-radius:20px; }
   .bridge__pill { height:70px; padding:6px 8px; border-radius:28px; }
   .ck-focus { gap:8px; } .ck-focus__card { min-width:0; padding:12px 16px; } .ck-focus__card b { font-size:17px; line-height:22px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bridge__inst, .ck-focus__card { transition:none; }
-  .bridge__inst:hover, .ck-focus__card:hover, .ck-focus__card:focus-visible { transform:none; }
+  .ck-focus__card { transition:none; }
+  .ck-focus__card:hover, .ck-focus__card:focus-visible { transform:none; }
 }
 
 /* Runde 5 · Feinschliff: gleiche Elemente, gleiche Anordnung – nur feineres Handwerk. */
 @media (min-width:700px) {
-  .bridge__inst { border:.5px solid rgba(255,255,255,.13); border-radius:22px;
-    background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.02) 38%,rgba(255,255,255,.01)),var(--br-glass);
-    -webkit-backdrop-filter:blur(28px) saturate(180%); backdrop-filter:blur(28px) saturate(180%);
-    box-shadow:inset 0 .5px 0 rgba(255,255,255,.22),inset 0 0 0 .5px rgba(255,255,255,.03),0 1px 2px rgba(0,0,0,.18),0 8px 16px -4px rgba(0,0,0,.22),0 28px 56px -12px rgba(0,0,0,.42); }
-  .bridge__comp-text strong { font-size:clamp(17px,1.55vw,22px); font-weight:620; font-variant-numeric:tabular-nums; }
-  .bridge__comp-text small { color:rgba(238,246,241,.56); }
-  .bridge__comp-text em { color:rgba(238,246,241,.66); }
-  .bridge__inst-list li span { color:rgba(238,246,241,.84); }
-  .bridge__inst-actions button { border-radius:999px; border:.5px solid rgba(255,255,255,.14); background:rgba(255,255,255,.045); box-shadow:inset 0 .5px 0 rgba(255,255,255,.12); }
-  .bridge__inst-actions button:hover { background:rgba(255,255,255,.09); border-color:rgba(255,255,255,.22); }
   .bridge__pill { gap:8px; border:.5px solid rgba(255,255,255,.14); }
 }
 .bridge__ring-track { stroke:rgba(255,255,255,.09); stroke-width:2.5; }
@@ -442,49 +357,14 @@ html[data-dock='c'] {
 .bridge__app { width:52px; min-height:58px; }
 .bridge__app-icon { width:44px; height:44px; }
 .bridge__badge { font-variant-numeric:tabular-nums; min-width:18px; height:18px; line-height:18px; top:-3px; right:-3px; }
-.bridge__comp:focus-visible, .bridge__inst-actions button:focus-visible, .bridge__chip:focus-visible, .bridge__ask > button:focus-visible { outline:2px solid color-mix(in srgb,var(--br-accent) 80%,white); outline-offset:2px; }
+.bridge__chip:focus-visible, .bridge__ask > button:focus-visible { outline:2px solid color-mix(in srgb,var(--br-accent) 80%,white); outline-offset:2px; }
 .bridge__app:focus-visible .bridge__app-icon { box-shadow:0 0 0 2px color-mix(in srgb,var(--br-accent) 80%,white); }
-@media (prefers-reduced-motion: reduce) { .bridge__inst-actions button, .bridge__ring-fill { transition:none; } }
-@media (min-width:700px) and (max-width:1180px) {
-  .bridge__inst .bridge__chev { display:none; }
-  .bridge__comp { gap:8px; }
-  .bridge__comp-text strong { font-size:16px; letter-spacing:-.025em; }
-}
+@media (prefers-reduced-motion: reduce) { .bridge__ring-fill { transition:none; } }
 
 /* Runde 6 · Bühnen: jedes Paneel eine Bühne – Heldzahl, Licht von oben, Tönung je Quelle, See-Spiegelung; Toolbar und Dock als eine Konsole. */
-.bridge__inst[data-station='post'] { --st:#7fd8ff; }
-.bridge__inst[data-station='today'] { --st:#f2c06a; }
-.bridge__inst[data-station='team'] { --st:#8ff0c0; }
-.bridge__inst[data-station='next'] { --st:#c3a8ff; }
 @media (min-width:700px) {
-  .bridge__inst[data-stage='true'] { padding:0; overflow:hidden; isolation:isolate; border:.5px solid color-mix(in srgb,var(--st) 34%,rgba(255,255,255,.1));
-    background:
-      radial-gradient(120% 70% at 50% -10%,color-mix(in srgb,var(--st) 30%,transparent),transparent 62%),
-      linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.02) 45%,rgba(0,0,0,.10)),
-      rgba(10,28,36,.55);
-    box-shadow:inset 0 1px 0 color-mix(in srgb,var(--st) 55%,white),inset 0 -24px 40px -24px color-mix(in srgb,var(--st) 26%,transparent),
-      0 0 0 .5px rgba(0,0,0,.25),0 18px 40px -10px rgba(0,0,0,.55),0 0 60px -18px color-mix(in srgb,var(--st) 55%,transparent); }
   /* Spiegelung des Sees am unteren Rand */
-  .bridge__inst[data-stage='true']::after { content:''; position:absolute; inset:auto 0 0 0; height:38%; z-index:-1; pointer-events:none;
-    background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--st) 12%,transparent)),repeating-linear-gradient(180deg,rgba(255,255,255,.035) 0 1px,transparent 1px 5px); }
-  .bridge__stage { position:relative; display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between; gap:8px; width:100%; height:100%; min-height:0; padding:16px 18px 18px; border:0; border-radius:inherit; }
-  .bridge__stage-top { display:flex; align-items:center; gap:8px; width:100%; }
-  .bridge__stage-icon { display:grid; place-items:center; width:30px; height:30px; border-radius:10px; color:var(--st);
-    background:color-mix(in srgb,var(--st) 16%,transparent); box-shadow:inset 0 .5px 0 rgba(255,255,255,.25),0 0 16px -4px color-mix(in srgb,var(--st) 70%,transparent); }
-  .bridge__stage-top small { font:600 11px/14px var(--br-font); letter-spacing:.1em; text-transform:uppercase; color:rgba(238,246,241,.62); }
-  .bridge__stage-dot { margin-left:auto; width:9px; height:9px; border-radius:50%; background:var(--br-amber); box-shadow:0 0 0 0 rgba(242,192,106,.6); animation:bridge-amber 2.2s ease-out infinite; }
-  .bridge__inst[data-tone='red'] .bridge__stage-dot { background:var(--br-red); }
   @keyframes bridge-amber { 70% { box-shadow:0 0 0 10px rgba(242,192,106,0); } 100% { box-shadow:0 0 0 0 rgba(242,192,106,0); } }
-  .bridge__stage-hero { display:flex; flex-direction:column; min-width:0; margin-top:auto; }
-  .bridge__stage-hero strong { font:700 clamp(32px,3.3vw,48px)/1 var(--br-font); letter-spacing:-.04em; font-variant-numeric:tabular-nums; color:#fff;
-    text-shadow:0 0 24px color-mix(in srgb,var(--st) 55%,transparent),0 2px 0 rgba(0,0,0,.25); white-space:nowrap; }
-  .bridge__stage-hero span { margin-top:6px; font:500 15px/18px var(--br-font); color:color-mix(in srgb,var(--st) 55%,white); white-space:nowrap; }
-  .bridge__inst[data-tone='amber'] .bridge__stage-hero strong { color:var(--br-amber); }
-  .bridge__stage .bridge__ring { position:absolute; right:14px; bottom:16px; width:40px; height:40px; opacity:.9; }
-  .bridge__stage .bridge__ring svg { width:40px; height:40px; }
-  .bridge__inst[data-stage='true'] .bridge__ring-fill { stroke:var(--st); }
-  .bridge__inst[data-stage='true']:hover { transform:translateY(-3px); }
-  .bridge__stage:focus-visible { outline:2px solid color-mix(in srgb,var(--st) 80%,white); outline-offset:-3px; }
   /* Konsole: Toolbar sitzt im selben Material auf einer durchgehenden Bank */
   .bridge__body::after { content:''; position:absolute; z-index:1; left:12px; right:12px; bottom:4px; height:68px; border-radius:26px; pointer-events:none;
     background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.01)),rgba(6,20,26,.5);
@@ -493,23 +373,6 @@ html[data-dock='c'] {
   .bridge__pill { background:transparent; border-color:transparent; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
   .bridge__status { z-index:6; }
 }
-@media (min-width:700px) and (max-width:1180px) {
-  .bridge__stage { padding:12px 12px 14px; }
-  .bridge__stage-hero strong { font-size:30px; }
-  .bridge__stage-hero span { font-size:13px; }
-  .bridge__stage .bridge__ring { width:30px; height:30px; right:10px; bottom:12px; } .bridge__stage .bridge__ring svg { width:30px; height:30px; }
-}
-@media (max-width:699px) {
-  .bridge__stage { display:flex; flex-direction:column; align-items:flex-start; gap:2px; width:100%; padding:4px 6px; border:0; background:none; color:var(--br-text); text-align:left; }
-  .bridge__stage-top small { font:600 10px/14px var(--br-font); letter-spacing:.06em; text-transform:uppercase; color:rgba(238,246,241,.6); }
-  .bridge__stage-icon, .bridge__stage .bridge__ring { display:none; }
-  .bridge__stage-dot { display:inline-block; width:7px; height:7px; margin-left:6px; border-radius:50%; background:var(--br-amber); }
-  .bridge__stage-hero { display:flex; align-items:baseline; gap:5px; }
-  .bridge__stage-hero strong { font:700 20px/24px var(--br-font); font-variant-numeric:tabular-nums; }
-  .bridge__stage-hero span { font:500 13px/16px var(--br-font); color:rgba(238,246,241,.72); }
-  .bridge__inst[data-tone='amber'] .bridge__stage-hero strong { color:var(--br-amber); }
-}
-@media (prefers-reduced-motion: reduce) { .bridge__stage-dot { animation:none; } .bridge__inst[data-stage='true']:hover { transform:none; } }
 
 /* ── Runde 7: Raum, Licht, Jade-MÔRA ───────────────────────────── */
 /* Atmosphäre über dem See: Nebelschleier, ein ferner Lichtkegel, langsam treibende Sterne. Unter Planeten und Karten. */
@@ -601,7 +464,6 @@ html[data-os-work] .bridge__ripple {
   transition: opacity .3s cubic-bezier(0,0,.2,1), transform .3s cubic-bezier(0,0,.2,1);
 }
 html[data-os-work] .bridge__deck,
-html[data-os-work] .bridge__inst,
 html[data-os-work] .bridge__heart,
 html[data-os-work] .bridge__field,
 html[data-os-work] .bridge__ask,
@@ -654,7 +516,7 @@ html[data-os-work] .bridge__body::after {
 
 @media (prefers-reduced-motion:reduce) {
   .bridge__mora [data-testid=mora-mark]{transition:none!important}
-  .ck-mist::before, .ck-mist::after, .ck-mist i, html[data-dock='c'] .ck-planet .glass-orb, html[data-dock='c'] .ck-planet--active .glass-orb::before, .bridge__mora:has(.jade-mora), .jade-mora__glow, .ck-myc path, .ck-constellation i, .bridge__deck .bridge__inst { animation:none !important; } .ck-myc__pulse { display:none; } html[data-os-work] .bridge__body, html[data-os-work] .bridge__hull, html[data-os-work] .bridge__water, html[data-os-work] .bridge__deck, html[data-os-work] .bridge__heart { transition:none !important; }
+  .ck-mist::before, .ck-mist::after, .ck-mist i, html[data-dock='c'] .ck-planet .glass-orb, html[data-dock='c'] .ck-planet--active .glass-orb::before, .bridge__mora:has(.jade-mora), .jade-mora__glow, .ck-myc path, .ck-constellation i { animation:none !important; } .ck-myc__pulse { display:none; } html[data-os-work] .bridge__body, html[data-os-work] .bridge__hull, html[data-os-work] .bridge__water, html[data-os-work] .bridge__deck, html[data-os-work] .bridge__heart { transition:none !important; }
 }
 
 /* Ruhe: Tagesmarken sind Punkte; Text nur beim Zeigen */
@@ -662,8 +524,6 @@ html[data-os-work] .bridge__body::after {
 .bridge__day .bridge__mark:hover .bridge__mark-label, .bridge__day .bridge__mark:focus-visible .bridge__mark-label { opacity:1 !important; }
 
 /* q1 Dock: leichteres Glas, gleiche Höhen, ruhiger Kern */
-.bridge__inst[data-col='inner'] { margin-top:0 !important; }
-.bridge__inst { background:linear-gradient(180deg,rgba(255,255,255,.085),rgba(200,235,225,.035)) !important; backdrop-filter:blur(22px) saturate(1.25); -webkit-backdrop-filter:blur(22px) saturate(1.25); border-color:rgba(210,245,232,.14) !important; }
 /* q2 Ursache: Feld folgte im Spalten-Flex direkt auf MÔRA (margin-top:-30px, flex:0 0 auto) und klebte oben.
    Fix: margin-top:auto schiebt es an die gemeinsame Unterkante der Kacheln; darüber Luft + Spiegelung. */
 @media (min-width:821px) { .bridge__heart > .bridge__field { flex:0 0 auto; margin-top:auto; justify-content:center; padding:22px 18px 14px; gap:8px; } }
@@ -672,12 +532,6 @@ html[data-os-work] .bridge__body::after {
 .bridge__mora { filter: drop-shadow(0 6px 14px rgba(0,0,0,.3)) drop-shadow(-2px -3px 6px rgba(190,236,220,.22)) drop-shadow(0 0 14px color-mix(in srgb,var(--br-accent) 24%,transparent)); }
 
 /* q2: kein Mittelfeld – MÔRA atmet, Spiegelung im See; Eingabe rechts unten; ruhige Zeilen in den Kacheln */
-.bridge__stage-lines { display:flex; flex-direction:column; gap:5px; width:100%; margin-top:10px; padding-right:4px; min-width:0; text-align:left; }
-.bridge__stage-lines > span { display:block; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font:400 12.5px/16px var(--br-font); color:rgba(228,242,237,.66); }
-.bridge__stage-lines b { font-weight:500; color:rgba(238,248,244,.86); margin-right:6px; font-variant-numeric:tabular-nums; }
-.bridge__stage-lines > span[data-tone='amber'] b { color:var(--br-amber); }
-.bridge__stage-lines > span[data-tone='muted'] { opacity:.6; }
-@media (max-width:820px) { .bridge__stage-lines { display:none; } }
 
 .bridge__mora-reflect { position:absolute; left:50%; top:calc(100% - 48px); width:132px; height:172px; pointer-events:none; z-index:-1;
   transform:translateX(-50%) scaleY(-.7); transform-origin:50% 50%; opacity:.36; filter:blur(1.8px) saturate(.8) brightness(.8);
@@ -690,14 +544,11 @@ html[data-os-work] .bridge__body::after {
 .bridge__now[data-center='true'] { opacity:0; }
 .bridge__now[data-center='true']:hover { opacity:1; }
 /* q3: Kachel ohne Zeilen – Zahl ruht in der Mitte statt unten im Leeren */
-@media (min-width:821px) { .bridge__stage[data-bare='true'] { justify-content:space-between; } .bridge__stage[data-bare='true'] .bridge__stage-hero { margin-block:auto; } }
 /* q3 Handy: zweite Kachelreihe endet über der App-Leiste (Raster lief 67px unter die Leiste) */
 @media (max-width:699px) {
   .bridge__heart .bridge__field { padding:10px 12px 6px; }
   .bridge__deck { gap:4px; }
   .bridge__heart .bridge__facts { display:none; }
-  .bridge__inst { padding:4px 8px; }
-  .bridge__stage { min-height:0; padding-block:8px; }
 }
 /* q3: Termine stehen in „Als Nächstes“ – einsame Punkte auf der Welle lasen sich als Artefakte */
 .bridge__mark:not([data-problem='true']) { display:none; }
@@ -731,21 +582,8 @@ html[data-os-work] .bridge__body::after {
   -webkit-backdrop-filter:blur(26px) saturate(150%); backdrop-filter:blur(26px) saturate(150%);
   box-shadow:inset 0 .5px 0 rgba(255,255,255,.22),0 30px 60px -18px rgba(0,0,0,.45);
   -webkit-mask:radial-gradient(ellipse 15% 42px at 50% 0,transparent 98%,#000 100%); mask:radial-gradient(ellipse 15% 42px at 50% 0,transparent 98%,#000 100%); }
-.bridge__deck .bridge__inst { border-color:transparent !important; border-radius:30px !important;
-  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.012) 55%,transparent) !important;
-  -webkit-backdrop-filter:none; backdrop-filter:none;
-  box-shadow:inset 0 .5px 0 rgba(255,255,255,.14) !important;
-  transition:transform .7s cubic-bezier(.22,1,.36,1),background .7s ease,box-shadow .7s ease; }
-.bridge__deck .bridge__inst::after { content:''; position:absolute; top:22%; bottom:22%; right:-14px; width:16px; pointer-events:none;
-  background:radial-gradient(closest-side,rgba(200,240,226,.10),transparent); }
-.bridge__deck .bridge__inst:hover { transform:translateY(-4px);
-  background:linear-gradient(180deg,rgba(255,255,255,.11),rgba(200,240,226,.04) 60%,transparent) !important;
-  box-shadow:inset 0 .5px 0 rgba(255,255,255,.24),0 0 40px -6px rgba(170,235,210,.22) !important; }
-.bridge__deck:has(.bridge__inst:hover)::before { box-shadow:inset 0 .5px 0 rgba(255,255,255,.3),0 30px 60px -18px rgba(0,0,0,.45),0 0 60px -20px rgba(170,235,210,.3); transition:box-shadow .7s ease; }
 @media (max-width:699px) {
   .bridge__deck::before { left:-4px; right:-4px; top:auto; height:calc(100% - 0px); border-radius:30px; -webkit-mask:none; mask:none; }
-  .bridge__deck .bridge__inst { border-radius:20px !important; }
-  .bridge__deck .bridge__inst::after { display:none; }
 }
 .ck-myc path.ck-myc__fil { stroke-width:.5; animation-duration:13s; }
 .ck-myc path.ck-myc__pulse { stroke:#eafff5; stroke-width:2; stroke-dasharray:4 96; opacity:.9; animation:ck-myc-travel 14s linear infinite; }
@@ -772,7 +610,6 @@ html[data-os-work] .bridge__body::after {
 .bridge__glow strong { font:700 15px/1 var(--br-font); font-variant-numeric:tabular-nums; color:#fff; letter-spacing:-.02em; }
 .bridge__glow small { font:600 10px/1 var(--br-font); letter-spacing:.12em; text-transform:uppercase; color:rgba(238,246,241,.62); }
 /* See bleibt frei: keine Kachelwand mehr im Deck. */
-.bridge__deck .bridge__inst { display:none; }
 
 /* Helle Tagesphasen: Original-Erdaufgang der Website, ohne Eingriff ins Dock. */
 html[data-dock='c']:is([data-phase='flow'],[data-phase='build'],[data-phase='lounge']) {
@@ -1235,3 +1072,83 @@ html[data-dock=c] .os-root .ck-sys.ck-sys--big [data-context=true].ck-planet b.c
   .ws-station .ws-day-list{max-height:clamp(160px,42dvh,520px)}
   .ws-station .ws-day-list button small{max-width:clamp(150px,17vw,232px)}
 }
+
+/* ── Visual polish pass (2026-12-20) ─────────────────────────────────────────
+   1. Werkstatt/Home: the rail used to collapse into a 2×4 grid in the bottom-left
+      corner and sat on top of the "Kalender" control. Desktop now gets the same
+      floating vertical rail as Universe.
+   2. Werkstatt/Home planet labels were thin light text on the pink sky (barely
+      readable). They now use the Universe glass pill.
+   3. The local-preview note is a slim tag on the very top edge, so it no longer
+      covers room tabs, the room title plaque or the task-sheet tag.
+   4. MÔRA stage: long work contexts wrap evenly instead of leaving one word alone.
+   5. In a workroom the floating MÔRA orb hung half below the screen edge; the
+      work dock already carries MÔRA, so the orb steps back there. */
+@media (min-width:1000px) and (min-height:640px) {
+  .os-shell[data-place=home] .bridge__body .bridge-rail{
+    position:fixed;inset:calc(47dvh - 60px) auto auto 18px;transform:translateY(-50%);
+    display:flex;flex-direction:column;border-radius:32px;padding:6px;gap:clamp(2px,.55vh,8px);
+    background:linear-gradient(180deg,#30213766,#20304499);backdrop-filter:blur(18px);border:1px solid #fff5;box-shadow:0 10px 40px #33304824
+  }
+  .os-shell[data-place=home] .bridge-rail .bridge__app .bridge__app-icon {border-radius:50%;background:none;border:none;color:white}
+  .os-shell[data-place=home] .bridge-rail .bridge__app[data-active] .bridge__app-icon{color:#243d39;background:#d6f1e7}
+  .os-shell[data-place=home] .bridge-rail .bridge__app-name {color:#efe6d6}
+  .os-shell[data-place=home] .bridge-rail .bridge__app:is(:hover,:focus-visible) .bridge__app-icon {background:#fff3}
+  .os-shell[data-place=home] .bridge__body .bridge-rail .bridge__badge {display:inline-block}
+  html[data-os-work] .os-shell[data-place=home] .bridge__body .bridge-rail,html[data-mora-stage] .os-shell[data-place=home] .bridge__body .bridge-rail{display:none}
+}
+html[data-dock=c] .os-root .os-shell[data-place=home] .ck-sys--compact .ck-planet b{
+  color:#fff9ef;background:linear-gradient(#392c436e,#2c283f9e);backdrop-filter:blur(16px);
+  border:1px solid #fff4e538;border-radius:999px;padding:5px 12px;opacity:1;white-space:nowrap;
+  font-weight:540;font-size:clamp(13px,.9vw,16px);letter-spacing:.01em;text-shadow:0 1px 5px #1f113c
+}
+html[data-dock='c'] .os-root .os-preview-banner{
+  top:0;padding:2px 12px;border-radius:0 0 10px 10px;font:500 10.5px/16px var(--br-font);
+  background:#1d1826b3;color:#f3e8dccc;letter-spacing:.02em
+}
+.mora-stage__question{text-wrap:balance}
+html[data-os-work]:not([data-mora-stage]):has([data-testid=wk-dock]) .os-shell .bridge__mora{visibility:hidden!important;pointer-events:none}
+
+/* ── Glaskugel-Garderobe (lib/mora/orbWardrobe.ts) ───────────────────────────
+   Licht tönt Kugel und Schein, Ring legt einen Orbit/Lichtkranz um sie, Begleiter umkreisen sie.
+   Alles relativ zu --orb (Größe der Kugel), damit Zeichen, Dock und Bühne gleich aussehen. */
+.jade-mora{--orb-glow:rgba(130,230,190,.42);--orb-ring:#d8fff0}
+.jade-mora[data-light=bernstein]{--orb-glow:rgba(255,196,110,.45);--orb-ring:#ffe3b0}
+.jade-mora[data-light=bernstein] img{filter:hue-rotate(-92deg) saturate(1.35) brightness(1.06) drop-shadow(0 14px 22px rgba(0,0,0,.4))}
+.jade-mora[data-light=mond]{--orb-glow:rgba(220,228,240,.42);--orb-ring:#f2f5ff}
+.jade-mora[data-light=mond] img{filter:saturate(.12) brightness(1.18) contrast(1.05) drop-shadow(0 14px 22px rgba(0,0,0,.4))}
+.jade-mora[data-light=rose]{--orb-glow:rgba(255,170,200,.42);--orb-ring:#ffe0ec}
+.jade-mora[data-light=rose] img{filter:hue-rotate(178deg) saturate(.95) brightness(1.08) drop-shadow(0 14px 22px rgba(0,0,0,.4))}
+.jade-mora[data-light=nordlicht]{--orb-glow:rgba(110,230,240,.45);--orb-ring:#c8fbff}
+.jade-mora[data-light=nordlicht] img{filter:hue-rotate(38deg) saturate(1.45) drop-shadow(0 14px 22px rgba(0,0,0,.4))}
+.jade-mora:not([data-light=jade]) .jade-mora__glow{background:radial-gradient(closest-side,var(--orb-glow),transparent)!important}
+
+.jade-mora__ring{position:absolute;left:50%;top:52%;width:150%;height:38%;translate:-50% -50%;rotate:-14deg;border-radius:50%;pointer-events:none;
+  border:max(1px,calc(var(--orb,100px) * .018)) solid var(--orb-ring);box-shadow:0 0 calc(var(--orb,100px) * .08) var(--orb-glow);opacity:.85}
+.jade-mora__ring--back{z-index:0;clip-path:inset(0 0 50% 0)}
+.jade-mora__ring--front{z-index:2;clip-path:inset(50% 0 0 0)}
+.jade-mora[data-ring=doppel] .jade-mora__ring::after{content:'';position:absolute;inset:-22% 12%;border-radius:50%;border:inherit;rotate:28deg;opacity:.7}
+.jade-mora[data-ring=halo] .jade-mora__ring--back{display:none}
+.jade-mora[data-ring=halo] .jade-mora__ring--front{clip-path:none;top:2%;width:62%;height:16%;rotate:0deg;z-index:2;
+  border-width:max(1.5px,calc(var(--orb,100px) * .026));box-shadow:0 0 calc(var(--orb,100px) * .1) var(--orb-glow),inset 0 0 calc(var(--orb,100px) * .05) var(--orb-glow);animation:orb-halo 5s ease-in-out infinite}
+@keyframes orb-halo{50%{translate:-50% -62%}}
+
+.jade-mora__companions{position:absolute;inset:0;z-index:3;pointer-events:none}
+.jade-mora__companions i{position:absolute;left:50%;top:50%;border-radius:50%}
+.jade-mora[data-companion=mond] .jade-mora__companions i{width:18%;height:18%;margin:-9% 0 0 -9%;
+  background:radial-gradient(circle at 35% 30%,#fffdf6,#d9d4c8 55%,#8f8a80);box-shadow:0 0 calc(var(--orb,100px) * .06) #fff6;animation:orb-moon 9s linear infinite}
+@keyframes orb-moon{from{transform:rotate(0deg) translateX(calc(var(--orb,100px) * .72)) rotate(0deg) scale(1)}
+  25%{transform:rotate(90deg) translateX(calc(var(--orb,100px) * .72)) rotate(-90deg) scale(1.08)}
+  75%{transform:rotate(270deg) translateX(calc(var(--orb,100px) * .72)) rotate(-270deg) scale(.82)}
+  to{transform:rotate(360deg) translateX(calc(var(--orb,100px) * .72)) rotate(-360deg) scale(1)}}
+.jade-mora[data-companion=funken] .jade-mora__companions i{width:6%;height:6%;margin:-3% 0 0 -3%;background:#fff6d6;
+  box-shadow:0 0 calc(var(--orb,100px) * .06) calc(var(--orb,100px) * .02) #ffe39a;
+  animation:orb-spark calc(5s + var(--i) * 1.7s) linear infinite;animation-delay:calc(var(--i) * -1.9s)}
+@keyframes orb-spark{from{transform:rotate(0deg) translateX(calc(var(--orb,100px) * .64)) translateY(0)}
+  50%{transform:rotate(180deg) translateX(calc(var(--orb,100px) * .58)) translateY(calc(var(--orb,100px) * -.06));opacity:.55}
+  to{transform:rotate(360deg) translateX(calc(var(--orb,100px) * .64)) translateY(0)}}
+.jade-mora[data-companion=schnee] .jade-mora__companions{overflow:hidden;inset:-30% -25% -10%;border-radius:50%}
+.jade-mora[data-companion=schnee] .jade-mora__companions i{width:3.2%;height:3.2%;top:0;background:#fff;opacity:.9;box-shadow:0 0 4px #fff;
+  left:calc(8% + var(--i) * 13%);animation:orb-snow calc(4.2s + var(--i) * .45s) linear infinite;animation-delay:calc(var(--i) * -.83s)}
+@keyframes orb-snow{from{transform:translate(0,-10%)}50%{transform:translate(calc(var(--orb,100px) * .05),calc(var(--orb,100px) * .6))}to{transform:translate(0,calc(var(--orb,100px) * 1.25));opacity:0}}
+.bridge__mora:has(.jade-mora[data-ring]:not([data-ring=none])) { overflow: visible; }

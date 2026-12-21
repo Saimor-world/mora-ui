@@ -754,7 +754,7 @@ export function Werkstatt({ planet, work, planets, companyId, today, roomKind, c
             type="button"
             className="wk-plate wk-plate--fixture"
             style={{
-              left: Math.max(108, stationMeta.fixtureBox.x + stationMeta.fixtureBox.w / 2),
+              left: Math.max(136, stationMeta.fixtureBox.x + stationMeta.fixtureBox.w / 2),
               top: stationMeta.fixtureBox.y - 16,
               translate: '-50% 0',
             }}

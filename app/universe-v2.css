@@ -40,16 +40,12 @@ html[data-uv2="on"] body:not(.standard-mode) .glass-panel-runtime h3 { font-size
 html[data-uv2="on"] body:not(.standard-mode) .glass-panel-runtime :is(.uppercase.tracking-wider,.uppercase.tracking-widest,.uppercase.tracking-wide,.uppercase[class*="tracking-[0."]) {
   font-family: var(--uv-sans) !important; font-weight: 600 !important; font-size: 12.5px !important; letter-spacing: .07em !important;
 }
-html[data-uv2="on"] body:not(.standard-mode) .glass-panel-runtime :is(.font-bold,.font-semibold,.font-extrabold) { font-weight: 500 !important; }
 /* Akzentfamilien (blau/violett/indigo/cyan/sky/teal/purple/fuchsia/pink) → Gold bzw. Creme */
 html[data-uv2="on"] body:not(.standard-mode) :is(.glass-panel-runtime, [data-uv2-scope]) :is([class*="text-blue-"],[class*="text-violet-"],[class*="text-indigo-"],[class*="text-purple-"],[class*="text-fuchsia-"],[class*="text-sky-"],[class*="text-cyan-"],[class*="text-pink-"],[class*="text-teal-"]) { color: rgba(var(--uv-gold-rgb),.9) !important; }
 html[data-uv2="on"] body:not(.standard-mode) :is(.glass-panel-runtime, [data-uv2-scope]) :is([class*="bg-blue-"],[class*="bg-violet-"],[class*="bg-indigo-"],[class*="bg-purple-"],[class*="bg-fuchsia-"],[class*="bg-sky-"],[class*="bg-cyan-"],[class*="bg-pink-"],[class*="bg-teal-"],[class*="from-blue-"],[class*="from-violet-"],[class*="from-indigo-"],[class*="from-purple-"],[class*="from-cyan-"]) { background-color: rgba(247,244,233,.035) !important; background-image: none !important; }
 html[data-uv2="on"] body:not(.standard-mode) :is(.glass-panel-runtime, [data-uv2-scope]) :is([class*="border-blue-"],[class*="border-violet-"],[class*="border-indigo-"],[class*="border-purple-"],[class*="border-cyan-"],[class*="border-sky-"],[class*="border-teal-"]) { border-color: rgba(247,244,233,.12) !important; }
 html[data-uv2="on"] body:not(.standard-mode) :is(.glass-panel-runtime, [data-uv2-scope]) :is([class*="text-emerald-"],[class*="text-green-"]) { color: rgba(160,205,190,.85) !important; }
 /* Primärknopf: weiß/blau → der eine goldene Knopf */
-html[data-uv2="on"] body:not(.standard-mode) .glass-panel-runtime button:is(.bg-white,.bg-blue-500,.bg-blue-600,.bg-violet-500,.bg-violet-600,.bg-indigo-500,.bg-indigo-600,.bg-cyan-500,.bg-emerald-500):not(:disabled):not(:has(p,h2,h3,h4,div)) {
-  background: linear-gradient(180deg,#E3BC63,#C9973A) !important; color: #050706 !important; border-radius: 999px !important; font-weight: 500 !important;
-}
 /* Radien: Karten flach, Pills rund */
 html[data-uv2="on"] body:not(.standard-mode) .glass-panel-runtime :is(.rounded-xl,.rounded-2xl,.rounded-3xl,[class*="rounded-[1"],[class*="rounded-[2"]):not(button) { border-radius: 10px !important; }
 html[data-uv2="on"] body:not(.standard-mode) .glass-panel-runtime :is(.shadow-lg,.shadow-xl,.shadow-2xl,[class*="shadow-[0_0"]) { box-shadow: none !important; }
@@ -61,7 +57,6 @@ html[data-uv2="on"] body:not(.standard-mode) .glass-panel-runtime ::selection { 
 html[data-uv2="on"] body:not(.standard-mode) .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(247,244,233,.12) !important; }
 
 /* ---------- Widgets (Home-Raster) ---------- */
-html[data-uv2="on"] body:not(.standard-mode) .react-grid-item > * { border-radius: 12px !important; }
 html[data-uv2="on"] body:not(.standard-mode) [data-widget-id]:not([data-widget-id="clock"]) { background-color: rgba(5,7,6,.58) !important; border-color: rgba(247,244,233,.1) !important; border-radius: 12px !important; box-shadow: none !important; }
 html[data-uv2="on"] body:not(.standard-mode) [data-widget-id] > .pointer-events-none.absolute { display: none; }
 html[data-uv2="on"] body:not(.standard-mode) .uv2-widget-label { font-family: var(--uv-mono) !important; font-size: 11.5px !important; letter-spacing: .08em !important; color: rgba(var(--uv-gold-rgb),.85) !important; }
@@ -537,8 +532,6 @@ html[data-uv2="on"] body:not(.standard-mode) [data-uv2-chat-stream] { padding: 4
 html[data-uv2="on"] body:not(.standard-mode) [data-uv2-msg="assistant"] > div,
 html[data-uv2="on"] body:not(.standard-mode) [data-uv2-msg="welcome"] > div { max-width: 100% !important; background: none !important; border: 0 !important; padding: 0 0 0 20px !important; border-radius: 0 !important;
   box-shadow: inset 1px 0 0 rgba(var(--uv-gold-rgb), .45); color: rgba(var(--uv-cream), .86) !important; font-size: 15px; line-height: 1.65; }
-html[data-uv2="on"] body:not(.standard-mode) [data-uv2-msg="assistant"] svg.lucide-bot,
-html[data-uv2="on"] body:not(.standard-mode) [data-uv2-msg="welcome"] svg.lucide-bot { display: none; }
 html[data-uv2="on"] body:not(.standard-mode) [data-uv2-msg="assistant"] > div::before,
 html[data-uv2="on"] body:not(.standard-mode) [data-uv2-msg="welcome"] > div::before { content: "MÔRA"; display: block; margin-bottom: 8px; font-family: var(--uv-mono); font-size: 11.5px; letter-spacing: .08em; color: var(--uv-gold); }
 html[data-uv2="on"] body:not(.standard-mode) [data-uv2-msg="welcome"] p:first-of-type { font-family: var(--uv-serif); font-size: 34px; line-height: 1.1; color: rgb(var(--uv-cream)); margin-bottom: 14px; }

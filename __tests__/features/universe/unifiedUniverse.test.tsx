@@ -193,8 +193,9 @@ describe('Ein Universe statt zwei + MÔRA-Größe im Dock', () => {
     const stone = screen.getByTestId('dock-mora');
     expect(stone).toBeInTheDocument();
     expect(stone.querySelector('.os-dock__stage')).toBeNull();
-    expect(screen.getByTestId('dock-ask-open')).toBeInTheDocument();
-    expect(within(screen.getByTestId('dock-ask-open')).getByText('MÔRA')).toBeInTheDocument();
+    // Block 1: eine MÔRA-Eingabe direkt im Pult.
+    expect(screen.getByTestId('deck-ask')).toBeInTheDocument();
+    expect(screen.getByLabelText('Sag MÔRA, was du willst')).toBeInTheDocument();
     expect(screen.queryByTestId('dock-active-count')).not.toBeInTheDocument();
     expect(screen.queryByTestId('dock-attention')).not.toBeInTheDocument();
     expect(screen.queryByTestId('dock-last-active')).not.toBeInTheDocument();

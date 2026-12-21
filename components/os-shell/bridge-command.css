@@ -10,9 +10,10 @@
   .os-shell[data-place=universe] .bridge__body .cockpit-queue li button { font-size:clamp(12.5px,.88vw,15px) }
   .os-shell[data-place=universe] .bridge__body .bridge-rail { scale:.92; transform-origin:left center }
 
+  /* (polish 2026-12-20: gilt auch für die Werkstatt-Brücke, dort standen Häkchen/Lesen sonst als leere Extrazeile) */
   /* Direkt arbeiten: Abhaken, Hier lesen, Termine */
-  .os-shell[data-place=universe] .bridge__body .cockpit-queue li { position:relative }
-  .os-shell[data-place=universe] .bridge__body .cockpit-queue li > button:is(.bridge-check,.bridge-peek) {
+  .os-shell:is([data-place=universe],[data-place=home]) .bridge__body .cockpit-queue li { position:relative }
+  .os-shell:is([data-place=universe],[data-place=home]) .bridge__body .cockpit-queue li > button:is(.bridge-check,.bridge-peek) {
     position:absolute; top:50%; translate:0 -50%; z-index:2; display:grid; place-items:center; padding:0;
     width:24px; min-width:0; height:24px; min-height:0; max-width:24px; border-radius:50%; cursor:pointer;
     color:#dff9ef; background:#0d1f2a99; border:1px solid #bff5e655; pointer-events:auto;
@@ -26,9 +27,9 @@
     &.bridge-peek { right:30px; opacity:0 }
     &.bridge-peek svg { opacity:1 }
   }
-  .os-shell[data-place=universe] .bridge__body .cockpit-queue li:is(:hover,:focus-within) > button.bridge-peek { opacity:1 }
-  .os-shell[data-place=universe] .bridge__deck li[data-checkable] > button:not(.bridge-check) { padding-left:38px }
-  .os-shell[data-place=universe] .bridge__deck li[data-checkable] > button:not(.bridge-check) i[data-late] { visibility:hidden }
+  .os-shell:is([data-place=universe],[data-place=home]) .bridge__body .cockpit-queue li:is(:hover,:focus-within) > button.bridge-peek { opacity:1 }
+  .os-shell:is([data-place=universe],[data-place=home]) .bridge__deck li[data-checkable] > button:not(.bridge-check) { padding-left:38px }
+  .os-shell:is([data-place=universe],[data-place=home]) .bridge__deck li[data-checkable] > button:not(.bridge-check) i[data-late] { visibility:hidden }
   .bridge__deck li[data-kind=event] button i.bridge-event__i { width:auto; height:auto; border-radius:0; display:grid; place-items:center; color:#bfefdf }
   .bridge__deck li[data-kind=event] button small { margin-left:auto; color:#bfefdf; font-size:12px; white-space:nowrap }
   .bridge-undo { position:absolute; right:6px; bottom:-18px; font:500 12px/1 var(--br-font); color:#d7fbef; background:#0d1f2acc;

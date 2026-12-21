@@ -1,107 +1,255 @@
-/* Die Abteilung von innen: Man steht im Planeten. Die Abteilung steht in der Mitte,
-   ihre Orte (Zu tun, Termine, Post, Dokumente), Ordner und Crew liegen als weiche Formen um sie herum.
-   Keine Kästen: Kiesel, Tropfen, Steine. Ergänzt workbench.css, Struktur und Testids bleiben. */
+/* Im Inneren des Planeten.
+   Man ist hineingegangen: Die Planetenwand wölbt sich rundum (Kugelschale, von innen beleuchtet),
+   in der Mitte glüht der Kern – Name und was hier braucht. Ringsum der Mantel: vier Kammern
+   (Zu tun, Termine, Post, Dokumente). Oben an der Kruste hängen die Ordner als Lichtknoten,
+   unten am Rand sitzt die Crew. Tag hell und warm in der Farbe des Planeten, Abend/Nacht Pflaume. */
 .ws-station.ws-world {
-  --w-ink:#f6f1f7; --w-mute:#cfc9d8; --w-jade:#b8f3df;
-  --w-glow:var(--pg,#8aa0d055); --w-glow-strong:var(--pg,#8aa0d088);
-  --w-orb-y:clamp(104px,15dvh,170px);
-  --w-gap:clamp(190px,13.5vw,270px); --w-nudge:0px; --w-pw:min(clamp(330px,27vw,540px),calc(50vw - var(--w-gap) - 18px));
+  --w-ink: var(--sa-ink, #3b2630); --w-mute: var(--sa-ink-soft, #7a6068); --w-line: color-mix(in srgb, var(--w-hue) 45%, #3b26301a);
+  --w-card: color-mix(in srgb, var(--w-hue) 14%, #fffaf6f2); --w-quiet: #ffffff5c;
+  --w-hue: #d9b8a8;
+  --w-wall: color-mix(in srgb, var(--w-hue) 62%, #efd6c8);
+  --w-rim: #fff7ef;
+  --w-air: color-mix(in srgb, var(--w-hue) 16%, #fff7f0);
+  --w-core: color-mix(in srgb, var(--w-hue) 45%, #ffe9c8);
   background:
-    radial-gradient(ellipse 58% 62% at 50% 34%,var(--w-glow-strong),transparent 74%),
-    radial-gradient(ellipse 110% 56% at 50% 108%,var(--w-glow-strong),transparent 70%),
-    linear-gradient(180deg,#171a2bf2,#1a1830f5 55%,#10172aee);
+    radial-gradient(circle at 50% 46%, var(--w-air) 0 34%, color-mix(in srgb, var(--w-wall) 70%, var(--w-air)) 62%, var(--w-wall) 82%, color-mix(in srgb, var(--w-wall) 80%, #5a3040) 100%), #f6e4da !important;
+  color: var(--w-ink);
+  overflow: hidden;
 }
-/* Raum: weite Ringe um die Mitte, ein weicher Boden, Licht aus dem Planeten */
-.ws-world__air { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:0 }
-.ws-world__air i { position:absolute; left:50%; top:46%; translate:-50% -50%; border-radius:50%; border:1px solid #ffffff12 }
-.ws-world__air i:nth-child(1) { width:min(78vw,1500px); height:min(62dvh,640px); border-color:#ffffff1c }
-.ws-world__air i:nth-child(2) { width:min(104vw,2000px); height:min(86dvh,900px); border-color:#ffffff0e }
-.ws-world__air i:nth-child(3) { top:auto; bottom:clamp(60px,9dvh,100px); translate:-50% 0; width:min(46vw,900px); height:min(22dvh,230px); border-color:#ffffff2e;
-  background:radial-gradient(ellipse,color-mix(in srgb,var(--w-glow) 140%,#ffffff10),transparent 72%); box-shadow:0 0 70px color-mix(in srgb,var(--w-glow) 80%,transparent) }
-.ws-world__air u { position:absolute; left:50%; bottom:-6%; width:min(86vw,1700px); height:34dvh; translate:-50% 0; border-radius:50%;
-  background:radial-gradient(ellipse,color-mix(in srgb,var(--w-glow) 90%,transparent),transparent 68%); filter:blur(8px) }
-
-@supports (color:rgb(from red r g b / .5)) { .ws-station.ws-world { --w-glow-strong:rgb(from var(--pg,#8aa0d0) r g b / .62) } }
-@media (min-width:1500px) { .ws-station.ws-world { --w-nudge:26px } }
-@media (min-width:1000px) and (max-width:1499px) and (min-height:620px) {
-  .ws-station.ws-world .ws-centre--low { width:min(330px,28vw); bottom:clamp(76px,10dvh,110px) }
-  .ws-station.ws-world .ws-day-list[data-filter=Alle] .ws-place[data-place=mail], .ws-station.ws-world .ws-day-list[data-filter=Alle] .ws-place[data-place=docs] { bottom:clamp(196px,27dvh,260px) }
+html[data-phase='lounge'] .ws-station.ws-world, html[data-phase='night'] .ws-station.ws-world {
+  --w-ink: #f6ecf0; --w-mute: #cbb8c6; --w-line: color-mix(in srgb, var(--w-hue) 30%, #ffffff14); --w-card: color-mix(in srgb, var(--w-hue) 12%, #22142aee); --w-quiet: #ffffff0f;
+  --w-wall: color-mix(in srgb, var(--w-hue) 30%, #140b1a);
+  --w-rim: #ffb59a;
+  --w-air: color-mix(in srgb, var(--w-hue) 16%, #24162b);
+  --w-core: color-mix(in srgb, var(--w-hue) 55%, #ffb59a);
+  background: radial-gradient(circle at 50% 46%, var(--w-air) 0 30%, color-mix(in srgb, var(--w-wall) 60%, var(--w-air)) 60%, var(--w-wall) 84%, #0d0712 100%), #1b1022 !important;
 }
-@media (min-width:1000px) and (min-height:620px) {
-  /* Mitte: die Abteilung selbst */
-  .ws-station.ws-world.ck-open--orbit .ck-open__core > .glass-orb,
-  .ws-station.ws-world.ck-open--orbit .ws-enter { top:var(--w-orb-y)!important; left:50%!important; z-index:7 }
-  .ws-station.ws-world.ck-open--orbit .ck-open__core > .glass-orb { transform:translate(-50%,-50%) scale(1.55)!important; filter:drop-shadow(0 0 38px var(--w-glow)) }
-  .ws-station.ws-world .ws-deck { position:absolute; inset:0; left:0; top:0; translate:none; width:auto; max-width:none; max-height:none;
-    padding:0; gap:0; overflow:visible; display:block; pointer-events:none; z-index:6 }
-  .ws-station.ws-world .ws-deck > *, .ws-station.ws-world .ws-centre > * { pointer-events:auto }
-  .ws-station.ws-world .ws-centre { position:absolute; left:50%; translate:-50% 0; width:min(440px,33vw); display:flex; flex-direction:column; align-items:center; pointer-events:none; text-align:center }
-  .ws-station.ws-world .ws-centre--top { top:calc(var(--w-orb-y) + 62px); gap:14px }
-  .ws-station.ws-world .ws-centre--low { bottom:clamp(84px,12dvh,124px); gap:10px; width:min(560px,32vw) }
-  .ws-station.ws-world .ws-deck__head { flex-direction:column; align-items:center; min-height:0; padding:0; gap:10px; text-align:center }
-  .ws-station.ws-world .ws-deck__title { align-items:center; flex:none }
-  .ws-station.ws-world .ws-deck__title h2 { font-size:clamp(22px,2vw,30px); font-weight:560; letter-spacing:-.03em; color:var(--w-ink); text-shadow:0 2px 22px #1c1330aa }
-  .ws-station.ws-world .ws-deck__title small { font-size:12.5px; color:var(--w-mute) }
-  .ws-station.ws-world .ws-day-search { width:min(300px,100%); text-align:center; border-radius:999px; background:#ffffff14; border:1px solid #ffffff30; backdrop-filter:blur(10px) }
-  .ws-station.ws-world .ws-day-room { border-radius:999px; background:linear-gradient(180deg,#d4f6e8,#a9e6d0); color:#173a30; font-weight:560; padding:8px 18px; box-shadow:0 0 28px #9cf2d055 }
-  .ws-station.ws-world .ws-day-filters { justify-content:center; gap:4px; margin:0 }
-  .ws-station.ws-world .ws-day-filters button { min-height:36px; padding:5px 13px; font-size:13.5px; color:var(--w-mute); border-radius:999px }
-  .ws-station.ws-world .ws-day-filters button[aria-pressed=true] { background:#ffffff26; color:#fff; box-shadow:inset 0 0 0 1px #ffffff40 }
+.ws-world__air { display: none; }
 
-  /* Orte */
-  .ws-station.ws-world .ws-day-list { position:absolute; inset:0; max-height:none; overflow:visible; display:block; pointer-events:none }
-  .ws-station.ws-world .ws-place { position:absolute; width:var(--w-pw); pointer-events:auto; color:var(--w-ink);
-    padding:20px clamp(30px,2.6vw,48px) 26px;
-    background:radial-gradient(120% 140% at 20% 0%,var(--w-glow-strong),#161b33c4 70%);
-    border:1px solid #ffffff2b; backdrop-filter:blur(20px) saturate(1.2);
-    box-shadow:inset 0 1px 0 #ffffff38,inset 0 -18px 40px #0a0d1c40,0 34px 60px -24px #04061299;
-    transition:translate .5s cubic-bezier(.2,.7,.2,1),opacity .4s }
-  .ws-station.ws-world .ws-day-list[data-filter=Alle] .ws-place[data-place=tasks] { right:calc(50% + var(--w-gap)); top:clamp(76px,12dvh,140px); border-radius:70px 130px 90px 150px / 80px 70px 120px 90px; transform:perspective(1300px) rotateY(6deg) }
-  .ws-station.ws-world .ws-day-list[data-filter=Alle] .ws-place[data-place=events] { left:calc(50% + var(--w-gap)); top:clamp(76px,12dvh,140px); border-radius:130px 70px 150px 90px / 70px 80px 90px 120px; transform:perspective(1300px) rotateY(-6deg) }
-  .ws-station.ws-world .ws-day-list[data-filter=Alle] .ws-place[data-place=mail] { right:calc(50% + var(--w-gap) - var(--w-nudge)); bottom:clamp(170px,25dvh,250px); border-radius:150px 90px 70px 130px / 90px 120px 80px 70px; transform:perspective(1300px) rotateY(8deg) }
-  .ws-station.ws-world .ws-day-list[data-filter=Alle] .ws-place[data-place=docs] { left:calc(50% + var(--w-gap) - var(--w-nudge)); bottom:clamp(170px,25dvh,250px); border-radius:90px 150px 130px 70px / 120px 90px 70px 80px; transform:perspective(1300px) rotateY(-8deg) }
-  /* Ein Ort aufgefaltet: er tritt in die Mitte, die anderen treten zurück */
-  .ws-station.ws-world .ws-day-list:not([data-filter=Alle]) .ws-place { left:50%; translate:-50% 0; width:min(760px,60vw);
-    top:calc(var(--w-orb-y) + 62px + 246px); bottom:auto; max-height:calc(100dvh - var(--w-orb-y) - 62px - 246px - clamp(168px,22dvh,214px)); min-height:0; display:flex; flex-direction:column;
-    border-radius:130px 210px 150px 200px / 90px 100px 120px 110px; padding-top:22px; padding-bottom:30px }
-  .ws-station.ws-world .ws-day-list:not([data-filter=Alle]) .ws-place__items { overflow:auto; min-height:0; scrollbar-width:thin; padding-right:4px }
-  .ws-station.ws-world .ws-day-empty { position:absolute; left:50%; top:46%; translate:-50% 0; margin:0; padding:14px 26px; border-radius:999px; background:#0e1222aa; pointer-events:auto; color:var(--w-mute) }
+/* ── Dieser eine Planet von innen ─────────────────────────────────────────────
+   Jede Glasart hat ihre Farbe; die Wand ist dasselbe Glas, das man im Universe von außen sieht. */
+.ws-station.ws-world[data-glass=bluegrey]  { --w-hue: #8fa9bd; }
+.ws-station.ws-world[data-glass=lavender]  { --w-hue: #b4a0dc; }
+.ws-station.ws-world[data-glass=sage]      { --w-hue: #98bd9a; }
+.ws-station.ws-world[data-glass=champagne] { --w-hue: #e3c58f; }
+.ws-station.ws-world[data-glass=paleblue]  { --w-hue: #94c3ea; }
+
+.ws-station.ws-world .ws-shell { position: absolute; inset: 0; pointer-events: none; z-index: 2; overflow: hidden; contain: strict; }
+/* Das Glas, riesig: man sieht nur noch seine gewölbte Innenhaut. */
+.ws-station.ws-world .ws-shell__skin { position: absolute; left: 50%; top: 48%; width: max(118vw, 136vh); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
+  background: var(--skin-day) center / cover no-repeat; opacity: .9; animation: ws-turn 360s linear infinite;
+  -webkit-mask: radial-gradient(circle, #000 56%, transparent 71%); mask: radial-gradient(circle, #000 56%, transparent 71%); }
+html[data-phase='lounge'] .ws-station.ws-world .ws-shell__skin, html[data-phase='night'] .ws-station.ws-world .ws-shell__skin { background-image: var(--skin-night); opacity: 1; }
+.ws-station.ws-world .ws-shell i { position: absolute; left: 50%; border-radius: 50%; translate: -50% -50%; }
+/* Die Wand: Innenkante der Kugel, die Ecken liegen schon im Glas. */
+.ws-station.ws-world .ws-shell__wall { top: 48%; width: max(108vw, 124vh); aspect-ratio: 1;
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--w-wall) 72%, transparent), inset 0 0 0 1.5px color-mix(in srgb, var(--w-rim) 75%, transparent), inset 0 0 0 7px color-mix(in srgb, var(--w-hue) 18%, transparent), inset 0 0 16vmax color-mix(in srgb, var(--w-wall) 80%, transparent); }
+/* Breitenkreise: zwei Horizonte, die sich um einen herum krümmen. */
+.ws-station.ws-world .ws-shell__lat { top: 84%; width: 150vw; height: 56vh; border: 1.5px solid transparent; border-top-color: color-mix(in srgb, var(--w-rim) 55%, transparent); }
+.ws-station.ws-world .ws-shell__lat::after { content: ''; position: absolute; inset: -16vh 10vw auto; height: 56vh; border-radius: 50%; border-top: 1px solid color-mix(in srgb, var(--w-rim) 30%, transparent); }
+.ws-station.ws-world .ws-shell__lat::before { content: ''; position: absolute; left: 50%; top: -96vh; width: 1px; height: 96vh; background: linear-gradient(transparent, color-mix(in srgb, var(--w-rim) 30%, transparent) 40%, transparent); }
+/* Kernlicht */
+.ws-station.ws-world .ws-shell__glow { top: 47%; width: min(78vmin, 760px); aspect-ratio: 1; background: radial-gradient(circle, color-mix(in srgb, var(--w-core) 75%, transparent) 0, transparent 66%); filter: blur(12px); animation: ws-breathe 9s ease-in-out infinite; }
+/* Abteilungen mit eigenem Material tragen ihren Lichtring auch innen – als Band quer über den Himmel. */
+.ws-station.ws-world .ws-shell__band { top: 30%; width: 180vw; height: 30vh; rotate: -12deg; border: 2px solid transparent; border-bottom-color: color-mix(in srgb, var(--w-rim) 60%, var(--w-hue)); filter: drop-shadow(0 0 8px var(--w-hue)); }
+/* Schwebendes Licht im Inneren */
+.ws-station.ws-world .ws-shell__motes b { position: absolute; left: calc(6% + var(--i) * 6.7%); bottom: -10px; width: 4px; height: 4px; border-radius: 50%; background: var(--w-rim); box-shadow: 0 0 10px 2px color-mix(in srgb, var(--w-core) 80%, transparent); opacity: 0;
+  animation: ws-rise calc(16s + var(--i) * 1.3s) linear infinite; animation-delay: calc(var(--i) * -2.1s); }
+@keyframes ws-rise { 0% { translate: 0 0; opacity: 0; } 12% { opacity: .8; } 80% { opacity: .5; } 100% { translate: calc(sin(var(--i)) * 60px) -92vh; opacity: 0; } }
+@keyframes ws-turn { to { rotate: 360deg; } }
+
+/* Kernanzeige: Messringe um den Kern, die Last zeigt, wie viel hier braucht. */
+.ws-station.ws-world .ws-core { position: relative; isolation: isolate; }
+.ws-station.ws-world .ws-hud { position: absolute; left: 50%; top: 50%; width: 132%; aspect-ratio: 1; translate: -50% -50%; z-index: -1; pointer-events: none; overflow: visible;
+  -webkit-mask: radial-gradient(ellipse 39% 42% at 50% 50%, transparent 97%, #000 100%); mask: radial-gradient(ellipse 39% 42% at 50% 50%, transparent 97%, #000 100%); }
+.ws-station.ws-world .ws-hud circle { fill: none; }
+.ws-station.ws-world .ws-hud__ticks { stroke: color-mix(in srgb, var(--w-ink) 35%, transparent); stroke-width: 1.6; stroke-dasharray: .4 3.37; transform-origin: center; animation: ws-turn 120s linear infinite; }
+.ws-station.ws-world .ws-hud__ring { stroke: color-mix(in srgb, var(--w-ink) 14%, transparent); stroke-width: .35; }
+.ws-station.ws-world .ws-hud__dash { stroke: color-mix(in srgb, var(--w-hue) 70%, var(--w-ink)); stroke-width: .5; stroke-dasharray: 8 4 1 4; opacity: .55; transform-origin: center; animation: ws-turn 80s linear infinite reverse; }
+.ws-station.ws-world .ws-hud__load { stroke: var(--sa-accent, #c8664a); stroke-width: 1.4; stroke-linecap: round; transform: rotate(-90deg); filter: drop-shadow(0 0 2px var(--sa-accent, #c8664a)); }
+.ws-station.ws-world .ws-hud__label { font: 500 4.2px var(--sa-font-mono, monospace); letter-spacing: .32em; fill: var(--w-mute); }
+html[data-phase='lounge'] .ws-station.ws-world .ws-hud__load, html[data-phase='night'] .ws-station.ws-world .ws-hud__load { stroke: #ffb59a; filter: drop-shadow(0 0 2px #ffb59a); }
+@keyframes ws-breathe { 50% { scale: 1.035; opacity: .85; } }
+
+/* Der Glasplanet von außen wird hier nicht mehr gezeigt: man ist ja drin. Der Eintritt in den Arbeitsraum sitzt im Kern. */
+.ws-station.ws-world.ck-open--orbit .ck-open__core, .ws-station.ws-world.ck-open--orbit .ws-enter { display: none !important; }
+
+.ws-station.ws-world .ws-deck.ws-deck--core {
+  position: absolute; inset: 0; z-index: 6; margin: 0; padding: 70px clamp(16px, 3vw, 48px) 96px; width: auto; max-width: none; max-height: none; translate: none;
+  display: grid; gap: 14px clamp(14px, 2vw, 28px); overflow: auto; scrollbar-width: thin;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 460px) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-areas: 'crust crust crust' 'tasks core mail' 'events core docs' 'rim rim rim';
+}
+.ws-station.ws-world .ws-mantle { display: contents; }
+/* Leere Fläche im Inneren lässt Klicks durch (Zurück-Knopf, Szene); nur Kammern, Kern, Kruste und Rand greifen. */
+.ws-station.ws-world .ws-deck.ws-deck--core { pointer-events: none; }
+.ws-station.ws-world .ws-deck--core :is(.ws-crust, .ws-core, .ws-place, .ws-rim, .ws-day-empty) { pointer-events: auto; }
+.ws-station.ws-world .ws-deck--core :is(.ws-crust, .ws-rim) { pointer-events: none; }
+.ws-station.ws-world .ws-deck--core :is(.ws-crust, .ws-rim) :is(button, a, input, [role=button], .ws-crew__chip) { pointer-events: auto; }
+
+/* Kruste: Ordner als Lichtknoten auf einem Bogen */
+.ws-station.ws-world .ws-crust { grid-area: crust; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.ws-station.ws-world .ws-folder-map { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px; max-height: none; padding: 0; margin: 0; border: 0; overflow: visible; }
+.ws-station.ws-world .ws-folder-map button { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 5px 14px 5px 10px; border-radius: 999px; background: var(--w-quiet); border: 1px solid var(--w-line); color: var(--w-ink); font-size: 13px; backdrop-filter: blur(10px); }
+/* Bogen: die äußeren Knoten sinken ein wenig – die Kruste ist gekrümmt. */
+.ws-station.ws-world .ws-folder-map button:nth-child(4n+1) { translate: 0 10px; }
+.ws-station.ws-world .ws-folder-map button:nth-child(4n+2) { translate: 0 3px; }
+.ws-station.ws-world .ws-folder-map button:nth-child(4n+4) { translate: 0 6px; }
+.ws-station.ws-world .ws-folder-map button:enabled:hover { background: var(--w-card); }
+.ws-station.ws-world .ws-folder-map button[aria-pressed=true] { border-color: var(--sa-accent, #c8664a); }
+.ws-station.ws-world .ws-folder-map__node { width: 9px; height: 9px; border-radius: 50%; background: var(--w-core); box-shadow: 0 0 10px var(--w-core); }
+.ws-station.ws-world .ws-deck__tools { display: flex; justify-content: center; gap: 6px 14px; margin: 0; }
+.ws-station.ws-world .ws-deck__tools button { border: 0; background: none; color: var(--w-mute); font-size: 12px; padding: 3px 6px; min-height: 0; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--w-line); }
+
+/* Kern */
+.ws-station.ws-world .ws-core { grid-area: core; align-self: center; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; min-height: 0; padding: 30px 26px 24px;
+  border-radius: 50% 50% 46% 46% / 30% 30% 24% 24%;
+  background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--w-core) 30%, var(--w-card)) 0, var(--w-card) 70%), var(--w-card);
+  border: 1px solid color-mix(in srgb, var(--w-core) 50%, transparent);
+  box-shadow: 0 0 0 10px color-mix(in srgb, var(--w-core) 10%, transparent), 0 0 80px -10px color-mix(in srgb, var(--w-core) 70%, transparent), 0 30px 60px -40px rgba(60, 30, 40, .5);
+  backdrop-filter: blur(20px) saturate(1.15); }
+.ws-station.ws-world .ws-deck__eyebrow { display: block; font: 400 10.5px var(--sa-font-mono, monospace); letter-spacing: .2em; text-transform: uppercase; color: var(--w-mute); }
+.ws-station.ws-world .ws-deck__title { display: flex; flex-direction: column; align-items: center; flex: none; }
+.ws-station.ws-world .ws-deck__title h2 { margin: 0; font: italic 500 clamp(32px, 3vw, 46px)/1.05 var(--sa-font-display, serif); letter-spacing: 0; color: var(--w-ink); text-shadow: none; }
+.ws-station.ws-world .ws-deck__title small { font-size: 13px; color: var(--w-mute); }
+.ws-station.ws-world .ws-day-room { border: 0; border-radius: 999px; padding: 8px 18px; background: var(--w-ink); color: var(--sa-cream, #fff6ef); font: 600 13px var(--sa-font-body, system-ui); box-shadow: 0 10px 24px -14px rgba(60, 30, 40, .6); }
+html[data-phase='lounge'] .ws-station.ws-world .ws-day-room, html[data-phase='night'] .ws-station.ws-world .ws-day-room { color: #2a1a30; }
+.ws-station.ws-world .ws-needs { width: 100%; text-align: left; }
+.ws-station.ws-world .ws-needs h3, .ws-station.ws-world .ws-place h3 { margin: 0 0 8px; font: 400 10.5px var(--sa-font-mono, monospace); letter-spacing: .18em; text-transform: uppercase; color: var(--w-mute); }
+.ws-station.ws-world .ws-needs h3 { text-align: center; }
+.ws-station.ws-world .ws-core ul.needs > li { background: var(--w-quiet); }
+.ws-station.ws-world .ws-core__calm { margin: 4px 0; color: var(--w-mute); font: italic 400 16px var(--sa-font-display, serif); }
+.ws-station.ws-world .ws-panel__bar { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+.ws-station.ws-world .ws-day-search { width: 100%; height: 38px; padding: 0 16px; border-radius: 999px; text-align: center; background: var(--w-quiet); border: 1px solid var(--w-line); color: var(--w-ink); font-size: 14px; }
+.ws-station.ws-world .ws-day-search::placeholder { color: var(--w-mute); }
+.ws-station.ws-world .ws-day-filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; margin: 0; padding: 3px; border-radius: 999px; background: var(--w-quiet); border: 1px solid var(--w-line); }
+.ws-station.ws-world .ws-day-filters button { min-height: 30px; padding: 4px 12px; border: 0; border-radius: 999px; background: transparent; color: var(--w-mute); font-size: 12.5px; }
+.ws-station.ws-world .ws-day-filters button[aria-pressed=true] { background: var(--w-ink); color: var(--sa-cream, #fff6ef); box-shadow: none; }
+html[data-phase='lounge'] .ws-station.ws-world .ws-day-filters button[aria-pressed=true], html[data-phase='night'] .ws-station.ws-world .ws-day-filters button[aria-pressed=true] { color: #2a1a30; }
+
+/* Mantel: vier Kammern, je zur Mitte hin gerundet */
+.ws-station.ws-world .ws-place { position: static; width: auto; translate: none; transform: none; min-height: 0; overflow: auto; scrollbar-width: thin; padding: 18px 18px 12px; background: var(--w-card); border: 1px solid var(--w-line); color: var(--w-ink); backdrop-filter: blur(18px) saturate(1.2); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--w-rim) 70%, transparent), inset 0 0 30px -12px color-mix(in srgb, var(--w-hue) 60%, transparent), 0 18px 40px -28px rgba(40, 30, 50, .5); }
+.ws-station.ws-world .ws-place[data-place=tasks]  { grid-area: tasks;  border-radius: 40px 26px 90px 26px; align-self: end; }
+.ws-station.ws-world .ws-place[data-place=mail]   { grid-area: mail;   border-radius: 26px 40px 26px 90px; align-self: end; }
+.ws-station.ws-world .ws-place[data-place=events] { grid-area: events; border-radius: 26px 90px 26px 40px; align-self: start; }
+.ws-station.ws-world .ws-place[data-place=docs]   { grid-area: docs;   border-radius: 90px 26px 40px 26px; align-self: start; }
+.ws-station.ws-world .ws-place[data-place=tasks], .ws-station.ws-world .ws-place[data-place=events] { margin-right: -6px; }
+.ws-station.ws-world .ws-place[data-place=mail], .ws-station.ws-world .ws-place[data-place=docs] { margin-left: -6px; }
+.ws-station.ws-world .ws-mantle:not([data-filter=Alle]) .ws-place { grid-area: tasks / tasks / events / tasks; align-self: start; max-height: 100%; border-radius: 40px 26px 26px 40px; }
+.ws-station.ws-world .ws-place header { display: flex; align-items: baseline; gap: 8px; margin: 0 0 6px; padding: 0 4px; }
+.ws-station.ws-world .ws-place header h3 { margin: 0; }
+.ws-station.ws-world .ws-place header b { font: 500 11px/1 var(--sa-font-mono, monospace); color: var(--w-mute); background: none; padding: 0; }
+.ws-station.ws-world .ws-place__more { margin-left: auto; min-height: 0 !important; padding: 3px 10px !important; font-size: 12px !important; color: var(--w-ink) !important; background: var(--w-quiet) !important; border: 1px solid var(--w-line) !important; border-radius: 999px; }
+.ws-station.ws-world .ws-place__items { display: flex; flex-direction: column; gap: 2px; }
+.ws-station.ws-world .ws-place__items button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 42px; padding: 7px 10px; border: 0; border-radius: 14px; background: transparent; color: var(--w-ink); font: 450 14px/1.3 var(--sa-font-body, system-ui); text-align: left; cursor: pointer; transition: background .18s; }
+.ws-station.ws-world .ws-place__items button:enabled:hover { background: var(--w-quiet); }
+.ws-station.ws-world .ws-place__items button:disabled { opacity: .55; cursor: default; }
+.ws-station.ws-world .ws-place__items button span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
+.ws-station.ws-world .ws-place__items button small { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--w-mute); }
+.ws-station.ws-world .ws-place__items p { margin: 0; padding: 8px 10px; color: var(--w-mute); font-size: 13px; }
+.ws-station.ws-world .ws-day-empty { grid-area: tasks; margin: 0; padding: 14px 4px; color: var(--w-mute); }
+
+.ws-station.ws-world ul.needs strong { color: var(--w-ink); }
+.ws-station.ws-world ul.needs small { color: var(--w-mute); }
+.ws-station.ws-world .ws-place[data-place=docs] { padding-left: 36px; }
+.ws-station.ws-world .ws-place[data-place=events] { padding-right: 36px; }
+
+/* Rand: die Crew */
+.ws-station.ws-world .ws-rim { grid-area: rim; display: flex; justify-content: center; }
+.ws-station.ws-world .ws-crew { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; border: 0; padding: 0; min-height: 0; overflow: visible; }
+.ws-station.ws-world .ws-crew__chip { background: var(--w-quiet); border: 1px solid var(--w-line); color: var(--w-ink); border-radius: 999px; }
+.ws-station.ws-world .ws-crew__chip small { color: var(--w-mute); }
+
+/* Niedrige Bildschirme: Kruste und Kern rücken zusammen, die Messringe bleiben nur als Bogen ohne Schrift. */
+@media (max-height: 820px) and (min-width: 1100px) {
+  .ws-station.ws-world .ws-deck.ws-deck--core { padding-top: 62px; padding-bottom: 84px; row-gap: 10px; }
+  .ws-station.ws-world .ws-crust { gap: 2px; }
+  .ws-station.ws-world .ws-folder-map button { min-height: 28px; padding: 3px 12px 3px 9px; }
+  .ws-station.ws-world .ws-folder-map button:nth-child(n) { translate: none; }
+  .ws-station.ws-world .ws-core { padding: 20px 22px 18px; gap: 8px; }
+  .ws-station.ws-world .ws-deck__title h2 { font-size: 34px; }
+  .ws-station.ws-world .ws-hud { width: 116%; }
+  .ws-station.ws-world .ws-hud__label { display: none; }
+  .ws-station.ws-world .ws-place { padding-top: 14px; }
+  .ws-station.ws-world .ws-place__items button { min-height: 36px; padding: 5px 10px; }
 }
 
-.ws-station.ws-world .ws-place header { display:flex; align-items:baseline; gap:10px; margin:0 0 8px; padding:0 4px }
-.ws-station.ws-world .ws-place h3 { margin:0; font:560 15px/1.2 var(--br-font,system-ui); letter-spacing:.01em; color:var(--w-ink) }
-.ws-station.ws-world .ws-place header b { font:500 12px/1 var(--br-font,system-ui); color:var(--w-jade); background:#b8f3df1f; border-radius:999px; padding:3px 8px }
-.ws-station.ws-world .ws-place__more { margin-left:auto; min-height:0!important; padding:4px 11px!important; font-size:12px!important; color:var(--w-jade)!important; background:#b8f3df1a!important; border-radius:999px }
-.ws-station.ws-world .ws-place__items { display:flex; flex-direction:column; gap:3px }
-.ws-station.ws-world .ws-place__items button { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px; width:100%; min-height:40px; padding:6px 14px;
-  border-radius:999px; background:#ffffff0d; border:0; color:var(--w-ink); font:480 15px/1.25 var(--br-font,system-ui); text-align:left; cursor:pointer; transition:background .18s }
-.ws-station.ws-world .ws-place__items button:enabled:hover { background:#ffffff22 }
-.ws-station.ws-world .ws-place__items button:disabled { opacity:.55; cursor:default }
-.ws-station.ws-world .ws-place__items button span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
-.ws-station.ws-world .ws-place__items button small { max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; color:var(--w-mute) }
-.ws-station.ws-world .ws-place__items p { margin:0; padding:8px 14px; color:var(--w-mute); font-size:13px }
-
-/* Ordner als Steine, Crew als Gruppe an der Mitte */
-.ws-station.ws-world .ws-deck__folders { display:flex; flex-direction:column; align-items:center; gap:8px; width:100% }
-.ws-station.ws-world .ws-folder-map { display:flex; flex-direction:row; flex-wrap:wrap; justify-content:center; gap:8px; max-height:none; padding:0; border:0; margin:0; overflow:visible }
-.ws-station.ws-world .ws-folder-map button { min-height:36px; padding:6px 16px 6px 12px; border-radius:58% 42% 52% 48% / 52% 48% 52% 48%; background:#ffffff17; border:1px solid #ffffff26; color:var(--w-ink); font-size:13px; backdrop-filter:blur(10px) }
-.ws-station.ws-world .ws-folder-map button:enabled:hover { background:#ffffff2e }
-.ws-station.ws-world .ws-folder-map button[aria-pressed=true] { background:#b8f3df33; border-color:#b8f3df88 }
-.ws-station.ws-world .ws-deck__tools { gap:6px 12px; margin:0 }
-.ws-station.ws-world .ws-deck__tools button { border:0; background:none; color:var(--w-mute); font-size:12px; padding:3px 8px; min-height:0; text-decoration:underline; text-underline-offset:3px; text-decoration-color:#ffffff40 }
-.ws-station.ws-world .ws-crew { justify-content:center; flex-wrap:wrap; border:0; padding:2px 0; min-height:0; overflow:visible }
-.ws-station.ws-world .ws-crew__chip { background:#ffffff12; border:1px solid #ffffff1f; color:var(--w-ink); border-radius:999px }
-
-/* Schmal oder niedrig: die Orte liegen untereinander, die Mitte oben */
-@media (max-width:999px), (max-height:619px) {
-  .ws-station.ws-world .ws-deck { position:absolute; inset:0; overflow:auto; display:flex; flex-direction:column; gap:14px; padding:clamp(86px,12dvh,120px) 16px 130px; max-height:none; translate:none; left:0; top:0; width:auto; pointer-events:auto }
-  .ws-station.ws-world .ws-centre, .ws-station.ws-world .ws-day-list { position:static; translate:none; width:auto; display:flex; flex-direction:column; align-items:center; gap:12px }
-  .ws-station.ws-world .ws-day-list { align-items:stretch; max-height:none; overflow:visible }
-  .ws-station.ws-world .ws-place { position:static; padding:16px 26px 20px; border-radius:44px 60px 48px 56px / 40px 50px 44px 52px; background:radial-gradient(130% 150% at 22% 0%,color-mix(in srgb,var(--w-glow) 120%,#ffffff12),#12162a99 64%),#0e1222aa; border:1px solid #ffffff24; color:var(--w-ink) }
-  .ws-station.ws-world .ws-deck__head { align-items:center; padding:0; flex-direction:column; text-align:center }
-  .ws-station.ws-world .ws-deck__title { padding:0; min-width:0; min-height:0 }
-  .ws-station.ws-world.ck-open--orbit .ck-open__core > .glass-orb, .ws-station.ws-world.ck-open--orbit .ws-enter { top:68px!important; left:50%!important }
-  .ws-station.ws-world.ck-open--orbit .ck-open__core > .glass-orb { transform:translate(-50%,-50%) scale(.9)!important }
-  .ws-station.ws-world .ws-centre--top { padding-top:30px }
+/* Schmal: Kern oben, Kammern darunter. */
+@media (max-width: 1099px) {
+  .ws-station.ws-world .ws-deck.ws-deck--core { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: auto;
+    grid-template-areas: 'crust crust' 'core core' 'tasks mail' 'events docs' 'rim rim'; }
+  .ws-station.ws-world .ws-core { justify-self: center; width: min(520px, 100%); }
 }
-@media (prefers-reduced-motion:reduce) { .ws-station.ws-world .ws-place { transition:none } }
+@media (max-width: 699px) {
+  .ws-station.ws-world .ws-deck.ws-deck--core { grid-template-columns: 1fr; grid-template-areas: 'crust' 'core' 'tasks' 'mail' 'events' 'docs' 'rim'; padding: 64px 12px 120px; }
+  .ws-station.ws-world .ws-place { margin: 0 !important; border-radius: 28px !important; }
+  .ws-station.ws-world .ws-core { border-radius: 36px; }
+}
+@media (prefers-reduced-motion: reduce) { .ws-station.ws-world :is(.ws-shell i, .ws-shell__skin, .ws-shell__motes b, .ws-hud circle) { animation: none; } .ws-station.ws-world .ws-shell__motes { display: none; } .ws-station.ws-world .ws-place__items button { transition: none; } }
+
+/* Die Nahansicht (Ordner, Dokument, Aufgabe) im Inneren: kein eckiger Kasten, sondern eine Glaslinse aus demselben Planeten. */
+html .ck-universe-unified > .ws-surface.ws-surface {
+  border-radius: 40px !important; overflow: hidden;
+  background: linear-gradient(170deg, #fffaf6f5, #fbf1eaf0) !important;
+  border: 1px solid #ffffffcc !important;
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 10px #ffffff2e, 0 40px 90px -40px rgba(60, 30, 40, .55) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.2); backdrop-filter: blur(24px) saturate(1.2);
+}
+html .ck-universe-unified > .ws-surface.ws-surface :is(.ws-morph, .ws-face) { border-radius: 40px !important; }
+html:is([data-phase='lounge'], [data-phase='night']) .ck-universe-unified > .ws-surface.ws-surface {
+  background: linear-gradient(170deg, #2c1c34f2, #1f1427f0) !important; border-color: #ffffff1f !important;
+  box-shadow: inset 0 1px 0 #ffffff22, 0 0 0 10px #ffb59a10, 0 40px 90px -40px #000 !important;
+}
+
+/* Ruhe im Inneren: keine Breitenkreise, keine gestrichelten Messringe – nur die Wand, das Kernlicht und der Lastbogen. */
+.ws-station.ws-world :is(.ws-shell__lat, .ws-shell__band) { display: none; }
+.ws-station.ws-world .ws-hud :is(.ws-hud__ticks, .ws-hud__dash) { display: none; }
+.ws-station.ws-world .ws-hud__ring { stroke: color-mix(in srgb, var(--w-hue) 40%, transparent); stroke-width: .6; }
+.ws-station.ws-world .ws-shell__skin { opacity: .7; filter: blur(1.2px) saturate(.9); }
+html:is([data-phase='lounge'], [data-phase='night']) .ws-station.ws-world .ws-shell__skin { opacity: .85; filter: blur(1px); }
+
+/* MÔRA leibhaftig im Planeten: neben dem Kern, warm beleuchtet, mit Schatten am Boden – kein Hologramm. */
+.ws-station.ws-world .ws-core { overflow: visible; }
+.ws-station.ws-world .ws-mora { position: absolute; left: -64px; top: 10px; z-index: 3; display: flex; align-items: flex-start; gap: 4px; padding: 0; border: 0; background: none; color: var(--w-ink); text-align: left; cursor: pointer; animation: ws-mora-in .9s .35s cubic-bezier(.2, .8, .2, 1) both; }
+.ws-station.ws-world .ws-mora__figure { position: relative; display: block; filter: drop-shadow(0 14px 18px rgba(40, 60, 40, .35)) drop-shadow(0 0 22px color-mix(in srgb, var(--w-core) 60%, transparent)); animation: ws-mora-float 6s ease-in-out infinite; }
+.ws-station.ws-world .ws-mora__figure::after { content: ''; position: absolute; left: 18%; right: 18%; bottom: -16px; height: 10px; border-radius: 50%; background: radial-gradient(closest-side, rgba(40, 30, 30, .28), transparent); animation: ws-mora-shadow 6s ease-in-out infinite; }
+.ws-station.ws-world .ws-mora__say { display: grid; gap: 1px; max-width: 200px; margin-top: 10px; padding: 9px 13px; border-radius: 18px 18px 18px 4px; background: var(--w-card); border: 1px solid var(--w-line); box-shadow: 0 12px 30px -18px rgba(40, 30, 40, .5); }
+.ws-station.ws-world .ws-mora__say b { font: italic 500 16px/1.2 var(--sa-font-display, serif); }
+.ws-station.ws-world .ws-mora__say small { font-size: 12px; color: var(--w-mute); line-height: 1.35; }
+.ws-station.ws-world .ws-mora:hover .ws-mora__say { border-color: var(--sa-accent, #c8664a); }
+.ws-station.ws-world .ws-mora:focus-visible { outline: 2px solid var(--sa-accent, #c8664a); outline-offset: 6px; border-radius: 20px; }
+@keyframes ws-mora-in { from { opacity: 0; translate: -14px 10px; filter: blur(6px); } }
+@keyframes ws-mora-float { 50% { translate: 0 -5px; } }
+@keyframes ws-mora-shadow { 50% { scale: .86; opacity: .7; } }
+
+/* Hineingehen fühlt sich wie Eintauchen an: Wand, Kern und Kammern kommen gestaffelt. */
+.ws-station.ws-world .ws-shell { animation: ws-dive .9s cubic-bezier(.2, .8, .2, 1) both; }
+.ws-station.ws-world .ws-core { animation: ws-rise .7s .12s cubic-bezier(.2, .8, .2, 1) both; }
+.ws-station.ws-world .ws-place { animation: ws-rise .7s cubic-bezier(.2, .8, .2, 1) both; }
+.ws-station.ws-world .ws-place[data-place=tasks] { animation-delay: .2s; } .ws-station.ws-world .ws-place[data-place=mail] { animation-delay: .26s; }
+.ws-station.ws-world .ws-place[data-place=events] { animation-delay: .32s; } .ws-station.ws-world .ws-place[data-place=docs] { animation-delay: .38s; }
+.ws-station.ws-world :is(.ws-crust, .ws-rim) { animation: ws-rise .7s .44s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes ws-dive { from { opacity: 0; scale: 1.12; filter: blur(10px); } }
+@keyframes ws-rise { from { opacity: 0; translate: 0 14px; filter: blur(4px); } }
+@media (max-width: 1099px) { .ws-station.ws-world .ws-mora { position: relative; left: auto; top: auto; margin: -6px 0 4px; } }
+@media (prefers-reduced-motion: reduce) { .ws-station.ws-world :is(.ws-mora, .ws-mora__figure, .ws-mora__figure::after, .ws-shell, .ws-core, .ws-place, .ws-crust, .ws-rim) { animation: none; } }
+
+/* Übersicht: eine klare Rangfolge im Kern. MÔRA steht oben im Kern als eine Zeile (kein Sprechblasen-Deckel über dem Titel),
+   leere Kammern schrumpfen, die Wand hat keine Linien, die HUD-Schrift wird zur leisen Randnotiz. */
+.ws-station.ws-world .ws-mora { position: static; align-self: center; margin: 0 auto 6px; gap: 8px; align-items: center; animation-delay: .5s; }
+.ws-station.ws-world .ws-mora__figure { filter: drop-shadow(0 6px 8px rgba(40, 60, 40, .3)) drop-shadow(0 0 12px color-mix(in srgb, var(--w-core) 60%, transparent)); }
+.ws-station.ws-world .ws-mora__figure::after { bottom: -8px; height: 6px; }
+.ws-station.ws-world .ws-mora__say { margin: 0; padding: 0; max-width: none; border: 0; background: none; box-shadow: none; display: flex; gap: 6px; align-items: baseline; }
+.ws-station.ws-world .ws-mora__say b { font-size: 15px; }
+.ws-station.ws-world .ws-mora__say small { font-size: 12.5px; }
+.ws-station.ws-world .ws-mora:hover .ws-mora__say b { color: var(--sa-accent, #c8664a); }
+.ws-station.ws-world .ws-place[data-count='0'] { align-self: start; min-height: 0; opacity: .72; }
+.ws-station.ws-world .ws-place[data-count='0'] .ws-place__items { display: none; }
+.ws-station.ws-world .ws-shell__wall { box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--w-wall) 72%, transparent), inset 0 0 16vmax color-mix(in srgb, var(--w-wall) 80%, transparent); }
+.ws-station.ws-world .ws-hud__label { opacity: .55; }
+.ws-station.ws-world .ws-hud__load { stroke-width: 1.2; opacity: .7; }
+/* MÔRA sagt die Zahl schon – die umlaufende HUD-Schrift wäre doppelt. Ihre Zeile bleibt zweizeilig und schmal. */
+.ws-station.ws-world .ws-hud__label { display: none; }
+.ws-station.ws-world .ws-mora__say { display: grid; gap: 0; }
+.ws-station.ws-world .ws-mora { margin-top: 4px; }

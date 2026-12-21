@@ -10,6 +10,4 @@ it('MÔRA is ~130px on desktop, scaled on phone, reflection follows', () => {
 });
 it('dock is one flowing glass band: a shared wave surface, borderless tiles that melt in, soft hover flow', () => {
   expect(q5).toMatch(/\.bridge__deck::before \{ content:'';[^}]*backdrop-filter:blur\(26px\)[^}]*mask:radial-gradient/);
-  expect(q5).toMatch(/\.bridge__deck \.bridge__inst \{ border-color:transparent !important;[^}]*backdrop-filter:none;[^}]*transition:transform \.7s/);
-  expect(q5).toMatch(/\.bridge__deck:has\(\.bridge__inst:hover\)::before/);
 });

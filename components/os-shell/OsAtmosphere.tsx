@@ -5,6 +5,7 @@ import { ShellStaticBackdrop } from '@/components/os/shell/ShellStaticBackdrop';
 import { MoraLivingBackground } from '@/components/mora/MoraLivingBackground';
 import { RitualSceneStyler } from '@/components/os/RitualSceneStyler';
 import { useAmbientCapability } from '@/lib/hooks/useAmbientCapability';
+import { SkyScene } from './SkyScene';
 
 /*
  * V1.1 atmosphere — reuses the real legacy layers, no copies.
@@ -49,6 +50,7 @@ export function OsAtmosphere({ mode, look = 'kosmos' }: { mode: AtmosphereMode; 
   return (
     <div className="os-atmo" data-testid="os-universe-layer" data-mode={mode} data-look={look} data-motion={motion ? 'on' : 'off'} aria-hidden>
       <div className="os-atmo__phase" />
+      {kosmos ? <SkyScene /> : null}
       {kosmos ? <div className="os-atmo__base"><ShellStaticBackdrop /></div> : null}
       {kosmos ? <div className="os-atmo__plate" data-testid="os-atmo-plate" /> : null}
       <div className="os-atmo__living" data-testid="os-atmo-living">{kosmos ? <MoraLivingBackground /> : null}</div>

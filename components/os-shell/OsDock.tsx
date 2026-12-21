@@ -12,6 +12,7 @@ import { JadeMoraMark } from '@/components/world/JadeMora';
 import { DOCK_ASK_SLOT, useHubMood } from '@/lib/mora/hubMood';
 import type { FeatureManifest } from '@/features/types';
 import { BridgeConcept } from './BridgeConcept';
+import { CommandDeck } from './CommandDeck';
 
 /**
  * V1.3 – Marius' Dock als Hauptnavigation. Kapsel, Icons, Tooltips und
@@ -159,6 +160,9 @@ export function OsDock({ items, mobileItems, activeId, moraOpen, moreActive, unr
       <span className="os-dock__label" aria-hidden>{m.title}</span>
     </span>
   );
+  // Block 1: Desktop überall die neue Brücke (Universe/Home: Cockpit; Arbeitsseiten und Räume: schmale Pille).
+  // Handy: bisherige Leiste, bis sie in einem eigenen Block neu gebaut wird.
+  if (variant === 'c' && !phoneW) return <CommandDeck items={items} activeId={activeId} onNavigate={onNavigate} onMora={onMora} onAsk={onAsk} onMore={onMore} onControl={onControl} mood={mood} moraOpen={moraOpen} showLegacy={showLegacy} />;
   if (variant === 'c') return <BridgeConcept items={items} activeId={activeId} onNavigate={onNavigate} onMora={onMora} onAsk={onAsk} onMore={onMore} onNotifications={onNotifications} onSearch={onSearch} onControl={onControl} mood={mood} moraOpen={moraOpen} attention={led} phone={phoneW} showLegacy={showLegacy} />;
 
   return (

@@ -5,8 +5,10 @@ import type { TodaySnapshot } from '@/lib/api/todayClient';
 import type { DemoPlanet } from '@/lib/demo/morgenrot/structure';
 import { deptWork } from '@/lib/universe/deptWork';
 
+jest.mock('@/lib/mora/useMindContext', () => ({ useLocalMindEnabled: () => false, useMindContext: () => ({ now: new Date(), tasks: [], events: [], mails: [], docs: [], departments: [] }) }));
+jest.mock('@/lib/mora/useMindActions', () => ({ useMindActions: () => async () => ({ ok: true, note: '' }) }));
 jest.mock('@/features/home/cockpit/Scene', () => ({ planetColor: () => ({}) }));
-jest.mock('@/components/world/GlassOrb', () => ({GlassOrb:()=>null,glassVariantFor:()=>1}));
+jest.mock('@/components/world/GlassOrb', () => ({GlassOrb:()=>null,glassVariantFor:()=>1,glassMaterialFor:()=>null}));
 jest.mock('@/lib/hooks/useIsSaimorInternal', () => ({useWorkScope:()=>null}));
 
 const planet = {id:'design',title:'Design',jobRoles:[],glass:'sage',moons:[{id:'p',title:'Planung',files:[

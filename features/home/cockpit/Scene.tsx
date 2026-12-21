@@ -14,6 +14,7 @@ import { stripFiktiv } from '@/lib/demo/morgenrot/stripFiktiv';
 import { layoutOrbits, placeOnOrbit, type PlanetLabel } from '@/lib/universe/worldOrbits';
 import { PixelPlanet, PixelMoon } from '@/components/world/PixelPlanet';
 import { planetDayActivity, type DayMoon } from '@/lib/universe/dayMoons';
+import { aimOrEnter, usePlanetAim } from '@/lib/universe/planetAim';
 import { planetKind, seedOf } from '@/lib/universe/pixelArt';
 import { toneSlot } from '@/lib/universe/matteTone';
 
@@ -242,6 +243,8 @@ export function PlanetSystem({
   style?: 'glas' | 'pixel';
   signals?: Map<string, { isAlarm: boolean; reason: string }>;
 }) {
+  const aimEnabled = usePlanetAim((s) => s.enabled) && !strip;
+  const aimed = usePlanetAim((s) => s.aimed);
   const containerRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ width: number; height: number }>({
     width: compact ? 600 : 1200,
@@ -338,7 +341,13 @@ export function PlanetSystem({
               ['--orb' as string]: `${orbSize}px`,
               ...(skyScale > 1 ? planetColor(i) : null),
             }}
-            onClick={() => onOpen(p.id)}
+            data-aimed={aimed === p.id ? 'true' : undefined}
+            aria-expanded={aimEnabled ? aimed === p.id : undefined}
+            onClick={() => { if (aimOrEnter(p.id)) onOpen(p.id); }}
+            onMouseEnter={aimEnabled ? () => usePlanetAim.getState().hover(p.id) : undefined}
+            onMouseLeave={aimEnabled ? () => usePlanetAim.getState().hover(null) : undefined}
+            onFocus={aimEnabled ? (e) => { if (e.currentTarget.matches(':focus-visible')) usePlanetAim.getState().hover(p.id); } : undefined}
+            onBlur={aimEnabled ? () => usePlanetAim.getState().hover(null) : undefined}
             data-testid={`open-${p.id}`}
           >
             {style === 'pixel' ? (

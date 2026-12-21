@@ -1139,3 +1139,9 @@ html[data-mora-stage] .wk-dock { visibility: hidden; pointer-events: none; }
 .wk-new-save { flex: none; min-height: 36px; border: 0; border-radius: 3px; background: #315343; color: #fff !important; cursor: pointer; font-size: 18px !important; }
 .wk-new-save:disabled { opacity: .5; cursor: default; }
 .wk-new-save:focus-visible { outline: 2px solid #234135; outline-offset: 2px; }
+
+/* Polish: the two-line plaques (desk + fixture) inherited the 30px height of the
+   single-line .wk-plate, so their title was clipped at the top. */
+.wk-plate--desk, .wk-plate--fixture { height: auto; line-height: 1.15; }
+/* Polish: engraved brass plates (room title, lectern) read as faint gold-on-gold. */
+.wk-plate:not(.wk-plate--fixture):not(.wk-plate--desk) { color: #2a1905; text-shadow: 0 1px 0 rgba(255, 238, 196, .6); }

@@ -8,8 +8,6 @@ import { buildLiveDay } from '@/lib/lea/live';
 import { localISO } from '@/lib/lea/world';
 import { LiveCockpit } from '@/features/home/cockpit/LiveCockpit';
 import { useUniverseFocus } from '@/lib/lea/universeFocus';
-import { LiveWorld } from '@/features/universe/ui/LiveWorld';
-import { FinderVerse } from '@/components/finderverse/FinderVerse';
 import { widgetsFromToday } from '@/features/home/widgets/adapters';
 import type { TodaySnapshot } from '@/lib/api/todayClient';
 
@@ -89,26 +87,7 @@ jest.mock('@/lib/lea/useWorld', () => ({
   }),
 }));
 
-jest.mock('@/lib/lea/useHorizonSources', () => ({
-  useHorizonSources: () => ({
-    mail: {
-      status: 'ok',
-      hidden: 0,
-      items: [{ id: 'm-1', subject: '[FIKTIV] Ankündigung Routinekontrolle', from_addr: 'amt@example.org' }],
-    },
-    feed: null,
-    sources: [],
-  }),
-}));
 
-jest.mock('@/lib/lea/useFinderActions', () => ({
-  useFinderActions: () => ({
-    createFolder: jest.fn(),
-    createNote: jest.fn(),
-    upload: jest.fn(),
-    refresh: jest.fn(),
-  }),
-}));
 
 jest.mock('@/lib/lea/useDayActions', () => ({
   useDayActions: () => ({
@@ -202,73 +181,6 @@ describe('Demo-Tenant: fiktiv-badge in Home UND Universe + stripFiktiv erst in d
     expect(calWidget?.content.type === 'appointments' && calWidget.content.items[0]?.title).toBe('Schicht Tarek B.');
   });
 
-  it('zeigt für den Demo-Tenant im Home UND im Universe (WorldUniverse/LiveWorld/Finder) ein .fiktiv-badge ohne literales [FIKTIV]', async () => {
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-
-    // 1. HOME (LiveCockpit)
-    const { container: homeContainer, unmount: unmountHome } = render(
-      <QueryClientProvider client={qc}>
-        <LiveCockpit
-          navigate={jest.fn()}
-          initialView="home"
-          finderPlanets={demoFinder}
-          snapshot={makeSnapshot()}
-        />
-      </QueryClientProvider>
-    );
-
-    const homeBadges = homeContainer.querySelectorAll('.fiktiv-badge');
-    expect(homeBadges.length).toBeGreaterThan(0);
-    expect(homeContainer.textContent).toContain('Café Morgenrot');
-    expect(homeContainer.textContent).toContain('Küche');
-    expect(homeContainer.textContent).toContain('Service');
-    expect(homeContainer.textContent).not.toContain('[FIKTIV]');
-    expect(homeContainer.textContent).not.toContain('(FIKTIV)');
-    expect(homeContainer.textContent).not.toContain('(fiktiv)');
-    unmountHome();
-
-    // 2. UNIVERSE (LiveWorld + WorldUniverse)
-    const { container: universeContainer, unmount: unmountUniverse } = render(
-      <QueryClientProvider client={qc}>
-        <LiveWorld onAskMora={jest.fn()} navigate={jest.fn()} />
-      </QueryClientProvider>
-    );
-
-    await waitFor(() => {
-      expect(screen.getByTestId('universe-fiktiv-badge')).toBeInTheDocument();
-    });
-    expect(universeContainer.querySelectorAll('.fiktiv-badge').length).toBeGreaterThan(0);
-    expect(universeContainer.textContent).toContain('Ankündigung Routinekontrolle');
-    expect(universeContainer.textContent).not.toContain('[FIKTIV]');
-    expect(universeContainer.textContent).not.toContain('(FIKTIV)');
-    unmountUniverse();
-
-    // 3. FINDER (FinderVerse)
-    const deptPlanet = demoFinder.find((p) => p.kind === 'department')!;
-    const { container: finderContainer, unmount: unmountFinder } = render(
-      <QueryClientProvider client={qc}>
-        <FinderVerse
-          planet={deptPlanet}
-          phone={false}
-          day={demoDay}
-          onClose={jest.fn()}
-          onAskMora={jest.fn()}
-          onOpenStar={jest.fn()}
-          onCreateFolder={jest.fn()}
-          onCreateNote={jest.fn()}
-          onUpload={jest.fn()}
-        />
-      </QueryClientProvider>
-    );
-
-    expect(screen.getByTestId('finder-fiktiv-badge')).toBeInTheDocument();
-    expect(finderContainer.querySelectorAll('.fiktiv-badge').length).toBeGreaterThan(0);
-    expect(finderContainer.textContent).toContain('Küche');
-    expect(finderContainer.textContent).toContain('Rezepte');
-    expect(finderContainer.textContent).not.toContain('[FIKTIV]');
-    expect(finderContainer.textContent).not.toContain('(FIKTIV)');
-    unmountFinder();
-  }, 60000);
 
   it('Desktop: keine Karten über dem Himmel – Planeten und Monde tragen den Tag', () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });

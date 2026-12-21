@@ -8,7 +8,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Check, FileText, Filter, Maximize2, Minimize2, Minus, X, PenLine, Plus, StickyNote } from 'lucide-react';
-import { GlassOrb, glassVariantFor } from '@/components/world/GlassOrb';
+import { GlassOrb, glassMaterialFor, glassVariantFor } from '@/components/world/GlassOrb';
 import { CrewRelicAvatar } from '@/components/world/CrewRelicAvatar';
 import { planetColor } from '@/features/home/cockpit/Scene';
 import type { DemoMoon, DemoPlanet } from '@/lib/demo/morgenrot/structure';
@@ -27,9 +27,13 @@ import { getDepartmentRoomContext } from '@/lib/universe/shipDepartments';
 import { useMoraPresence } from '@/lib/mora/moraPresence';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 import { useWorkScope } from '@/lib/hooks/useIsSaimorInternal';
+import { NeedsList } from '@/components/os-shell/NeedsList';
+import { attentionSignals } from '@/lib/mora/localMind';
+import { useMindContext } from '@/lib/mora/useMindContext';
 
 import { byUrgency } from '@/lib/universe/deptWork';
 import type { TodaySnapshot, TodayCalendarEvent } from '@/lib/api/todayClient';
+import { JADE_MORA_SRC, JadeMora } from '@/components/world/JadeMora';
 
 const ORB = 70;
 /** Die Orte einer Abteilung: jeder Arbeitsbereich ein eigener Platz um die Mitte. */
@@ -154,6 +158,9 @@ export function StationPlanet({
     else if (onEnter) onEnter();
   };
   const workScope = useWorkScope();
+  // Dieselbe Engine wie Pult und Heute: was in dieser Abteilung gerade braucht.
+  const mind = useMindContext();
+  const needs = useMemo(() => attentionSignals(mind).filter((x) => x.department === planet.id).slice(0, 3), [mind, planet.id]);
   const captain = crew.find((c) => c.isCaptain) ?? null;
   const members = crew.filter((c) => c !== captain);
   const roomCtx = useMemo(() => getDepartmentRoomContext(planet.id, title, workScope), [planet.id, title, workScope]);
@@ -172,7 +179,7 @@ export function StationPlanet({
   }, [leaving, surfaceOpen]);
 
   return (
-    <div className={`ck-open ck-open--orbit ws-station ws-world${leaving ? ' is-leaving' : ''}`} data-testid={`planet-${planet.id}`} ref={(el) => { if (el) el.inert = surfaceOpen; }} style={colorIndex !== undefined ? planetColor(colorIndex) : undefined}>
+    <div className={`ck-open ck-open--orbit ws-station ws-world${leaving ? ' is-leaving' : ''}`} data-glass={variant} data-testid={`planet-${planet.id}`} ref={(el) => { if (el) el.inert = surfaceOpen; }} style={colorIndex !== undefined ? planetColor(colorIndex) : undefined}>
       <div className="ws-world__air" aria-hidden><i /><i /><i /><u /></div>
       <div className="ck-open__core" aria-hidden>
         <GlassOrb size={ORB} variant={variant} className="ck-opal ck-opal--true">
@@ -182,29 +189,82 @@ export function StationPlanet({
         </GlassOrb>
       </div>
       {(onEnter || onEnterRoom) ? <button type="button" className="ws-enter" onClick={() => enterRoom(roomCtx.primaryRoom)} aria-label={`${title}: ${roomCtx.roomName} betreten`} data-testid="planet-enter" style={{ width: ORB, height: ORB }} /> : null}
-      <div className="ws-deck" data-testid="dept-deck">
-        <div className="ws-centre ws-centre--top">
-          <div className="ws-deck__head">
-            <span className="ws-deck__eyebrow">Abteilung</span>
-            <div className="ws-deck__title ws-title">
-              <h2 tabIndex={-1} data-testid="dept-heading">{title}</h2>
-              {space && clean(space) !== title ? <small>{clean(space)}</small> : null}
+      <div className="ws-shell" aria-hidden>
+        {/* Die Innenwand dieses Planeten: eigenes Gestein in seiner Glasfarbe, mit Lichtadern (public/universe/inside). */}
+        <span className="ws-shell__skin" style={{ ['--skin-day' as string]: `url(/universe/inside/${variant}-day.webp)`, ['--skin-night' as string]: `url(/universe/inside/${variant}-night.webp)` } as React.CSSProperties} />
+        <i className="ws-shell__wall" /><i className="ws-shell__lat" /><i className="ws-shell__glow" />
+        {glassMaterialFor(title) ? <i className="ws-shell__band" /> : null}
+        <span className="ws-shell__motes">{Array.from({ length: 14 }, (_, i) => <b key={i} style={{ ['--i' as string]: i } as React.CSSProperties} />)}</span>
+      </div>
+      <div className="ws-deck ws-deck--core" data-testid="dept-deck">
+        {/* Im Inneren des Planeten: die Wand wölbt sich rundum, die Abteilung liegt in Schichten.
+            Kruste oben (Ordner als Lichtknoten), Kern in der Mitte (Name, was hier braucht),
+            Mantel ringsum (Zu tun, Termine, Post, Dokumente als Kammern), Crew unten am Rand. */}
+        <header className="ws-crust" aria-label={`Ordner ${title}`}>
+            {sectionsOpen && planet.moons.length > 0 ? (
+              <nav id="dept-folder-map" className="ws-folder-map" data-testid="department-folder-map" aria-label="Ordner dieser Abteilung">
+                {planet.moons.filter(m => match(clean(m.title))).map((m) => {
+                  const disabled = Boolean(m.loadError || m.disabled);
+                  return <button key={m.id} type="button" data-testid={'moon-' + m.id} aria-pressed={activeMoon === m.id} disabled={disabled}
+                    title={disabled ? m.hint || 'Ordner gerade nicht ladbar' : undefined}
+                    onClick={(event) => onMoon(m.id, originOf(event.currentTarget))}>
+                    <span className="ws-folder-map__node" data-watch={watch?.has(m.id) ? 'true' : undefined} aria-hidden />
+                    <span>{clean(m.title)}</span>
+                  </button>;
+                })}
+              </nav>
+            ) : null}
+            <div className="ws-deck__tools">
+              {planet.moons.length > 0 ? <button type="button" aria-expanded={sectionsOpen} aria-controls="dept-folder-map" onClick={() => setSectionsOpen((v) => !v)}>{sectionsOpen ? 'Ordner ausblenden' : 'Ordner anzeigen'}</button> : null}
+              {onOpenDept ? <button type="button" onClick={onOpenDept}>Abteilungsdetails</button> : null}
             </div>
-            <input type="search" className="ws-day-search" placeholder="In der Abteilung suchen" aria-label="In der Abteilung suchen"
-              data-clear-on-esc="1" value={query} onChange={e=>{search(e.target.value);setLimit(12)}}
-              onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(query || filter!=='Alle')reset();else e.currentTarget.blur()}}}/>
+        </header>
+        <section className="ws-core" aria-label={title}>
+          <svg className="ws-hud" viewBox="-100 -100 200 200" aria-hidden>
+            <defs><path id={`hud-arc-${planet.id}`} d="M -86 0 A 86 86 0 0 1 86 0" /></defs>
+            <circle r="96" className="ws-hud__ticks" />
+            <circle r="90" className="ws-hud__ring" />
+            <circle r="99" className="ws-hud__dash" />
+            <circle r="90" className="ws-hud__load" pathLength={100} strokeDasharray={`${Math.min(100, needs.length * 12 + 4)} 100`} />
+            <text className="ws-hud__label"><textPath href={`#hud-arc-${planet.id}`} startOffset="50%" textAnchor="middle">{`KERN · ${title.toUpperCase()} · ${needs.length} BRAUCHEN DICH`}</textPath></text>
+          </svg>
+          {/* MÔRA ist hier – nicht als Hologramm wie im Pult, sondern leibhaftig im Planeten. Sie weiß, wo sie steht. */}
+          <button type="button" className="ws-mora" data-testid="planet-mora"
+            onClick={() => { const st = useOsShellStore.getState(); st.setMoraDraft(`Was braucht mich in ${title}?`); st.setMoraOpen(true); }}
+            aria-label={`MÔRA ist hier in ${title} – mit ihr sprechen`}>
+            <span className="ws-mora__figure" aria-hidden><JadeMora size={40} mood={needs.length ? 'waiting' : 'idle'} /></span>
+            <span className="ws-mora__say">
+              <b>Ich bin hier bei dir.</b>
+              <small>{needs.length ? `${needs.length === 1 ? 'Eine Sache braucht' : `${needs.length} Dinge brauchen`} dich in ${title}.` : `In ${title} ist es gerade ruhig.`}</small>
+            </span>
+          </button>
+          <span className="ws-deck__eyebrow">Im Inneren</span>
+          <div className="ws-deck__title ws-title">
+            <h2 tabIndex={-1} data-testid="dept-heading">{title}</h2>
+            {space && clean(space) !== title ? <small>{clean(space)}</small> : null}
+          </div>
             {(onEnter || onEnterRoom) && <nav data-testid="dept-rooms">
               <button type="button" className="ws-day-room" onClick={()=>enterRoom(roomCtx.primaryRoom)} data-testid="dept-room-enter" title={roomCtx.roomSubtitle}>
                 {roomCtx.roomName === title ? 'Arbeitsraum' : roomCtx.roomName} ↗
               </button>
             </nav>}
-          </div>
+          {needs.length ? (
+            <div className="ws-needs" data-testid="dept-needs">
+              <h3>Brauchen dich hier</h3>
+              <NeedsList signals={needs} onNavigate={(id) => useOsShellStore.getState().setActiveFeature?.(id)} />
+            </div>
+          ) : <p className="ws-core__calm">Hier ist gerade alles ruhig.</p>}
+          <div className="ws-panel__bar">
+            <input type="search" className="ws-day-search" placeholder="In der Abteilung suchen" aria-label="In der Abteilung suchen"
+              data-clear-on-esc="1" value={query} onChange={e=>{search(e.target.value);setLimit(12)}}
+              onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(query || filter!=='Alle')reset();else e.currentTarget.blur()}}}/>
           <div className="ws-day-filters" role="group" aria-label="Ansicht">
             {['Alle','Zu tun','Post','Termine','Dokumente'].map(kind=>
               <button key={kind} type="button" aria-pressed={filter === kind} onClick={()=>{select(kind);setLimit(12)}}>{kind}</button>)}
           </div>
-        </div>
-        <div className="ws-day-list" data-filter={filter} key={JSON.stringify([needle, filter])}>
+          </div>
+        </section>
+        <div className="ws-day-list ws-mantle" data-filter={filter} key={JSON.stringify([needle, filter])}>
           {PLACES.filter(place => filter === 'Alle' || filter === place.kind).map(place => {
             const all = visible.filter(r => r.kind === place.kind);
             if (!all.length && (needle || !visible.length)) return null;
@@ -237,26 +297,7 @@ export function StationPlanet({
             (filter === 'Termine' && !['ok','empty'].includes(snapshot?.calendar?.status ?? '')) ?
             'Quelle derzeit nicht verfügbar' : 'Keine zugeordneten Einträge'}</p> : null}
         </div>
-        <div className="ws-centre ws-centre--low">
-          <div className="ws-deck__folders">
-            {sectionsOpen && planet.moons.length > 0 ? (
-              <nav id="dept-folder-map" className="ws-folder-map" data-testid="department-folder-map" aria-label="Ordner dieser Abteilung">
-                {planet.moons.filter(m => match(clean(m.title))).map((m) => {
-                  const disabled = Boolean(m.loadError || m.disabled);
-                  return <button key={m.id} type="button" data-testid={'moon-' + m.id} aria-pressed={activeMoon === m.id} disabled={disabled}
-                    title={disabled ? m.hint || 'Ordner gerade nicht ladbar' : undefined}
-                    onClick={(event) => onMoon(m.id, originOf(event.currentTarget))}>
-                    <span className="ws-folder-map__node" data-watch={watch?.has(m.id) ? 'true' : undefined} aria-hidden />
-                    <span>{clean(m.title)}</span>
-                  </button>;
-                })}
-              </nav>
-            ) : null}
-            <div className="ws-deck__tools">
-              {planet.moons.length > 0 ? <button type="button" aria-expanded={sectionsOpen} aria-controls="dept-folder-map" onClick={() => setSectionsOpen((v) => !v)}>{sectionsOpen ? 'Ordner ausblenden' : 'Ordner anzeigen'}</button> : null}
-              {onOpenDept ? <button type="button" onClick={onOpenDept}>Abteilungsdetails</button> : null}
-            </div>
-          </div>
+        <footer className="ws-rim">
           {crew.length > 0 ? (
             <div className="ws-crew" data-testid="dept-crew" aria-label={`Crew ${title}`}>
               {captain && match(captain.name) ? (
@@ -275,7 +316,7 @@ export function StationPlanet({
               ))}
             </div>
           ) : null}
-        </div>
+        </footer>
       </div>
     </div>
   );
@@ -709,7 +750,7 @@ function WorkBar({ kind, task, companyId, folders, restore }: {
     <div className="ws-workbar" role="toolbar" aria-label="Aktionen zur offenen Fläche" data-testid="work-bar">
       <button type="button" className="ws-workbar__mora" onClick={askMora} aria-label="MÔRA öffnen" data-testid="work-bar-mora">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/mora/jade-01.png" alt="" width={22} height={28} draggable={false} />
+        <img src={JADE_MORA_SRC} alt="" width={26} height={26} draggable={false} />
         <span>MÔRA</span>
       </button>
       <span className="ws-workbar__group">

@@ -9,6 +9,8 @@ const mockSnapshot = {
   mail: { ...meta, items: [], inbox_loaded: 0 }, nightwatch: { ...meta, incidents: [], open_incidents: 0 },
 };
 let mockWorld: Record<string, unknown>;
+jest.mock('@/lib/mora/useMindContext', () => ({ useLocalMindEnabled: () => false, useMindContext: () => ({ now: new Date(), tasks: [], events: [], mails: [], docs: [], departments: [] }) }));
+jest.mock('@/lib/mora/useMindActions', () => ({ useMindActions: () => async () => ({ ok: true, note: '' }) }));
 jest.mock('@/lib/os/useScopedToday', () => ({ useScopedToday: () => ({ snapshot: mockSnapshot, loading: false, refreshing: false, loadError: null, refresh: jest.fn() }) }));
 jest.mock('@/lib/lea/useWorld', () => ({ useWorld: () => mockWorld }));
 jest.mock('@/lib/store/sessionStore', () => ({ useSessionStore: (select: (s: unknown) => unknown) => select({ user: { id: 'reader', tenant_id: 'tenant', name: 'Test', role: 'owner' } }) }));

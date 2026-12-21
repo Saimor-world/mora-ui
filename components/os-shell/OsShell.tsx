@@ -221,9 +221,6 @@ export function OsShell({ preview }: { preview: boolean }) {
               <NotificationButton open={trayOpen} onToggle={() => setTrayOpen((v) => !v)} />
               <StatusMenu org={org} userName={userName} role={role ? ROLE_WORD[role] ?? null : null} internal={internalUser} coreOk={health.isLoading || online}
                 core={internal || preview || (!health.isLoading && !online) ? (health.isLoading ? 'CORE wird geprüft' : online ? 'CORE erreichbar' : internal || preview ? 'CORE nicht erreichbar' : 'Keine Verbindung') : null} />
-              <Button size="sm" className="os-shell__mora-toggle" icon={<JadeMoraMark size={16} />} aria-pressed={moraOpen} onClick={() => setMoraOpen(!moraOpen)} data-testid="mora-toggle">
-                MÔRA
-              </Button>
             </Stack>
           </div>
           <DemoBanner />

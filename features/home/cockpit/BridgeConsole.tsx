@@ -1,7 +1,7 @@
 'use client';
 import React, { useEffect, useState } from 'react';
 import { Home, Mic, Orbit } from 'lucide-react';
-import { PixelMoraMark } from '@/components/world/PixelMora';
+import { JadeMoraMark } from '@/components/world/JadeMora';
 import '../cockpit.css';
 
 export interface BridgeConsoleProps {
@@ -75,7 +75,7 @@ export function BridgeConsole({
         <span>{companyLabel}</span>
       </button>
       <div className="ck-captain" data-testid="captain-place">
-        <PixelMoraMark size={moraSize} />
+        <JadeMoraMark size={moraSize} />
         <div className="ck-captain__line">
           {guidance ? (
             <button type="button" onClick={guidance.onOpen}>
