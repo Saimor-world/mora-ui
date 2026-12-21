@@ -80,8 +80,9 @@ export function MailLinkedTask({
         company_id: data.company_id ?? company,
       });
       setTitle(data.title ?? next);
-      invalidateToday();
-      void queryClient?.invalidateQueries({ queryKey: ['lea-world'] });
+      // Today can expose the new link before the workspace can resolve its folder.
+      await queryClient?.invalidateQueries({ queryKey: ['lea-world'] });
+      if (current()) invalidateToday();
     } catch {
       if (current()) setError(existingError(saved ?? linked));
     } finally {
