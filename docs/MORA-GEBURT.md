@@ -81,3 +81,51 @@ Phase 0 und 1 kosten nichts und brauchen keine externe Freigabe. Ab Phase 2 ents
   - Prüfung: 150 feste Fälle mit eigenen Formulierungen. Die Erwartung kommt aus den Daten, nicht aus der Lehrerin.
   - **Basislinie der Lehrerin `localMind`: 138/150 (92 %).** Ihre Schwächen: „Bring mich zu Finanzen“ (Abteilung statt App), „Kannst du X antworten?“, „Zeig mir meine offenen Aufgaben“, einmal der nächste Termin. Genau dort soll das Modell sie übertreffen.
 - **Nächster Schritt · Phase 2:** das erste Training. Dafür braucht es eine gemietete GPU und die Klärung der Nutzungsbedingungen (siehe §4). Beides entscheidet Marius.
+
+## 8 · Phase 2: Was das erste Training kostet (Recherche 21.12.2026)
+
+**Umfang:** 2955 Übungen mit je rund 4750 Zeichen (≈ 1500 Tokens). Das sind etwa 4,4 Mio. Tokens pro Durchgang, bei 3 Durchgängen rund 13 Mio. Tokens. Trainiert wird ein Modell mit 1 bis 3 Mrd. Parametern per QLoRA.
+
+**Dauer, grob:** Veröffentlichte Erfahrungswerte nennen für ein 3B-Modell 30 Minuten bis knapp 2 Stunden pro 1000 Beispiele, für 7B 2 bis 8 Stunden. Die Quellen weichen um bis zu Faktor 3 voneinander ab. Für MÔRA mit 3B rechnen wir mit **1 bis 3 Stunden auf einer RTX 4090 oder L40S**, auf einer A100 eher kürzer.
+
+**Preise pro Stunde (Ende 2026, Momentaufnahmen, schwanken täglich):**
+
+| Anbieter | Karte | Preis/Std. | Hinweis |
+|---|---|---|---|
+| RunPod | RTX 4090 (Community) | ab ca. 0,34 $ | sekundengenau abgerechnet, Rechenzentren weltweit |
+| RunPod | L40S | ca. 0,79–1,09 $ | |
+| RunPod | A100 | ca. 1,39–2,19 $ | |
+| Verda (früher DataCrunch, Finnland) | A100 | ca. 1,67–1,79 €/$ | EU-Anbieter |
+| Scaleway (Paris) | H100 PCIe | ca. 2,87–2,99 € | EU, für 3B überdimensioniert |
+| Hetzner | Dedizierte GPU-Server | eher Monatsmiete | für einen einzelnen Lauf ungeeignet |
+
+**Kosten für MÔRAs ersten Lauf:**
+- Ein einzelner Lauf: etwa **1 bis 6 €**.
+- Mit Probeläufen, Einrichtung und Wiederholungen ist ein **Budget von 15 bis 25 €** realistisch.
+
+**Empfehlung:**
+1. Zuerst die Nutzungsbedingungen klären (§4), dann das Grundmodell mit Apache-2.0-Lizenz festlegen.
+2. **Eine RTX 4090 oder L40S stundenweise mieten.**
+   - RunPod ist am günstigsten und wird sekundengenau abgerechnet.
+   - Soll alles in der EU bleiben, ist Verda die Wahl.
+   - Die Daten sind synthetisch, Datenschutz zwingt also zu nichts. EU ist eine Frage der Haltung.
+3. **Mit Prepaid-Guthaben und Obergrenze** arbeiten, zum Beispiel 20 € aufladen und keine Kreditkarte mit offenem Limit hinterlegen.
+4. Erst ein Probelauf mit 300 Übungen (etwa 10 Minuten), danach der volle Lauf.
+5. Das Ergebnis als Ollama-Modell `mora` herunterladen und lokal mit `node scripts/mora-seele.cjs messen --ollama mora` prüfen. Erst wenn es die 92 % der Lehrerin übertrifft, zieht es ein.
+
+**Was Marius selbst tun muss:**
+- Konto anlegen.
+- Guthaben aufladen.
+- Die Instanz starten oder mir ausdrücklich freigeben, sie zu starten.
+
+Zugangsdaten gibt niemand aus der Crew ein.
+
+Quellen:
+- [dev.to – GPU rental prices (Okt. 2026)](https://dev.to/lanternworks/gpu-rental-prices-compared-h100-a100-rtx-4090-and-more-oct-2026-eha)
+- [altstreet – GPU-Preise Nov. 2026](https://altstreet.investments/tools/gpu/prices)
+- [RunPod Preise](https://www.runpod.io/pricing)
+- [Qovery – EU-GPU-Clouds](https://www.qovery.com/blog/european-gpu-cloud-alternatives-aws-azure-comparison)
+- [Kontinent – H100-Preise Europa](https://kontinent.ai/en/blog/gpu-prices-europe)
+- [ClusterBid – Hetzner GPU](https://clusterbid.com/blog/hetzner-gpu-cloud-pricing-europe-2026)
+- [Spheron – Fine-Tuning 2026](https://www.spheron.network/blog/how-to-fine-tune-llm-2026/)
+- [markaicode – Unsloth lokal](https://markaicode.com/tutorial/how-to-fine-tune-llm-locally/)
