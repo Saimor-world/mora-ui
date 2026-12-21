@@ -1,11 +1,12 @@
 'use client';
 import React from 'react';
-import { BookOpen, Compass, Home, MessageCircle, Settings, Timer, X, type LucideIcon } from 'lucide-react';
+import { BookOpen, Compass, Home, MessageCircle, Settings, X, type LucideIcon } from 'lucide-react';
 import { Status, Text } from '@/components/os-kit';
 import { useWorld } from '@/lib/lea/useWorld';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 import { SCENES } from '@/lib/os-prototype/scene';
 import { usePhase } from '@/lib/os-prototype/usePhase';
+import { FocusSession } from './FocusSession';
 import { MusicPanel } from './MusicPanel';
 import { PLANET_LOOKS, usePlanetLook } from '@/lib/os-prototype/planetLook';
 import { DEMO_SECONDS, useSkyDemo } from '@/lib/os-prototype/skyClock';
@@ -22,7 +23,6 @@ export function ControlCenter({ onClose, navigate, online, org, demo }: { onClos
   const planetLook = usePlanetLook((s) => s.look);
   const world = useWorld();
   const scene = SCENES.find((x) => x.id === phase) ?? SCENES[1];
-  const focusUntil = useOsShellStore((s) => s.focusUntil);
   const audioOn = useOsShellStore((s) => s.audioOn);
   const go = (id: string) => { navigate(id); onClose(); };
   const links: Array<[string, string, string, LucideIcon]> = [
@@ -39,6 +39,7 @@ export function ControlCenter({ onClose, navigate, online, org, demo }: { onClos
           <div><span className="os-cc__chip">Control Center</span><Text variant="title" as="div" className="mt-2">{org}</Text><Text variant="eyebrow">Universe / bereit</Text></div>
           <button type="button" className="os-cc__close" onClick={onClose} aria-label="Schließen" autoFocus><X size={16} /></button>
         </div>
+        <FocusSession />
         <div className="os-cc__grid">
           <section className="os-cc__card os-cc__card--wide">
             <Text variant="eyebrow">Live-Kontext</Text>
@@ -71,10 +72,7 @@ export function ControlCenter({ onClose, navigate, online, org, demo }: { onClos
           <section className="os-cc__card">
             <Text variant="eyebrow">MÔRA-Laufzeit</Text>
             <div className="mt-2"><Status tone={online ? 'safe' : 'warning'}>{online ? 'CORE erreichbar' : 'MÔRA offline · kein Antwortpfad'}</Status></div>
-            <Text variant="eyebrow" className="mt-4">Focus Mode</Text>
-            <button type="button" className="os-cc__focus" data-testid="focus-toggle" onClick={() => useOsShellStore.getState().setFocusUntil(focusUntil ? null : Date.now() + 25 * 60_000)}>
-              <Timer size={14} aria-hidden /> {focusUntil ? 'Focus beenden' : 'Focus · 25 min'}
-            </button>
+
           </section>
           <section className="os-cc__card os-cc__card--wide" data-testid="cc-planets">
             <Text variant="eyebrow">Planeten</Text>
