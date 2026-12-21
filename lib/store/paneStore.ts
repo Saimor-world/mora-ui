@@ -1,3 +1,4 @@
+import { getAppManifest } from '@/lib/apps/appRegistry';
 import { create } from 'zustand';
 import type { PaneType } from '@/lib/surface/surfaceRegistry';
 import { useActivityStore } from '@/lib/store/activityStore';
@@ -89,6 +90,9 @@ export type LayoutPreset = 'focus_single' | 'split_50_50' | 'split_33_66' | 'tri
 // historical desktop/Desk naming into the unified Saimôr OS.
 const OS_PANE_SESSION_KEY = 'saimor_os_panes_v1';
 
+/** Geschützte Systembereiche (requiresRole) werden nie über einen Reload gerettet. */
+const isProtectedPane = (type: string) => Boolean(getAppManifest(type)?.requiresRole?.length);
+
 const loadPersistedPanes = (): PaneConfig[] => {
     if (typeof window === 'undefined') return [];
     try {
@@ -97,7 +101,7 @@ const loadPersistedPanes = (): PaneConfig[] => {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
             // Validate basic pane shape
-            return parsed.filter((p: any) => p && typeof p.id === 'string' && typeof p.type === 'string');
+            return parsed.filter((p: any) => p && typeof p.id === 'string' && typeof p.type === 'string' && !isProtectedPane(p.type));
         }
         return [];
     } catch {
@@ -110,7 +114,7 @@ const savePersistedPanes = (panes: PaneConfig[]) => {
     try {
         // Only persist relevant user panes, skip fleeting overlays
         const persistable = panes
-            .filter(p => !['settings', 'apps'].includes(p.type))
+            .filter(p => !['settings', 'apps'].includes(p.type) && !isProtectedPane(p.type))
             .slice(0, 8); // max 8 saved panes
         localStorage.setItem(OS_PANE_SESSION_KEY, JSON.stringify(persistable));
     } catch {

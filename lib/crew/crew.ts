@@ -6,11 +6,11 @@
  */
 export type CrewId = string;
 export type CrewMember = { id: CrewId; name: string; role: 'owner' | 'agent' | 'host'; tool?: string; branch?: string; about?: string };
-export type FunkKind = 'note' | 'ask' | 'claim' | 'done' | 'handoff' | 'release';
+export type FunkKind = 'note' | 'ask' | 'claim' | 'done' | 'handoff' | 'release' | 'commit';
 export type FunkMsg = { id: string; at: string; from: CrewId; to?: CrewId | 'alle'; kind: FunkKind; text: string; files?: string[]; reply?: string };
 export type Crew = { account: string; members: CrewMember[] };
 
-export const KIND_LABEL: Record<FunkKind, string> = { note: 'Notiz', ask: 'Frage', claim: 'übernimmt', done: 'fertig', handoff: 'übergibt', release: 'gibt frei' };
+export const KIND_LABEL: Record<FunkKind, string> = { note: 'Notiz', ask: 'Frage', claim: 'übernimmt', done: 'fertig', handoff: 'übergibt', release: 'gibt frei', commit: 'committet' };
 
 export function parseFunk(text: string): FunkMsg[] {
   return text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).flatMap((l) => {
@@ -67,3 +67,40 @@ export function moraSummary(crew: Crew, msgs: FunkMsg[], me: CrewId = 'marius'):
 }
 
 export function newId(): string { return `f_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`; }
+
+/* ── MÔRA im Gespräch ───────────────────────────────────────────────────── */
+
+const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+/** Fragt jemand nach der Crew (oder nach einem Crew-Mitglied, das kein Mensch ist)? */
+export function isCrewQuestion(message: string, crew?: Crew | null): boolean {
+  const t = fold(message);
+  if (/\b(crew|funk|commits?|wer arbeitet|woran arbeit)/.test(t)) return true;
+  return !!crew?.members.some((m) => m.role === 'agent' && new RegExp(`\\b${fold(m.name)}\\b`).test(t));
+}
+
+/** MÔRAs Antwort auf eine Crew-Frage, nur aus dem Funk – nichts erfunden. */
+export function answerCrew(message: string, crew: Crew, msgs: FunkMsg[], me: CrewId = 'marius'): string {
+  const t = fold(message);
+  const name = (id?: CrewId) => crew.members.find((m) => m.id === id)?.name ?? id ?? '';
+  const when = (iso: string) => new Date(iso).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  const who = crew.members.find((m) => m.role === 'agent' && new RegExp(`\\b${fold(m.name)}\\b`).test(t));
+  if (who) {
+    const mine = msgs.filter((m) => m.from === who.id);
+    if (!mine.length) return `Von **${who.name}** ist noch nichts im Funk. Sobald ${who.name} sich meldet oder committet, sage ich es dir.`;
+    const claim = openClaims(msgs).find((c) => c.from === who.id);
+    const last = mine.slice(-3).reverse().map((m) => `· ${when(m.at)} · ${KIND_LABEL[m.kind]}: ${m.text}`).join('\n');
+    const asks = openAsks(msgs, me).filter((a) => a.from === who.id);
+    return [
+      claim ? `**${who.name}** arbeitet gerade an „${claim.text}“.` : `**${who.name}** hat gerade nichts übernommen.`,
+      `Zuletzt:\n${last}`,
+      asks.length ? `${who.name} wartet auf eine Antwort von dir: „${asks[0].text}“` : '',
+    ].filter(Boolean).join('\n\n');
+  }
+  if (/\bcommits?\b/.test(t)) {
+    const commits = msgs.filter((m) => m.kind === 'commit').slice(-5).reverse();
+    return commits.length ? `Letzte Commits:\n${commits.map((m) => `· ${name(m.from)} · ${when(m.at)} · ${m.text}`).join('\n')}` : 'Im Funk ist noch kein Commit gemeldet.';
+  }
+  const asks = openAsks(msgs, me);
+  return [moraSummary(crew, msgs, me), asks.length ? asks.map((a) => `· ${name(a.from)} fragt: „${a.text}“`).join('\n') : ''].filter(Boolean).join('\n\n');
+}

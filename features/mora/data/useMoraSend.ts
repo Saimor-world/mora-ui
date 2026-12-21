@@ -5,6 +5,17 @@ import { useMoraConversation } from './conversationStore';
 import { useScopeCompanyId } from '@/lib/demo/demoStore';
 import { answerLocally, toChatEnvelope, type ChatAction, type ChatEnvelope, type ChatSource, type MindContext } from '@/lib/mora/localMind';
 import { useOptionalMindContext } from '@/lib/mora/useMindContext';
+import { answerCrew, isCrewQuestion, type Crew, type FunkMsg } from '@/lib/crew/crew';
+
+/** Crew-Funk lesen (nur lokale Vorschau; sonst null). */
+async function readCrew(): Promise<{ crew: Crew; messages: FunkMsg[] } | null> {
+  try {
+    const r = await fetch('/api/crew', { cache: 'no-store' });
+    if (!r.ok) return null;
+    const j = (await r.json()) as { crew: Crew | null; messages: FunkMsg[] };
+    return j.crew ? { crew: j.crew, messages: j.messages } : null;
+  } catch { return null; }
+}
 
 type SendResult = { text: string; sources?: ChatSource[]; actions?: ChatAction[]; local?: boolean };
 
@@ -36,6 +47,9 @@ export function useMoraSend(surface: { featureId: string; contextLabel: string; 
         .map((t): AgentMessage => ({ role: t.role === 'user' ? 'user' : 'assistant', content: t.text }));
       add({ role: 'user', text: message, context: surface.contextLabel });
       if (localCtx) {
+        // Crew-Mitglieder stehen im Funk (crew.json) – deshalb erst lesen, dann erkennen.
+        const funk = await readCrew();
+        if (funk && isCrewQuestion(message, funk.crew)) return { text: answerCrew(message, funk.crew, funk.messages), local: true };
         const env: ChatEnvelope = toChatEnvelope(answerLocally(message, { ...localCtx, now: new Date(), featureId: surface.featureId }), localCtx);
         return { text: env.reply, sources: env.sources, actions: env.actions, local: true };
       }

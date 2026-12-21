@@ -1,4 +1,4 @@
-import { claimConflicts, moraSummary, openAsks, openClaims, parseFunk, type Crew, type FunkMsg } from '@/lib/crew/crew';
+import { answerCrew, isCrewQuestion, claimConflicts, moraSummary, openAsks, openClaims, parseFunk, type Crew, type FunkMsg } from '@/lib/crew/crew';
 
 const crew: Crew = { account: 'Test', members: [
   { id: 'marius', name: 'Marius', role: 'owner' }, { id: 'claude', name: 'Claude', role: 'agent' }, { id: 'astra', name: 'Astra', role: 'agent' },
@@ -35,5 +35,20 @@ describe('Crew-Funk', () => {
     expect(s).toContain('Astra arbeitet an „Musikbibliothek“');
     expect(s).toContain('Achtung');
     expect(s).toContain('Eine Frage wartet auf dich (von Astra)');
+  });
+  test('MÔRA erkennt Crew-Fragen, auch nach Namen', () => {
+    expect(isCrewQuestion('Was macht Astra?', crew)).toBe(true);
+    expect(isCrewQuestion('Gibt es was Neues im Funk?', crew)).toBe(true);
+    expect(isCrewQuestion('Was steht heute an?', crew)).toBe(false);
+    expect(isCrewQuestion('Antworte Marius', crew)).toBe(false);
+  });
+  test('MÔRA antwortet zu einer Person nur aus dem Funk', () => {
+    const log = [m('1', 'astra', 'claim', 'Musikbibliothek'), m('2', 'astra', 'commit', 'abc123 auf astra/music-library: 40 Jazz-Rezepte'), m('3', 'astra', 'ask', 'Wie viele Titel pro Stimmung?', { to: 'marius' })];
+    const a = answerCrew('was macht astra', crew, log);
+    expect(a).toContain('arbeitet gerade an „Musikbibliothek“');
+    expect(a).toContain('40 Jazz-Rezepte');
+    expect(a).toContain('wartet auf eine Antwort von dir');
+    expect(answerCrew('Was macht Claude?', crew, log)).toContain('noch nichts im Funk');
+    expect(answerCrew('Welche Commits gab es?', crew, log)).toContain('abc123');
   });
 });

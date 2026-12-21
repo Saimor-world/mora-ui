@@ -8,6 +8,8 @@
  *   node scripts/crew.mjs <wer> done    "Thema – Ergebnis" [--antwort <id>]
  *   node scripts/crew.mjs <wer> release "Thema"
  *   node scripts/crew.mjs <wer> handoff "Was übergeben wird" --an claude
+ *   node scripts/crew.mjs hook <wer>       Git-Hook einrichten: jeder Commit meldet sich im Funk
+ *   node scripts/crew.mjs commit <wer>     letzten Commit melden (macht der Hook von selbst)
  *   node scripts/crew.mjs log [n]          letzte Nachrichten
  *   node scripts/crew.mjs status [wer]     offene Übernahmen, Fragen an <wer>, Konflikte
  *
@@ -23,6 +25,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = process.env.CREW_DIR || path.join(ROOT, 'crew');
 const FUNK = path.join(DIR, 'funk.jsonl');
 const KINDS = ['note', 'ask', 'claim', 'done', 'handoff', 'release'];
+import { execFileSync } from 'child_process';
+const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).trim();
 
 const args = process.argv.slice(2);
 const flag = (n) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : undefined; };
@@ -47,6 +51,33 @@ function openClaims(msgs) {
 
 const [first, second, third] = positional;
 if (!first || first === 'help') { console.log((await fs.readFile(fileURLToPath(import.meta.url), 'utf8')).split('*/')[0]); process.exit(0); }
+
+if (first === 'hook') {
+  if (!members.has(second)) { console.error(`Aufruf: node scripts/crew.mjs hook <${[...members.keys()].join('|')}>`); process.exit(1); }
+  const hooks = path.resolve(ROOT, git('rev-parse', '--git-path', 'hooks'));
+  const file = path.join(hooks, 'post-commit');
+  const line = `node scripts/crew.mjs commit ${second} >/dev/null 2>&1 || true # crew-funk`;
+  const old = await fs.readFile(file, 'utf8').catch(() => '');
+  const body = old.includes('# crew-funk') ? old.replace(/^.*# crew-funk$/m, line) : `${old || '#!/bin/sh\n'}${old && !old.endsWith('\n') ? '\n' : ''}${line}\n`;
+  await fs.mkdir(hooks, { recursive: true });
+  await fs.writeFile(file, body, { encoding: 'utf8', mode: 0o755 });
+  console.log(`Hook eingerichtet: Commits in dieser Arbeitskopie melden sich als ${name(second)} im Funk.`);
+  process.exit(0);
+}
+
+if (first === 'commit') {
+  const who = process.env.CREW_ME || second;
+  if (!members.has(who)) process.exit(0);
+  const [hash, subject] = git('log', '-1', '--format=%h%x09%s').split('\t');
+  const branch = git('rev-parse', '--abbrev-ref', 'HEAD');
+  const files = git('show', '--name-only', '--format=', 'HEAD').split(/\r?\n/).filter(Boolean);
+  const msg = { id: `f_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`, at: new Date().toISOString(), from: who, to: 'alle', kind: 'commit',
+    text: `${hash} auf ${branch}: ${subject} (${files.length} Datei${files.length === 1 ? '' : 'en'})`, files: files.slice(0, 12) };
+  await fs.mkdir(DIR, { recursive: true });
+  await fs.appendFile(FUNK, JSON.stringify(msg) + '\n', 'utf8');
+  console.log(`Commit ${hash} im Funk gemeldet.`);
+  process.exit(0);
+}
 
 if (first === 'log') {
   const n = Number(second) || 20;

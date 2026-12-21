@@ -1,7 +1,6 @@
 'use client';
 
 import { PaneWindow } from '@/components/layers/PaneWindow';
-import { isUniverseV2Enabled } from '@/lib/universe/morgen';
 import React from 'react';
 import dynamic from 'next/dynamic';
 import { ShieldAlert, Sparkles } from 'lucide-react';
@@ -103,7 +102,9 @@ export function AppLoader({ appId, paneId, initialData, onClose, onNavigate }: A
         <p>Diese App ist für deine aktuelle Rolle nicht freigegeben.</p>
       </div>
     );
-    if (isUniverseV2Enabled() && paneId) {
+    // Immer mit Fensterrahmen, sobald es ein Fenster ist: ohne ihn fehlte der
+    // Schließen-Knopf, und ein gespeichertes Fenster blieb als Geist im Universe.
+    if (paneId) {
       return (
         <PaneWindow paneId={paneId} title={manifest.name}>
           <div className="flex h-full items-center justify-center" role="alert" data-testid={`app-access-denied-${appId}`}>
