@@ -25,3 +25,5 @@ test-results/
 # Crew-Funk: Protokoll ist lokal, nicht im Git (crew/crew.json schon)
 crew/funk.jsonl
 .crew-dir
+
+/public/music/

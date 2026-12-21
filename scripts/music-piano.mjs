@@ -1,0 +1,36 @@
+import {fileURLToPath} from 'node:url';
+import {readFile, mkdir, writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+const spec=JSON.parse(await readFile(new URL('../lib/music/upright.json',import.meta.url),'utf8'));
+const folder=new URL('../public/music/',import.meta.url);
+await mkdir(folder,{recursive:true});
+for (const sample of spec.samples) {
+  const file=new URL(sample.name,folder);
+  const valid=b=>createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex')===sample.blob;
+  if(valid(await readFile(file).catch(()=>Buffer.alloc(0)))) continue;
+  const bytes=execFileSync('curl',['--disable','-fsSL','--retry','2','--max-time','60',spec.source+sample.name],{maxBuffer:5000000});
+  if(!valid(bytes)) throw Error('Wrong Git blob: '+sample.name);
+  await writeFile(file,bytes);
+  console.log(sample.name);
+}
+
+// A single gapless stereo WAV avoids a request for every key.
+const rate = 24000;
+const chunks = [];
+for (const {name} of spec.samples) {
+  const pcm = execFileSync('ffmpeg', ['-v','error','-i',fileURLToPath(new URL(name,folder)),'-t',String(spec.seconds),'-ar',String(rate),'-ac','2','-f','s16le','pipe:1'],
+    {maxBuffer:500000});
+  if (pcm.length !== rate * 4 * spec.seconds) throw Error('Short note: '+name);
+  let peak = 0;
+  for (let i=0;i<pcm.length;i+=2) peak=Math.max(peak,Math.abs(pcm.readInt16LE(i)));
+  if (!peak) throw Error('Silent note: '+name);
+  for (let i=0;i<pcm.length;i+=2) pcm.writeInt16LE(Math.round(pcm.readInt16LE(i)*26000/peak),i);
+  chunks.push(pcm);
+}
+const wav = execFileSync('ffmpeg',['-v','error','-f','s16le','-ar',String(rate),'-ac','2','-i','pipe:0','-f','wav','pipe:1'],
+  {input:Buffer.concat(chunks),maxBuffer:5000000});
+wav.writeUInt32LE(wav.length-8,4);
+const data = wav.indexOf('data');
+wav.writeUInt32LE(wav.length-data-8,data+4);
+await writeFile(new URL('upright-v1.wav',folder),wav);
