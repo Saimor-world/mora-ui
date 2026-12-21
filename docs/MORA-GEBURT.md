@@ -71,3 +71,13 @@ Es gibt nur noch eine Tür: `lib/mora/core.ts`, mit dem Aufruf `mora.ask(frage, 
 | 4 | **Wachsen**: neue Funk-Entscheidungen fließen in neue Trainingsläufe, jeder Lauf hat eine Versionsnummer | Crew |
 
 Phase 0 und 1 kosten nichts und brauchen keine externe Freigabe. Ab Phase 2 entscheidest du.
+
+## 7 · Stand
+
+- **Phase 0 · fertig (21.12.):** `lib/mora/core.ts` ist die einzige Tür. Ein Wächtertest (`__tests__/lib/mora/core.oneDoor.test.ts`) verhindert direkte CORE-Zugriffe an ihr vorbei.
+- **Phase 1 · fertig (21.12.):** Die Seele liegt in `mora-seele/`, gebaut mit `scripts/mora-seele.cjs`.
+  - Charakter, Regeln, 12 Paare „so lieber / so nicht“ aus Entscheidungen von Marius und Gok, Crew-Art.
+  - 2955 Übungsgespräche aus 25 synthetischen Welten, höchstens 350 je Kategorie. 195 Antworten der Lehrerin wurden verworfen, weil sie die eigenen Kriterien nicht bestanden.
+  - Prüfung: 150 feste Fälle mit eigenen Formulierungen. Die Erwartung kommt aus den Daten, nicht aus der Lehrerin.
+  - **Basislinie der Lehrerin `localMind`: 138/150 (92 %).** Ihre Schwächen: „Bring mich zu Finanzen“ (Abteilung statt App), „Kannst du X antworten?“, „Zeig mir meine offenen Aufgaben“, einmal der nächste Termin. Genau dort soll das Modell sie übertreffen.
+- **Nächster Schritt · Phase 2:** das erste Training. Dafür braucht es eine gemietete GPU und die Klärung der Nutzungsbedingungen (siehe §4). Beides entscheidet Marius.
