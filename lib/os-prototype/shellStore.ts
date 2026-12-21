@@ -1,5 +1,4 @@
 'use client';
-import { begin, change, minute, sessionFields, type Action, type Session } from './focus';
 import { create } from 'zustand';
 import type { UniverseTarget } from '@/lib/lea/universeFocus';
 
@@ -48,8 +47,6 @@ export interface OsShellState {
   controlOpen: boolean;
   setControlOpen(open: boolean): void;
   /** V1.4 (aus dem Legacy-OS): Focus Mode bis Zeitpunkt (ms), sonst null. */
-  session: Session | null;
-  focusAction(action: Action): void;
   focusUntil: number | null;
   setFocusUntil(t: number | null): void;
   /** V1.5: Look (Kosmos/Klar), Phasen-Override, Ambient-Audio – lokal gespeichert. */
@@ -95,15 +92,7 @@ export const useOsShellStore = create<OsShellState>((set) => ({
   controlOpen: false,
   setControlOpen: (controlOpen) => set({ controlOpen }),
   focusUntil: null,
-  session: null,
-  focusAction: action => set(s => sessionFields(s.session && change(s.session, action, Date.now()))),
-  setFocusUntil: end => set(s => {
-    const now = Date.now();
-    if (end === null) return sessionFields(s.session && s.focusUntil && s.focusUntil <= now
-      ? change(s.session, 'finish', now) : null);
-    const minutes = Math.max(1, Math.round((end - now) / minute));
-    return sessionFields({ ...begin(minutes, now, s.session?.rounds), end });
-  }),
+  setFocusUntil: (focusUntil) => set({ focusUntil }),
   settingsSection: null,
   setSettingsSection: (settingsSection) => set({ settingsSection }),
   activeFeatureId: 'today',
