@@ -1,0 +1,47 @@
+{
+  "license": "CC0-1.0",
+  "samples": [
+    {
+      "name": "UR1_G1_pp_RR1.wav",
+      "midi": 31,
+      "blob": "24e7b92825f7fd78f74a6b1e62b303681d77078b"
+    },
+    {
+      "name": "UR1_C2_pp_RR1.wav",
+      "midi": 36,
+      "blob": "aad159499f633ad8f5b5f1679ffd00e8c9077085"
+    },
+    {
+      "name": "UR1_G2_pp_RR1.wav",
+      "midi": 43,
+      "blob": "06820c56e752e1e6a5f7dbe0da3bc87c9ff461a5"
+    },
+    {
+      "name": "UR1_C3_pp_RR1.wav",
+      "midi": 48,
+      "blob": "b9b046afcfb96255f219242cf1eaaa96c6c18435"
+    },
+    {
+      "name": "UR1_G3_pp_RR1.wav",
+      "midi": 55,
+      "blob": "33c8b7e4ecd74b38ce5d31b4ce610a01ff6dde9f"
+    },
+    {
+      "name": "UR1_C4_pp_RR1.wav",
+      "midi": 60,
+      "blob": "a5a8d82859df78cfd1c4ffdedd1b9b8ac209d6d4"
+    },
+    {
+      "name": "UR1_G4_pp_RR1.wav",
+      "midi": 67,
+      "blob": "d4f2fb2465ddb686035519575bdd29e684ae40f6"
+    },
+    {
+      "name": "UR1_C5_pp_RR1.wav",
+      "midi": 72,
+      "blob": "b18f8dd3cfc2115befe960866a646d80c5c078ee"
+    }
+  ],
+  "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Keys/Upright%20Nr1/",
+  "seconds": 4
+}

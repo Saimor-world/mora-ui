@@ -30,3 +30,6 @@ crew/funk.jsonl
 mora-seele/uebungen.jsonl
 mora-seele/training/paket/
 mora-seele/training/*.zip
+
+# Lokale Musikaufnahmen (scripts/music-piano.mjs)
+/public/music/
