@@ -20,8 +20,10 @@ function useFunk(open: boolean) {
     try {
       const r = await fetch('/api/crew', { cache: 'no-store' });
       if (!r.ok) { setOk(false); return; }
-      const j = (await r.json()) as { crew: Crew | null; messages: FunkMsg[] };
-      setOk(!!j.crew); setCrew(j.crew); setMsgs(j.messages);
+      // Nur eine echte Crew-Antwort annehmen: Eine fremde Antwort darf die Leiste nie zum Absturz bringen.
+      const j = (await r.json()) as { crew?: Crew | null; messages?: unknown } | null;
+      const c = j?.crew && Array.isArray(j.crew.members) ? j.crew : null;
+      setOk(!!c); setCrew(c); setMsgs(Array.isArray(j?.messages) ? (j!.messages as FunkMsg[]) : []);
     } catch { setOk(false); }
   }, []);
   useEffect(() => { void load(); const t = window.setInterval(load, open ? 4000 : 30000); return () => clearInterval(t); }, [load, open]);

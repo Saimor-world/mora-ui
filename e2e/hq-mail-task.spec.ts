@@ -100,7 +100,8 @@ async function setup(page: Page, baseURL: string, wrongSource = false) {
   await expect(page.getByTestId('post-mail-row')).toHaveCount(2, { timeout: 30000 });
   const dock = page.getByRole('toolbar', { name: 'Apps' });
   await expect(dock.locator('[aria-current=page]')).toContainText('Post');
-  await expect(dock.locator('.bridge__app-name:visible')).toHaveCount(4);
+  // Vier sichtbare Apps, unabhängig davon, welche Leiste (Brücke oder Cockpit-Pille) sie zeigt.
+  await expect(dock.locator('button:visible')).toHaveCount(4);
   await page.getByTestId('post-mail-row').nth(1).click();
   await expect(page.getByText('Original B · zehn Uhr')).toBeVisible();
   return { tasks, writes, errors, finish: () => { finished = true; } };
