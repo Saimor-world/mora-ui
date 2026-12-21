@@ -1,4 +1,5 @@
 'use client';
+import { songById } from '@/lib/music/catalog';
 import { useEffect, useRef } from 'react';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 import { useSkyHour } from '@/lib/os-prototype/skyClock';
@@ -8,8 +9,9 @@ import type { SceneId } from '@/lib/os-prototype/scene';
 
 /**
  * Musik zur Himmelsuhr. Aus ist der Standard; Start nur durch eine Nutzer-Geste.
- * Zwei Quellen (lib/os-prototype/musicStore.ts):
+ * Drei Quellen (lib/os-prototype/musicStore.ts):
  *  gen     – SAIMÔR-Klang, live erzeugt, Stil wählbar; „Tageslauf“ blendet mit dem Himmel
+ *  bibliothek – endliche Kompositionen mit festen Motiven
  *  own     – eigene Dateien aus dem Browser-Speicher, je Tageszeit zuordenbar, mit Überblendung
  */
 export function AmbientPlayer({ phase }: { phase: SceneId }) {
@@ -19,7 +21,7 @@ export function AmbientPlayer({ phase }: { phase: SceneId }) {
   return (
     <>
       <GenPlayer active={on && source === 'gen'} volume={volume} />
-      <OwnPlayer active={on && source === 'own'} volume={volume} phase={phase} />
+      <OwnPlayer active={on && source !== 'gen'} volume={volume} phase={phase} />
     </>
   );
 }
@@ -58,26 +60,34 @@ function OwnPlayer({ active, volume, phase }: { active: boolean; volume: number;
   const tracks = useMusicStore((s) => s.tracks);
   const playlists = useMusicStore((s) => s.playlists);
   const playing = useMusicStore((s) => s.playing);
-  const shuffle = useMusicStore((s) => s.shuffle);
+  const source = useMusicStore(s => s.source);
+  const engine = useRef<AmbientEngine | null>(null);
+  const epoch = useRef(0);
+  const lastSkip = useRef(-1);
+  const currentPhase = useRef(phase);
+  currentPhase.current = phase;
+  const level = useRef(volume);
+  level.current = volume;
   const skipToken = useMusicStore((s) => s.skipToken);
   const decks = useRef<HTMLAudioElement[]>([]);
   const cur = useRef(0);
   const playingId = useRef<string | null>(null);
   const urls = useRef<string[]>([]);
-  const fades = useRef<number[]>([]);
+  const fades = useRef(new Map<HTMLAudioElement, number>());
 
   const fade = (a: HTMLAudioElement, to: number, ms: number, done?: () => void) => {
+    window.clearInterval(fades.current.get(a));
     const from = a.volume, t0 = performance.now();
     const id = window.setInterval(() => {
       const k = Math.min(1, (performance.now() - t0) / ms);
       a.volume = Math.max(0, Math.min(1, from + (to - from) * k));
       if (k >= 1) { window.clearInterval(id); done?.(); }
     }, 50);
-    fades.current.push(id);
+    fades.current.set(a, id);
   };
 
   const pick = (exclude: string | null) => {
-    const list = tracksFor(useMusicStore.getState(), phase);
+    const list = tracksFor(useMusicStore.getState(), currentPhase.current);
     if (!list.length) return null;
     if (useMusicStore.getState().shuffle) { const pool = list.length > 1 ? list.filter((t) => t.id !== exclude) : list; return pool[Math.floor(Math.random() * pool.length)]; }
     const i = list.findIndex((t) => t.id === exclude);
@@ -85,9 +95,37 @@ function OwnPlayer({ active, volume, phase }: { active: boolean; volume: number;
   };
 
   const playNext = async () => {
+    const token = ++epoch.current;
     const t = pick(playingId.current);
+    const store = useMusicStore.getState();
+    const ended = () => {
+      if (token !== epoch.current || !useOsShellStore.getState().audioOn || useMusicStore.getState().source !== store.source) return;
+      if (store.source === 'bibliothek' && store.selection) store.nextSong();
+      else void playNext();
+    };
+    engine.current?.dispose();
+    engine.current = null;
+    playingId.current = null;
+    const song = t && songById.get(t.id);
+    for (const deck of decks.current) {
+      deck.onended = null;
+      if ((song || !t) && !deck.paused) fade(deck, 0, 350, () => deck.pause());
+    }
+    if (song) {
+      const { AmbientEngine } = await import('@/lib/os-prototype/ambientEngine');
+      if (token !== epoch.current) return;
+      const e = new AmbientEngine(song, ended);
+      engine.current = e;
+      playingId.current = song.id;
+      e.setVolume(level.current);
+      e.start();
+      if (e.state === 'suspended') resumeOnGesture(() => engine.current === e && useOsShellStore.getState().audioOn && e.resume());
+      store.setNowPlaying(song.title);
+      return;
+    }
     if (!t) { useMusicStore.getState().setNowPlaying(null); return; }
     const blob = await getBlob(t.id).catch(() => null);
+    if (token !== epoch.current) return;
     if (!blob) { useMusicStore.getState().removeTrack(t.id); return; }
     if (!decks.current.length) decks.current = [new Audio(), new Audio()];
     const old = decks.current[cur.current];
@@ -96,38 +134,52 @@ function OwnPlayer({ active, volume, phase }: { active: boolean; volume: number;
     if (urls.current[cur.current]) URL.revokeObjectURL(urls.current[cur.current]);
     urls.current[cur.current] = URL.createObjectURL(blob);
     a.src = urls.current[cur.current]; a.volume = 0;
-    a.onended = () => { void playNext(); };
+    a.onended = ended;
     playingId.current = t.id;
     useMusicStore.getState().setNowPlaying(t.name);
-    try { await a.play(); } catch { resumeOnGesture(() => a.play()); }
-    fade(a, volume, 2500);
+    try { await a.play(); } catch { resumeOnGesture(() => token === epoch.current && useOsShellStore.getState().audioOn && a.play()); }
+    if (token !== epoch.current) return;
+    fade(a, level.current, 2500);
     if (!old.paused) fade(old, 0, 2500, () => old.pause());
   };
 
-  // an/aus, Lautstärke
   useEffect(() => {
+    const state = useMusicStore.getState();
     if (!active) {
-      for (const a of decks.current) if (!a.paused) fade(a, 0, 1200, () => a.pause());
-      if (!active) useMusicStore.getState().setNowPlaying(null);
+      if (!playingId.current) ++epoch.current;
+      if (engine.current) void engine.current.pauseSong();
+      for (const a of decks.current) if (!a.paused) fade(a, 0, 350, () => a.pause());
+      state.setNowPlaying(null);
       return;
     }
-    const a = decks.current[cur.current];
-    if (a && a.src && !a.ended && playingId.current) { if (a.paused) void a.play().catch(() => undefined); fade(a, volume, 800); }
-    else void playNext();
-  }, [active, volume]); // eslint-disable-line react-hooks/exhaustive-deps
+    const current = tracksFor(state, phase).find(t => t.id === playingId.current);
+    const changed = lastSkip.current !== skipToken;
+    lastSkip.current = skipToken;
+    if (changed || !current) {
+      void playNext();
+      return;
+    }
+    state.setNowPlaying(current.name);
+    if (engine.current) void engine.current.resume().catch(() => undefined);
+    else {
+      const a = decks.current[cur.current];
+      if (a?.ended) { void playNext(); return; }
+      if (a?.paused) void a.play().catch(() => undefined);
+      if (a) fade(a, level.current, 350);
+    }
+  }, [active, source, phase, tracks, playlists, playing, skipToken]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Tageszeit gewechselt: passt der laufende Titel nicht mehr, weich wechseln
   useEffect(() => {
-    if (!active || !playingId.current) return;
-    const list = tracksFor({ tracks, playlists, playing }, phase);
-    if (!list.some((t) => t.id === playingId.current)) void playNext();
-  }, [phase, tracks, playlists, playing]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => { if (active && skipToken) void playNext(); }, [skipToken]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (active && !playingId.current && tracks.length) void playNext(); }, [tracks.length]); // eslint-disable-line react-hooks/exhaustive-deps
-  void shuffle;
+    if (!active) return;
+    if (engine.current) engine.current.setVolume(volume);
+    else if (decks.current[cur.current]) fade(decks.current[cur.current], volume, 350);
+  }, [active, volume]);
 
   useEffect(() => () => {
+    ++epoch.current;
+    engine.current?.dispose();
+    engine.current = null;
+    playingId.current = null;
     fades.current.forEach((id) => window.clearInterval(id));
     decks.current.forEach((a) => a.pause());
     urls.current.forEach((u) => u && URL.revokeObjectURL(u));
