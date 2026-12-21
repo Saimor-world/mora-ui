@@ -2,6 +2,7 @@
 import { localISO, shortDate } from '@/lib/lea/world';
 import React, { useMemo } from 'react';
 import { CalendarDays, Inbox } from 'lucide-react';
+import { mailTaskFolders } from './MailLinkedTask';
 import { MailClient } from './MailClient';
 import { linkedWork } from './data/linkedWork';
 import { linkedTaskTarget } from './data/linkedTaskTarget';
@@ -55,9 +56,27 @@ export default function PostSurface({ preview, navigate, windowed }: FeatureSurf
   const rolePreview = useOsShellStore(s => s.rolePreview);
   const world = useWorld();
   const navigationScope = universeNavigationScope();
-  const relatedTasks = useMemo(() => live && rolePreview === 'owner' && loading === false && !loadError
-    ? linkedWork(snapshot, { tenantId, userId, companyId: activeCompanyId }) : [],
-    [live, rolePreview, loading, loadError, snapshot, tenantId, userId, activeCompanyId]);
+  const canCreate = useSessionStore(s => s.permissions?.canCreate && !s.user?.is_demo);
+  const worldReady = live && rolePreview === 'owner' && !!activeCompanyId &&
+    world.enabled && world.companyId === activeCompanyId && !world.loading && !world.failed && !world.tasksUnavailable;
+  const taskFolders = useMemo(() => worldReady && canCreate && activeCompanyId === sessionCompany &&
+    activeCompanyId === navigationCompany ? mailTaskFolders(world.finder) : undefined,
+    [worldReady, canCreate, activeCompanyId, sessionCompany, navigationCompany, world.finder]);
+  const relatedTasks = useMemo(() => {
+    if (!live || rolePreview !== 'owner') return [];
+    const today = !loading && !loadError ? linkedWork(snapshot, { tenantId, userId, companyId: activeCompanyId }) : [];
+    // Today is a bounded projection. A freshly saved task can be outside today's window.
+    const tasks = new Map<string, TodayTask>();
+    if (worldReady) {
+      for (const task of world.tasks) {
+        if (task.company_id !== activeCompanyId || task.source?.kind !== 'mail' ||
+            (task.status !== 'backlog' && task.status !== 'in_progress')) continue;
+        tasks.set(task.id, { id: task.id, company_id: activeCompanyId, assignee: task.assignee, title: task.title, status: task.status, source: task.source });
+      }
+    }
+    for (const task of today) if (!tasks.has(task.id)) tasks.set(task.id, task);
+    return [...tasks.values()];
+  }, [live, rolePreview, loading, loadError, snapshot, tenantId, userId, activeCompanyId, worldReady, world.tasks]);
   const openRelatedTask = (task: TodayTask, mailId: string): boolean => {
     if (!live || navigationScope !== universeNavigationScope() || !relatedTasks.some(t => t.id === task.id && t.source?.mail_id === mailId)) return false;
     const target = linkedTaskTarget(task, mailId, activeCompanyId, world, navigationScope);
@@ -119,7 +138,7 @@ export default function PostSurface({ preview, navigate, windowed }: FeatureSurf
         <Button size="sm" data-calendar-open="1" onClick={() => openLegacyApp('calendar')}>Kalender öffnen</Button>
         <Button size="sm" variant="ghost" onClick={() => openLegacyApp('mail')}>Im Postfach öffnen</Button>
       </Stack>
-      <QueryBody allowEmpty q={inbox} subject="/v3/mail/messages" empty="Posteingang leer" render={(items) => <MailClient items={items} live={live} relatedTasks={relatedTasks} onOpenRelatedTask={openRelatedTask} />} />
+      <QueryBody allowEmpty q={inbox} subject="/v3/mail/messages" empty="Posteingang leer" render={(items) => <MailClient items={items} live={live} taskFolders={taskFolders} taskReady={!!taskFolders} relatedTasks={relatedTasks} onOpenRelatedTask={openRelatedTask} />} />
     </div>
   );
 
@@ -134,7 +153,7 @@ export default function PostSurface({ preview, navigate, windowed }: FeatureSurf
       </header>
       <div className="os-post-grid">
         <Column icon={<Inbox size={16} />} title="Posteingang" action={<Button size="sm" variant="ghost" onClick={() => openLegacyApp('mail')}>Im Postfach öffnen</Button>}>
-          <QueryBody allowEmpty q={inbox} subject="/v3/mail/messages" empty="Posteingang leer" render={(items) => <MailClient items={items} live={live} relatedTasks={relatedTasks} onOpenRelatedTask={openRelatedTask} />} />
+          <QueryBody allowEmpty q={inbox} subject="/v3/mail/messages" empty="Posteingang leer" render={(items) => <MailClient items={items} live={live} taskFolders={taskFolders} taskReady={!!taskFolders} relatedTasks={relatedTasks} onOpenRelatedTask={openRelatedTask} />} />
         </Column>
         <Column icon={<CalendarDays size={16} />} title="Termine" action={<Button size="sm" data-calendar-open="1" onClick={() => openLegacyApp('calendar')}>Kalender öffnen</Button>}>
           <QueryBody q={calendar} subject="/v3/calendar/events" empty="Keine anstehenden Termine im Kalender." render={(items) => (

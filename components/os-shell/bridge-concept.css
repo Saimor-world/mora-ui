@@ -1152,3 +1152,24 @@ html[data-os-work]:not([data-mora-stage]):has([data-testid=wk-dock]) .os-shell .
   left:calc(8% + var(--i) * 13%);animation:orb-snow calc(4.2s + var(--i) * .45s) linear infinite;animation-delay:calc(var(--i) * -.83s)}
 @keyframes orb-snow{from{transform:translate(0,-10%)}50%{transform:translate(calc(var(--orb,100px) * .05),calc(var(--orb,100px) * .6))}to{transform:translate(0,calc(var(--orb,100px) * 1.25));opacity:0}}
 .bridge__mora:has(.jade-mora[data-ring]:not([data-ring=none])) { overflow: visible; }
+@media (min-width:900px) {
+  .os-shell:not([data-place='home'], [data-place='universe']) .bridge__body::after {display:none}
+  /* Arbeitsseiten: feste Ziele auch beim Wechsel zwischen Maus und Tastatur. */
+  .os-shell:not([data-place='home'], [data-place='universe']) .bridge__pill {
+    bottom:12px; height:58px; padding:6px; gap:3px; align-items:center;
+    border-radius:999px; background:rgba(14,29,39,.84); border:1px solid #dbfff21f;
+    box-shadow:inset 0 1px #ffffff12, 0 8px 26px #08112238;
+    & .bridge__app {
+      display:flex; flex-direction:row; gap:8px; width:auto; padding:0 16px; min-height:44px; height:44px; margin:0;
+      border-radius:999px; transform:none; color:#d5e0e2; transition:background-color .18s;
+    }
+    & .bridge__app-name {display:inline; max-width:none; color:inherit; font:500 14px/1.3 var(--br-font); white-space:nowrap}
+    & .bridge__app-icon {width:22px; height:22px; background:none; box-shadow:none; color:inherit}
+    & .bridge__app::before, & .bridge__app::after {display:none}
+    & .bridge__app:hover {background:#ffffff14}
+    & .bridge__app[data-active] {color:#143830; background:#bde5d8}
+    & .bridge__app:focus-visible {outline:2px solid #fff; outline-offset:1px}
+    & .bridge__badge {position:static; background:#d4ede6; color:#143830; box-shadow:none}
+    & [data-active] .bridge__badge {background:#204b43; color:#effff9}
+  }
+}

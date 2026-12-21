@@ -9,7 +9,7 @@ jest.mock('@/lib/store/navStore', () => ({ useNavStore: { getState: () => ({ act
 
 const view = <LabReview mailId="two" company="B" identity="user" />;
 const scope = { company_id: 'B', mail_id: 'two' };
-const draft = { ...scope, status: 'draft', body: 'Vorschlag', reason: 'Terminkonflikt' };
+const draft = { ...scope, status: 'draft', requires_human_review: true, body: 'Vorschlag', reason: 'Terminkonflikt' };
 
 beforeEach(() => {
   jest.mocked(coreGet).mockReset();
@@ -33,7 +33,7 @@ it('starts only on request, restores by GET and shows one reasoned draft', async
   expect(corePost).toHaveBeenCalledWith('/v3/mail/messages/two/lab-draft', { company_id: 'B' }, expect.anything());
 });
 
-it.each([{company_id:'A'}, {mail_id:'one'}, {reason:' '}])('fails closed for %j', async change => {
+it.each([{company_id:'A'}, {mail_id:'one'}, {reason:' '}, {requires_human_review:false}])('fails closed for %j', async change => {
   jest.mocked(coreGet).mockResolvedValueOnce({ ...draft, ...change });
   render(view);
   await screen.findByText('Status nicht verfügbar.');

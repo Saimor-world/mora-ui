@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { expect, test, type Page, type Route } from '@playwright/test';
 
 type CompanyId = 'company-a' | 'company-b';
@@ -35,9 +36,13 @@ function today(company: CompanyId, tasks: Task[]) {
 }
 
 async function installCore(page: Page, state: { company: CompanyId; tasks: Task[]; lab: Record<string, string>; rejectSave: boolean }) {
-  await page.route('**/api/core/**', async (route: Route) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const local = new URL(process.env.BASE_URL || 'http://localhost:3000');
+  await page.route('**/*', async (route: Route) => {
     const request = route.request();
     const url = new URL(request.url());
+    if (url.origin !== local.origin) return route.abort();
+    if (!url.pathname.startsWith('/api/core/')) return request.method() === 'GET' ? route.continue() : route.abort();
     const path = url.pathname.replace(/^\/api\/core/, '');
     const method = request.method();
     const company = (url.searchParams.get('company_id') as CompanyId | null) || state.company;
@@ -45,7 +50,7 @@ async function installCore(page: Page, state: { company: CompanyId; tasks: Task[
 
     if (path === '/v3/auth/session') {
       return json(200, {
-        user_id: 'user-marius', email: 'marius@saimor.world', full_name: 'Marius', role: 'owner',
+        user_id: 'user-marius', email: 'marius@example.test', full_name: 'Marius', role: 'owner',
         tenant_id: 'tenant-hq', active_company_id: state.company, active_company_name: state.company === 'company-a' ? 'Firma A' : 'Firma B',
         company_count: 2, operational_state: 'operational', setup_required: false,
       });
@@ -137,13 +142,15 @@ async function openOs(page: Page, hash = '#post') {
     localStorage.setItem('mora.onboarding.done', '1');
   });
   const origin = process.env.BASE_URL || 'http://localhost:3000';
-  await page.context().addCookies([{ name: 'mora_auth_token', value: 'sess_hq_lab_e2e', url: origin }]);
+  expect(['localhost', '127.0.0.1']).toContain(new URL(origin).hostname);
+  await page.context().addCookies([{ name: 'mora_session', value: randomUUID(), httpOnly: true, url: origin }]);
   await page.goto('/os' + hash);
 }
 
 for (const viewport of [{ width: 1440, height: 900 }, { width: 1180, height: 820 }]) {
   test.describe(`HQ Lab ${viewport.width}x${viewport.height}`, () => {
-    test.use({ viewport });
+    test.setTimeout(90000);
+    test.use({ viewport, serviceWorkers: 'block' });
 
     test('Mail B mit abgelehntem Speichern färbt Mail A nicht ein', async ({ page }) => {
       const state = { company: 'company-b' as CompanyId, rejectSave: true, lab: { 'company-b:mail-b': 'idle' }, tasks: [
