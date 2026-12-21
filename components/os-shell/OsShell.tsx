@@ -34,6 +34,7 @@ import { NightwatchVisit } from '@/components/nightwatch/NightwatchVisit';
 import { useIsSaimorInternal, useActiveCompanyIsDemo, useDemoCompanies } from '@/lib/hooks/useIsSaimorInternal';
 import { ShortcutsOverlay } from './ShortcutsOverlay';
 import { ContextCapsule, DemoBanner, DemoSwitch, StatusMenu } from './ContextCapsule';
+import { FocusController } from './FocusSession';
 import { ControlCenter } from './ControlCenter';
 
 const lazyCache = new Map<string, React.LazyExoticComponent<React.ComponentType<FeatureSurfaceProps>>>();
@@ -197,6 +198,7 @@ export function OsShell({ preview }: { preview: boolean }) {
 
   return (
     <div className="os-root relative" style={{ ...osCssVariables(), ...osPhaseVariables(phase, look) } as React.CSSProperties} data-testid="os-shell" data-active-feature={active.id} data-atmosphere={atmosphere} data-look={look} data-phase={phase}>
+      <FocusController ready={hasSession} scope={JSON.stringify([postIdentity, demoCompany, preview])} />
       <AmbientPlayer phase={phase} />
       <OsSessionBoot />
       <OsOnboarding live={hasSession} navigate={navigate} />
