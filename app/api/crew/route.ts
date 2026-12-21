@@ -9,13 +9,19 @@ import { newId, parseFunk, type FunkKind, type FunkMsg } from '@/lib/crew/crew';
  * in Produktion gibt es diesen Weg nicht (404).
  */
 export const dynamic = 'force-dynamic';
-// CREW_DIR: gemeinsamer Ordner, wenn Agenten in verschiedenen Arbeitskopien sitzen.
-const DIR = process.env.CREW_DIR || path.join(process.cwd(), 'crew');
+// Gemeinsamer Funk-Ordner, wenn Agenten in verschiedenen Arbeitskopien sitzen:
+// CREW_DIR oder eine Zeile in <repo>/.crew-dir (nicht im Git). Sonst <repo>/crew.
+async function crewDir(): Promise<string> {
+  if (process.env.CREW_DIR) return process.env.CREW_DIR;
+  const pointer = (await fs.readFile(path.join(process.cwd(), '.crew-dir'), 'utf8').catch(() => '')).trim();
+  return pointer || path.join(process.cwd(), 'crew');
+}
 const allowed = () => process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_OS_PREVIEW === 'local';
 const KINDS: FunkKind[] = ['note', 'ask', 'claim', 'done', 'handoff', 'release'];
 
 export async function GET() {
   if (!allowed()) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  const DIR = await crewDir();
   try {
     const [crew, funk] = await Promise.all([
       fs.readFile(path.join(DIR, 'crew.json'), 'utf8'),
@@ -29,6 +35,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   if (!allowed()) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  const DIR = await crewDir();
   const body = (await req.json().catch(() => null)) as Partial<FunkMsg> | null;
   const text = String(body?.text ?? '').trim().slice(0, 2000);
   if (!text) return NextResponse.json({ error: 'text fehlt' }, { status: 400 });

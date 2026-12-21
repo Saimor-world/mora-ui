@@ -8,6 +8,7 @@
  *   node scripts/crew.mjs <wer> done    "Thema – Ergebnis" [--antwort <id>]
  *   node scripts/crew.mjs <wer> release "Thema"
  *   node scripts/crew.mjs <wer> handoff "Was übergeben wird" --an claude
+ *   node scripts/crew.mjs teilen <ordner>  gemeinsamen Funk-Ordner nutzen (mehrere Arbeitskopien)
  *   node scripts/crew.mjs hook <wer>       Git-Hook einrichten: jeder Commit meldet sich im Funk
  *   node scripts/crew.mjs commit <wer>     letzten Commit melden (macht der Hook von selbst)
  *   node scripts/crew.mjs log [n]          letzte Nachrichten
@@ -22,7 +23,9 @@ import { fileURLToPath } from 'url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // CREW_DIR: gemeinsamer Ordner, wenn Agenten in verschiedenen Arbeitskopien sitzen (sonst <repo>/crew).
-const DIR = process.env.CREW_DIR || path.join(ROOT, 'crew');
+// Zeile in <repo>/.crew-dir (nicht im Git) zeigt auf einen gemeinsamen Ordner.
+const POINTER = (await fs.readFile(path.join(ROOT, '.crew-dir'), 'utf8').catch(() => '')).trim();
+const DIR = process.env.CREW_DIR || POINTER || path.join(ROOT, 'crew');
 const FUNK = path.join(DIR, 'funk.jsonl');
 const KINDS = ['note', 'ask', 'claim', 'done', 'handoff', 'release'];
 import { execFileSync } from 'child_process';
@@ -51,6 +54,14 @@ function openClaims(msgs) {
 
 const [first, second, third] = positional;
 if (!first || first === 'help') { console.log((await fs.readFile(fileURLToPath(import.meta.url), 'utf8')).split('*/')[0]); process.exit(0); }
+
+if (first === 'teilen') {
+  // node scripts/crew.mjs teilen <ordner>  → diese Kopie nutzt ab jetzt den gemeinsamen Funk
+  if (!second) { console.error('Aufruf: node scripts/crew.mjs teilen <gemeinsamer-ordner>'); process.exit(1); }
+  await fs.writeFile(path.join(ROOT, '.crew-dir'), path.resolve(second) + '\n', 'utf8');
+  console.log(`Diese Kopie funkt jetzt über ${path.resolve(second)}`);
+  process.exit(0);
+}
 
 if (first === 'hook') {
   if (!members.has(second)) { console.error(`Aufruf: node scripts/crew.mjs hook <${[...members.keys()].join('|')}>`); process.exit(1); }
