@@ -15,11 +15,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { CORE_BASE_URL } from '@/lib/api/coreBase';
 
-const REMOTE_AGENT_URL = process.env.NEXT_PUBLIC_MORA_AGENT_URL || 'https://api.saimor.world/api';
 
 function resolveBackendBase(slug: string): string {
-  // Keep an escape hatch for a remote agent endpoint.
-  if (slug.startsWith('v1/mora/agent/')) return REMOTE_AGENT_URL;
+  // Ein eigener Agent-Endpunkt nur, wenn er ausdrücklich gesetzt ist. Nie still auf den
+  // Produktions-CORE ausweichen: Eine Demo würde sonst echte Systeme ansprechen.
+  const agentUrl = process.env.NEXT_PUBLIC_MORA_AGENT_URL;
+  if (agentUrl && slug.startsWith('v1/mora/agent/')) return agentUrl;
 
   const configured =
     process.env.SAIMOR_CORE_URL ||

@@ -11,6 +11,7 @@ import {
   OWNER_RETURN_MAX_AGE,
   readCurrentSessionToken,
 } from '@/lib/api/ownerPreviewSession';
+import { sharedCookieDomain } from '@/lib/auth/cookieDomain';
 
 export async function POST(request: NextRequest) {
   const currentSessionToken = readCurrentSessionToken(request);
@@ -54,8 +55,8 @@ export async function POST(request: NextRequest) {
     // Readable bridge for HQ bootstrap (HttpOnly mora_session alone is invisible to JS).
     // Align lifetime with the 20-day website-entry preview window.
     const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-    const domain =
-      process.env.NODE_ENV === "production" ? "; Domain=.saimor.world" : "";
+    const shared = sharedCookieDomain(request.headers.get("x-forwarded-host") ?? request.headers.get("host"));
+    const domain = process.env.NODE_ENV === "production" && shared ? `; Domain=${shared}` : "";
     response.headers.append(
       "set-cookie",
       `mora_auth_token=${sessionToken}; Path=/; Max-Age=${20 * 24 * 60 * 60}; SameSite=Lax${secure}${domain}`

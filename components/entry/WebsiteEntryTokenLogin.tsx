@@ -8,6 +8,7 @@ import { writeCookie } from '@/lib/auth/cookies';
 import { touchSessionActivity } from '@/lib/auth/sessionLifecycle';
 import { markWebsiteEntryPreviewSession } from '@/lib/websiteEntryStorage';
 import { toast } from 'sonner';
+import { sharedCookieDomain } from '@/lib/auth/cookieDomain';
 
 /**
  * Checks if there is an active real (non-preview) CORE session.
@@ -142,7 +143,7 @@ export function WebsiteEntryTokenLogin({
                     const sessionToken = (res as any).session_token as string | undefined;
                     if (sessionToken) {
                         writeCookie('mora_auth_token', sessionToken, 20);
-                        if (window.location.hostname.endsWith('saimor.world')) {
+                        if (sharedCookieDomain(window.location.hostname)) {
                             const expires = new Date(Date.now() + 20 * 24 * 60 * 60 * 1000).toUTCString();
                             document.cookie =
                                 `mora_auth_token=${encodeURIComponent(sessionToken)}; expires=${expires}; path=/; domain=.saimor.world; SameSite=Lax; Secure`;
