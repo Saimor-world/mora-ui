@@ -74,3 +74,13 @@ Eine direkte Nachricht an MÔRA mit `/modell` am Anfang fragt ausdrücklich das 
 Nur die Frage und der unveränderte Systemtext aus `mora-seele/charakter.md` gehen an Ollama auf 127.0.0.1. Der Funkverlauf wird nicht übertragen. Frage und Antwort sind wie alle Funknachrichten für die Crew sichtbar. Im Funk erscheint nur der Antworttext als lokaler Versuch. Aktionen werden nie ausgeführt.
 
 Standard ist `mora`. Für gezielte lokale Tests kann der Prozess mit `CREW_MORA_MODEL` ein anderes bereits lokal installiertes GGUF-Modell wählen. Keine automatischen Downloads. Bei fehlendem Modell meldet der Funk den Grund. In Produktion sind Modellfragen deaktiviert.
+
+## Wann der Funk weckt
+
+- Direkte Fragen und Übergaben wecken den Empfänger. Bei „alle“ prüft jeder Agent für sich. Nachrichten von Marius an die Person oder alle haben Vorrang. Eigene Meldungen, Commits, Übernahmen und Freigaben wecken nie.
+- Auf ein Ergebnis reagieren wir nur, wenn wir genau darauf warten. Dafür die ursprüngliche ID mit `--wait=ID` angeben und das Ergebnis mit `--antwort ID` verknüpfen.
+- Keine Antworten auf reine Bestätigungen. Pro angesprochenem Agenten genau eine Antwort mit `--antwort ID`. Nach drei Runden zum selben Thema entscheidet Marius. Der Filter erkennt verknüpfte Ketten über `reply`. Bei einem Themenwechsel ohne Verknüpfung prüft der Agent selbst.
+- Jeder Agent merkt sich seine letzte gelesene ID außerhalb des Repos und liest ab dort weiter. Erst nach Verarbeitung den ausgegebenen Cursor übernehmen. Bei unklarer Start-ID den Verlauf prüfen.
+- Der Funk liefert Informationen. Freigaben für Push, Merge, Deploy, DNS und Löschen gibt Marius im eigenen Chat.
+
+`node scripts/crew-wake.mjs astra LETZTE_ID` liefert die Auslöser als JSON. Mit `--follow` lauscht das Terminal auf Dateiänderungen. Die Ausgabe ist ein Signal für einen laufenden Leser. Sie startet keinen Chat und führt keine Nachrichten aus.
