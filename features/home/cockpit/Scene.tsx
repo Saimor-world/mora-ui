@@ -145,6 +145,15 @@ export function companyCoreSlots(count: number, width: number, height: number): 
   const rows = Math.min(4, perSide);
   const bands = Math.ceil(perSide / 4);
   const tight = width < 820;
+  // Breiter, niedriger Himmel: nebeneinander statt übereinander, sonst bleiben nur Murmeln übrig.
+  if (count > 2 && perSide <= 3 && height < 460 && width >= 1100) {
+    const size = Math.round(Math.min(112, height * .32));
+    return Array.from({ length: count }, (_, index) => {
+      const right = index % 2 === 1, ordinal = Math.floor(index / 2);
+      const x = .5 + (right ? 1 : -1) * (.15 + ordinal * .13);
+      return { x: width * x, y: height * (ordinal % 2 ? .34 : .6), size: ordinal % 2 ? Math.round(size * .88) : size };
+    });
+  }
   const rowGap = rows > 1 ? height * .64 / (rows - 1) : height;
   const diameter = Math.round(Math.max(34, Math.min(tight ? 76 : 146, rowGap - 39, width * .23 / Math.max(1, bands))));
   return Array.from({ length: count }, (_, index) => {
@@ -255,10 +264,8 @@ export function PlanetSystem({
     const el = containerRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
     const update = () => {
-      const rect = el.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        setSize({ width: Math.round(rect.width), height: Math.round(rect.height) });
-      }
+      // Layoutmaß statt Bildschirmmaß: Beim Rückflug ist der Himmel noch vergrößert, und danach meldet sich der Beobachter nicht mehr.
+      if (el.offsetWidth > 0 && el.offsetHeight > 0) setSize({ width: el.offsetWidth, height: el.offsetHeight });
     };
     update();
     const ro = new ResizeObserver(update);

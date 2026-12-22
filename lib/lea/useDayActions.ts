@@ -43,7 +43,8 @@ export function useDayActions(companyId: string | null) {
     if (!qc.getQueryData<WorldTask[]>(key)?.some(t => t.id === task.id)) return false;
     const historyKey = JSON.stringify([key, task.id]);
     const status = done ? 'done' : priorStatus.get(historyKey) || 'backlog';
-    const previous = task.status && !/^(done|erledigt|closed|completed)$/i.test(task.status) ? task.status : 'backlog';
+    // CORE nimmt beim Zurückholen nur backlog und in_progress an; „todo“ aus alten Daten heißt dasselbe wie backlog.
+    const previous = task.status === 'in_progress' ? 'in_progress' : 'backlog';
     const apply = () => {
       if (done) priorStatus.set(historyKey, previous);
       else priorStatus.delete(historyKey);

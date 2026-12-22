@@ -42,11 +42,14 @@ export function snapshotMails(s: TodaySnapshot | null | undefined): MindMail[] {
   });
 }
 
+/** Fälligkeiten kommen mal als Tag, mal mit Uhrzeit; für „heute“ zählt nur der Tag. */
+export const dueDay = (due?: string | null): string | null => due?.slice(0, 10) || null;
+
 export function snapshotTasks(s: TodaySnapshot | null | undefined): MindTask[] {
   if (!s || !readable(s.tasks.status)) return [];
   const seen = new Set<string>();
   return [...s.tasks.overdue, ...s.tasks.due_today, ...s.tasks.items].filter((t) => !seen.has(t.id) && seen.add(t.id)).map((t) => ({
-    id: t.id, title: t.title, status: t.status, due_date: t.due_date ?? null, assignee: t.assignee ?? null, department: t.department_id ?? null,
+    id: t.id, title: t.title, status: t.status, due_date: dueDay(t.due_date), assignee: t.assignee ?? null, department: t.department_id ?? null,
   }));
 }
 

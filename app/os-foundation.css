@@ -234,3 +234,6 @@ html[data-sky='day'][data-dock]:has(.cdeck[data-mode='deck']) .ck-universe-unifi
   color: #14223a !important; text-shadow: 0 0 14px rgba(255, 255, 255, .85), 0 0 3px rgba(255, 255, 255, .9) !important;
   transition: color 1.5s ease, text-shadow 1.5s ease;
 }
+
+/* Planeten am rechten Rand: Der Name richtet sich nach seinem Text, nicht nach dem Rest bis zur Kante. */
+html .ck-scene--system .ck-planet { width: max-content; }

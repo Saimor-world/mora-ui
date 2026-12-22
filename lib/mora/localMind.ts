@@ -9,6 +9,7 @@
  *
  * Reine Funktionen, kein React, kein Netz: testbar und deterministisch.
  */
+import { senderName } from './senderName';
 
 export interface MindTask { id: string; title: string; status: string; due_date?: string | null; assignee?: string | null; department?: string | null }
 export interface MindEvent { id: string; title: string; date: string; time?: string; department?: string | null }
@@ -105,7 +106,7 @@ export function dayLabel(iso: string | null | undefined, now: Date): string {
   return `${Number(d)}.${Number(m)}.`;
 }
 
-const firstName = (from: string) => from.split(/[·,<]/)[0].trim().split(' ')[0] || from;
+const firstName = (from: string) => (/^\S+@\S+$/.test(from.trim()) ? senderName(from) : from.split(/[·,<]/)[0].trim().split(' ')[0] || from);
 const list = (xs: string[]) => xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} und ${xs[xs.length - 1]}`;
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 

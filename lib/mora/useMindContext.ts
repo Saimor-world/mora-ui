@@ -2,7 +2,7 @@
 import { useMemo } from 'react';
 import { useWorld } from '@/lib/lea/useWorld';
 import { useScopedToday } from '@/lib/os/useScopedToday';
-import { calendarConfirmed, snapshotEvents, snapshotGaps, snapshotIncidents, snapshotMails, snapshotTasks } from './snapshotMind';
+import { calendarConfirmed, dueDay, snapshotEvents, snapshotGaps, snapshotIncidents, snapshotMails, snapshotTasks } from './snapshotMind';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 import { isLocalPreview } from '@/lib/os-prototype/flags';
@@ -42,7 +42,7 @@ export function useMindContext(): MindContext {
       userName: firstName(user as never) || null,
       // Welt zuerst; fehlt sie (noch), dieselben Daten aus dem Tages-Snapshot.
       tasks: world.tasks.length
-        ? world.tasks.map((t) => ({ id: t.id, title: t.title, status: t.status, due_date: t.due_date, assignee: t.assignee, department: deptOfTask.get(t.id) ?? null }))
+        ? world.tasks.map((t) => ({ id: t.id, title: t.title, status: t.status, due_date: dueDay(t.due_date), assignee: t.assignee, department: deptOfTask.get(t.id) ?? null }))
         : snapshotTasks(today.snapshot),
       events: world.events.length
         ? world.events.map((e) => ({ id: e.id, title: e.title, date: e.date, time: e.time, department: (e as { department_id?: string | null }).department_id ?? null }))

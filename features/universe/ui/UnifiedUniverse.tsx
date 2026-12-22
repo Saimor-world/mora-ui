@@ -749,7 +749,8 @@ export function UnifiedUniverse({
           ) : planetStyle === 'pixel' || phone ? (
             <span>{companyName}</span>
           ) : null}
-          {effectiveIsDemo && (showsDemoChrome || isDemoSessionUser(user as { role?: string | null; tenant_id?: string | null } | null)) ? (
+          {/* In der offenen Demo steht „Beispieldaten“ schon mitten im Himmel; hier läge das Schild auf dem Logo. */}
+          {effectiveIsDemo && !(demoEntry && !planet) && (showsDemoChrome || isDemoSessionUser(user as { role?: string | null; tenant_id?: string | null } | null)) ? (
             <span className="ck-fict fiktiv-badge" data-testid="universe-fiktiv-badge">
               Fiktive Demo
             </span>

@@ -16,7 +16,7 @@ const NODES = [['f0', 'Zimtschnecken: Rezept'], ['f0', 'Hygieneplan'], ['f1', 'T
   .map(([folder_id, title], i) => ({ id: `n${i}`, title, type: 'document', folder_id, company_id: company, content: `${title}. Ein Beispieltext aus dem Café Morgenrot.` }));
 const EVENTS = [['d0', 'Backstart', '06:00'], ['d0', 'Übergabe Mittag', '12:30'], ['d0', 'Teig für morgen', '17:00'], ['d1', 'Tisch für zwölf', '12:30'], ['d5', 'Schichtwechsel', '14:00']];
 const MAILS = [
-  { id: 'm1', subject: 'Catering für 40 Personen am Freitag', from: 'Studio Nordbahnhof', snippet: 'Hallo zusammen, wir planen unser Teamfrühstück und freuen uns auf ein Angebot.' },
+  { id: 'm1', subject: 'Catering für 40 Personen am Freitag', from: 'anfrage@studio-nordbahnhof.demo', snippet: 'Hallo zusammen, wir planen unser Teamfrühstück und freuen uns auf ein Angebot.' },
   { id: 'm2', subject: 'Tisch für zwölf, zwei vegan', from: 'Nora Beispiel', snippet: 'Geht Samstag um halb eins?', department_id: 'd1' },
   { id: 'm3', subject: 'Danke für den schönen Abend', from: 'Familie Muster', snippet: 'Es war wunderbar bei euch.', department_id: 'd1' },
 ];
@@ -28,7 +28,7 @@ test.beforeEach(() => {
     .map(([id, title, status, assignee, folder_id]) => ({ id, title, status, assignee, folder_id, company_id: company, ...(id === 't1' ? { source: { kind: 'mail', mail_id: 'm1' } } : {}) }));
 });
 
-async function open(page: Page, host: string, opts: { session?: boolean; path?: string; calendar?: 'ok' | 'aus' } = {}) {
+async function open(page: Page, host: string, opts: { session?: boolean; path?: string; calendar?: 'ok' | 'aus'; demoUser?: boolean } = {}) {
   expect(['localhost', '127.0.0.1']).toContain(base.hostname);
   const origin = `http://${host}:${base.port}`;
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -39,7 +39,7 @@ async function open(page: Page, host: string, opts: { session?: boolean; path?: 
     if (!url.pathname.startsWith('/api/')) return route.continue();
     if (opts.session === false) return route.fulfill({ status: 401, json: { detail: 'nicht angemeldet' } });
     const path = url.pathname.replace(/^\/api\/core/, ''), reply = (json: unknown) => route.fulfill({ json });
-    if (path === '/v3/auth/session') return reply({ ...scope, full_name: 'Marius', role: 'owner', active_company_id: company, active_company_name: 'Café Morgenrot', operational_state: 'operational', is_demo: false });
+    if (path === '/v3/auth/session') return reply({ ...scope, full_name: 'Marius', role: 'owner', active_company_id: company, active_company_name: 'Café Morgenrot', operational_state: 'operational', is_demo: Boolean(opts.demoUser) });
     if (path === '/v3/tree') return reply({ departments: PLACES.map((name, i) => ({ id: `d${i}`, name, spaces: [{ id: `s${i}`, name: 'Alltag', department_id: `d${i}` }] })) });
     if (path === '/v3/folders') return reply(['Rezepte', 'Schichten', 'Lieferanten', 'Belege', 'Anfragen', 'Dienstpläne'].map((name, i) => ({ id: `f${i}`, name, space_id: `s${i}` })));
     if (path === '/v3/nodes') return reply(NODES);
@@ -51,6 +51,12 @@ async function open(page: Page, host: string, opts: { session?: boolean; path?: 
     }
     if (path === '/v3/tasks') return reply(tasks);
     if (path === '/v3/calendar/read-model' && opts.calendar === 'aus') return route.fulfill({ status: 502, json: { error: 'core_upstream_unreachable' } });
+    if (path === '/v3/calendar/read-model') {
+      const q = url.searchParams, start = q.get('start_date')!, end = q.get('end_date')!, stamp = new Date().toISOString();
+      return reply({ requested_scope: scope, scope: { ...scope, level: 'company' }, source: 'core_calendar', status: 'ok', complete: true, truncated: false, limit: 500, count: 1, as_of: stamp, last_synced_at: null, stale_after_seconds: 300,
+        window: { start_date: start, end_date: end, timezone: 'Europe/Berlin', selection: 'start_date' }, coverage: { start_date: start, end_date: end },
+        events: [{ id: 'spaeter', title: 'Verkostung Nordbahnhof', date: end, time: '10:00', duration: 60, location: null }] });
+    }
     if (path === '/v3/today') {
       const now = new Date().toISOString(), date = now.slice(0, 10);
       const meta = { scope: { ...scope, level: 'company' }, complete: true, connection: 'local', status: 'ok', source: 'fixture', as_of: now, stale_after_seconds: 300 };
@@ -123,7 +129,8 @@ const room = (page: Page) => page.getByTestId('room-mode');
 test('ein Auftrag läuft durch vier Räume, jeder Haken kommt auf dem Server an', async ({ page }) => {
   await open(page, 'demo.saimor.xyz');
   await skipTour(page);
-  await expect(page.getByTestId('deck-team')).toContainText(/Jonas|Tarek/);
+  // Die Anzeige wechselt mit der Uhrzeit durch das Team, der Hinweistext nennt alle.
+  await expect(page.getByTestId('deck-team')).toHaveAttribute('title', /Jonas.*Tarek/);
   await enter(page, 'Events & Catering');
   for (const [mode, act, id, next] of [['resonanz', /Angebot Studio Nordbahnhof/, 't1', 'Küche'], ['tagesfluss', /40 Portionen/, 't2', 'Einkauf'], ['versorgung', 'Abhaken', 'nordbahnhof-einkauf', 'Buchhaltung'], ['klarheit', 'Freigeben', 't5', null]] as const) {
     await expect(room(page)).toHaveAttribute('data-mode', mode);
@@ -141,6 +148,37 @@ test('ein Auftrag läuft durch vier Räume, jeder Haken kommt auf dem Server an'
   }
   await expect(page.locator('.droom__trail li[data-done]')).toHaveCount(4);
   await shoot(page, 'fertig');
+});
+
+test('niedriger Laptop: Pult und Räume passen, Absender sind lesbar, der nächste Termin steht da', async ({ page }) => {
+  await page.setViewportSize({ width: 1530, height: 730 });
+  await open(page, 'demo.saimor.xyz', { demoUser: true });
+  await skipTour(page);
+  await expect(page.getByTestId('deck-next')).toContainText('Verkostung Nordbahnhof');
+  await expect(page.getByTestId('universe-fiktiv-badge')).toHaveCount(0);
+  const needs = page.getByTestId('deck-needs');
+  await expect(needs).toContainText('Studio Nordbahnhof');
+  await expect(needs).not.toContainText('@');
+  // Kein Name bricht mitten im Wort oder auf drei Zeilen um.
+  expect(Math.max(...await page.locator('.ck-scene--system .ck-planet b').evaluateAll((els) => els.map((e) => (e as HTMLElement).offsetHeight / parseFloat(getComputedStyle(e).lineHeight))))).toBeLessThan(2.2);
+  await shoot(page, 'laptop-universe');
+  // Nach dem Rückflug stehen die Planeten genau dort, wo sie vorher standen.
+  const spots = () => page.locator('.ck-scene--system .ck-planet').evaluateAll((els) => els.map((e) => [(e as HTMLElement).style.left, (e as HTMLElement).style.top, getComputedStyle(e).getPropertyValue('--orb')].join(' ')));
+  const before = await spots();
+  await enter(page, 'Events & Catering');
+  await page.getByTestId('world-planet-close').click();
+  await expect(room(page)).toHaveCount(0);
+  await page.waitForTimeout(1600);
+  expect(await spots()).toEqual(before);
+  await shoot(page, 'laptop-zurueck');
+  expect(await needs.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
+  for (const [name, shot] of [['Events & Catering', 'laptop-catering'], ['Küche & Backstube', 'laptop-kueche'], ['Einkauf & Rösterei', 'laptop-einkauf'], ['Buchhaltung & Kasse', 'laptop-kasse']]) {
+    await enter(page, name);
+    await shoot(page, shot);
+    expect(await room(page).evaluate((e) => Math.max(e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth))).toBeLessThanOrEqual(1);
+    await page.getByTestId('os-dock').getByRole('button', { name: 'Universe' }).click();
+    await expect(room(page)).toHaveCount(0);
+  }
 });
 
 test('Werkstatt, Gedächtnis und „Alles“ sind in jedem Raum', async ({ page }) => {

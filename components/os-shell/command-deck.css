@@ -526,3 +526,16 @@ html[data-planet-look='terrarium'] .ck-universe-unified .glass-orb::after {
 @media (max-width: 1100px) { .cdeck .cdeck__team { display: none; } }
 /* Unter 860 px Höhe läge die App-Leiste auf MÔRAs Vorschlägen. */
 @media (max-height: 860px) { .cdeck .cdeck__suggest { display: none; } }
+
+/* „Brauchen dich“ zeigt alle Einträge ganz: im niedrigen Pult je eine Zeile statt zwei. */
+.cdeck .cdeck__deck > .cdeck__needs:not(.cdeck__mora) { padding-bottom: 0; -webkit-mask: none; mask: none; }
+.cdeck .cdeck__needs ul.needs { gap: 4px; }
+.cdeck .cdeck__needs ul.needs > li { padding-block: 3px; }
+@media (max-height: 860px) {
+  .cdeck .cdeck__needs { gap: 4px; }
+  .cdeck .cdeck__needs ul.needs > li { padding-block: 1px; }
+  .cdeck .cdeck__needs .cdeck__need { display: flex; align-items: baseline; gap: 8px; }
+  .cdeck .cdeck__needs .cdeck__need strong { flex: 0 1 auto; }
+  .cdeck .cdeck__needs .cdeck__need small { flex: 1 1 0; min-width: 0; }
+  .cdeck .cdeck__needs .cdeck__act { padding-block: 4px; }
+}

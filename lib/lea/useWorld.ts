@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { coreGet } from '@/lib/api/http';
 import { isLocalPreview } from '@/lib/os-prototype/flags';
+import { resolveSurfaceProfile } from '@/lib/os/surfaceProfile';
 import { calendarReadWindow, calendarSnapshotIsCurrent, fetchCalendarReadSnapshot } from '@/lib/api/calendarReadClient';
 import { listCompanyFiles } from '@/lib/api/filesClient';
 import { useDemoStore, resolveScopeCompany } from '@/lib/demo/demoStore';
@@ -15,6 +16,8 @@ import { isCalendarDept, planetTraits, plural, upcomingEvents, type WorldDepartm
 import { buildFinder, COLLECT_PLANET, planetCounts, TASKS_PLANET, type FFolder, type FNode, type FPlanet, type FSpace } from './finder';
 import { matteTone, toneSlots } from '@/lib/universe/matteTone';
 import { buildCanonicalMorgenrotWorld, buildCanonicalShipWorld } from '@/lib/universe/shipDepartments';
+
+const onPublicDemo = () => typeof window !== 'undefined' && resolveSurfaceProfile(window.location.hostname).isPublicDemoSurface;
 
 function list<T>(raw: unknown, keys: string[] = []): T[] {
   if (Array.isArray(raw)) return raw as T[];
@@ -111,8 +114,8 @@ export function useWorld() {
   });
   const events = useQuery({
     queryKey: ['lea-world', 'calendar-read', tenantId, userId, generation, companyId, readWindow.startDate, readWindow.endDate],
-    // Demo-Bühne: nie einen echten Kalender lesen.
-    enabled: enabled && !demoCompany && !String(companyId ?? '').startsWith('demo-') && !isLocalShipCompany && !localPreview,
+    // Demo-Bühne im HQ: nie einen echten Kalender lesen. Die offizielle Demo hat ihren eigenen Server und darf.
+    enabled: enabled && !demoCompany && (!String(companyId ?? '').startsWith('demo-') || onPublicDemo()) && !isLocalShipCompany && !localPreview,
     staleTime: 30_000,
     refetchInterval: 30_000,
     retry: false,

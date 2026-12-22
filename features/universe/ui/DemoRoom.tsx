@@ -14,6 +14,7 @@ import { useWorld } from '@/lib/lea/useWorld';
 import { universeNavigationScope } from '@/lib/lea/universeFocus';
 import type { WorldTask } from '@/lib/lea/world';
 import { isoDay } from '@/lib/mora/localMind';
+import { senderName } from '@/lib/mora/senderName';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 import './demo-room.css';
 
@@ -58,7 +59,7 @@ export function DemoRoom({ planet, planets, snapshot, onPlanet, onDoc, onMail, o
   const mine = all.filter((t) => t.department_id === planet.id);
   const shown = (list: Task[]) => list.filter((t) => t.status !== 'done' || touched.includes(t.id));
   const mailOk = ['ok', 'empty'].includes(snapshot?.mail?.status ?? ''), calOk = ['ok', 'empty'].includes(snapshot?.calendar?.status ?? '');
-  const mails = mailOk ? snapshot!.mail.items.filter((m) => m.id).map((m) => (m.department_id ? m : { ...m, department_id: all.find((t) => t.source?.mail_id === m.id)?.department_id ?? null })) : [];
+  const mails = mailOk ? snapshot!.mail.items.filter((m) => m.id).map((m) => (m.department_id ? m : { ...m, department_id: all.find((t) => t.source?.mail_id === m.id || t.source?.mail_id?.startsWith(`${m.id}-`))?.department_id ?? null })) : [];
   const today = isoDay(new Date());
   // Manche Termine liegen nur als Eintrag in einem Kalender-Ordner; sie tragen ihre Abteilung in den Angaben.
   const entries = useMemo(() => world.finder.flatMap((p) => p.moons.flatMap((m) => m.stars)).filter((s) => s.kind === 'event').flatMap((s): TodayCalendarEvent[] => {
@@ -201,7 +202,7 @@ function Resonance({ mails, planetId, known, waiting, onMail }: { mails: TodayMa
         ))}
       </div>
       <article className="droom__letter">
-        <small>{clean(mail.from || mail.from_addr || 'Nachricht')}{own.length ? '' : ' · noch keinem Raum zugeordnet'}</small>
+        <small>{clean(senderName(mail.from || mail.from_addr || 'Nachricht'))}{own.length ? '' : ' · noch keinem Raum zugeordnet'}</small>
         <h3>{clean(mail.subject || 'Ohne Betreff')}</h3>
         {mail.snippet ? <p>{mail.snippet}</p> : null}
         <div>
