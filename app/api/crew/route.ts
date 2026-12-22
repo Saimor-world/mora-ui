@@ -29,7 +29,7 @@ async function readPresence(dir: string, ids: string[]): Promise<Record<string, 
   return Object.fromEntries(seen.flat());
 }
 
-export async function GET(req?: Request) {
+export async function GET(req: Request) {
   if (!allowed()) return NextResponse.json({ error: 'not found' }, { status: 404 });
   const DIR = await crewDir();
   try {
@@ -37,7 +37,7 @@ export async function GET(req?: Request) {
       fs.readFile(path.join(DIR, 'crew.json'), 'utf8'),
       fs.readFile(path.join(DIR, 'funk.jsonl'), 'utf8').catch(() => ''),
     ]);
-    if (req && new URL(req.url).searchParams.get('present') === 'true') {
+    if (new URL(req.url).searchParams.get('present') === 'true') {
       await fs.mkdir(path.join(DIR, 'da'), { recursive: true }).then(() => fs.writeFile(path.join(DIR, 'da', 'marius'), '')).catch(() => undefined);
     }
     const who = JSON.parse(crew) as Crew;

@@ -28,7 +28,7 @@ export const DEFAULT_SURFACE_PROFILE: SurfaceProfileSnapshot = {
 };
 
 /**
- * Public demo: used on show.saimor.world or similar demo-only hostnames.
+ * Public demo: used on demo.saimor.xyz (offizielle Demo), show.saimor.world or similar demo-only hostnames.
  * Shows fake / example data, demo badges, limited controls.
  */
 const PUBLIC_DEMO_PROFILE: SurfaceProfileSnapshot = {
@@ -97,6 +97,8 @@ export const resolveSurfaceProfile = (hostname?: string | null): SurfaceProfileS
     if (
         normalized === 'show.saimor.world' ||
         normalized.startsWith('show.saimor.world:') ||
+        normalized === 'demo.saimor.xyz' ||
+        normalized.startsWith('demo.saimor.xyz:') ||
         normalized === 'demo.saimor.world' ||
         normalized.startsWith('demo.saimor.world:')
     ) {

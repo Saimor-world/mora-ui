@@ -2,7 +2,7 @@
 import { useMemo } from 'react';
 import { useWorld } from '@/lib/lea/useWorld';
 import { useScopedToday } from '@/lib/os/useScopedToday';
-import { snapshotEvents, snapshotGaps, snapshotIncidents, snapshotMails, snapshotTasks } from './snapshotMind';
+import { calendarConfirmed, snapshotEvents, snapshotGaps, snapshotIncidents, snapshotMails, snapshotTasks } from './snapshotMind';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 import { isLocalPreview } from '@/lib/os-prototype/flags';
@@ -52,8 +52,9 @@ export function useMindContext(): MindContext {
       departments: seeds.map((d) => ({ id: d.id, name: d.name })),
       incidents: snapshotIncidents(today.snapshot),
       gaps: snapshotGaps(today.snapshot),
+      calendarUnknown: world.enabled && world.calendarUnavailable && !calendarConfirmed(today.snapshot) && !isLocalPreview(),
     };
-  }, [seeds, today.snapshot, user, featureId, world.tasks, world.events]);
+  }, [seeds, today.snapshot, user, featureId, world.tasks, world.events, world.enabled, world.calendarUnavailable]);
 }
 
 /** Nur in der lokalen Vorschau: Kontext für die lokale Engine. Im Live-Betrieb immer null,

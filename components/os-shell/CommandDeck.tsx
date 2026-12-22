@@ -221,7 +221,9 @@ export function CommandDeck({ items, activeId, onNavigate, onMora, onAsk, onMore
               <span className="cdeck__sub">{next.date === today ? (laterToday ? `danach noch ${laterToday} ${laterToday === 1 ? 'Termin' : 'Termine'}` : 'letzter Termin heute') : 'nächster Termin'}</span>
             </button>
           ) : (
-            <div className="cdeck__next"><span className="cdeck__time">frei</span><span className="cdeck__what">Keine Termine mehr heute</span></div>
+            <div className="cdeck__next" data-testid="deck-free">{ctx.calendarUnknown
+              ? <><span className="cdeck__time">offen</span><span className="cdeck__what">Kalender gerade nicht lesbar</span></>
+              : <><span className="cdeck__time">frei</span><span className="cdeck__what">Keine Termine mehr heute</span></>}</div>
           )}
 
         </section>

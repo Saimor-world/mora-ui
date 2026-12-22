@@ -9,6 +9,9 @@ import type { MindIncident, MindMail, MindTask, MindEvent } from './localMind';
 const readable = (status?: string) => status === 'ok' || status === 'empty';
 const SOURCE_LABEL = { mail: 'Post', calendar: 'Kalender', tasks: 'Aufgaben', nightwatch: 'Nightwatch' } as const;
 
+/** Belegte Termine von heute gelten, auch wenn die Wochenansicht gerade fehlt. Ein leerer Tag gilt so nicht als „frei“. */
+export const calendarConfirmed = (s: TodaySnapshot | null | undefined): boolean => Boolean(s?.calendar.complete && s.calendar.status === 'ok' && s.calendar.events.length);
+
 export function snapshotIncidents(s: TodaySnapshot | null | undefined): MindIncident[] {
   const nw = s?.nightwatch;
   if (!nw || !readable(nw.status)) return [];

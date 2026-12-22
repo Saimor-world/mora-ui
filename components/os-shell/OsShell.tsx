@@ -14,6 +14,8 @@ import { OsAtmosphere } from './OsAtmosphere';
 import { osCssVariables, osPhaseVariables } from '@/lib/design/osTokens';
 import { usePhase } from '@/lib/os-prototype/usePhase';
 import { OsOnboarding } from './OsOnboarding';
+import { DemoTour } from './DemoTour';
+import { isDemoEntry } from '@/lib/os-prototype/demoTour';
 import { OsSessionBoot } from './OsSessionBoot';
 import { readLocalOrg } from '@/lib/os-prototype/onboarding';
 import { AmbientPlayer } from './AmbientPlayer';
@@ -168,6 +170,8 @@ export function OsShell({ preview }: { preview: boolean }) {
   const { phase, mounted } = usePhase();
   const lookStored = useOsShellStore((s) => s.look);
   const look = mounted ? lookStored : 'kosmos';
+  const sessionUser = useSessionStore((s) => s.user);
+  const demoEntry = mounted && isDemoEntry(window.location.hostname, sessionUser as Parameters<typeof isDemoEntry>[1]);
   const localCompany = mounted ? readLocalOrg().company : '';
   const sessionOrg = useSessionStore((s) => (s.user as { active_company_name?: string | null } | null)?.active_company_name ?? '');
   const internalUser = useIsSaimorInternal();
@@ -199,7 +203,8 @@ export function OsShell({ preview }: { preview: boolean }) {
     <div className="os-root relative" style={{ ...osCssVariables(), ...osPhaseVariables(phase, look) } as React.CSSProperties} data-testid="os-shell" data-active-feature={active.id} data-atmosphere={atmosphere} data-look={look} data-phase={phase}>
       <AmbientPlayer phase={phase} />
       <OsSessionBoot />
-      <OsOnboarding live={hasSession} navigate={navigate} />
+      {/* In der Demo ist die Firma schon eingerichtet: kurze Führung statt Einrichtung. Erst nach dem Laden entscheiden, wer da ist. */}
+      {!mounted ? null : demoEntry ? (hasSession ? <DemoTour activeId={active.id} navigate={navigate} /> : null) : <OsOnboarding live={hasSession} navigate={navigate} />}
       {preview ? (
         <div className="os-preview-banner" role="note" data-testid="os-preview-banner">
           Lokale Vorschau · Beispieldaten<span className="sr-only"> · keine echten Daten</span>

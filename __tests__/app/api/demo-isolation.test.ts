@@ -36,3 +36,17 @@ test('Agent-Aufrufe gehen an den eingestellten CORE, nie still an die Produktion
   await GET(new NextRequest('https://demo.saimor.xyz/api/core/v1/mora/agent/status'), { params: Promise.resolve({ slug: ['v1', 'mora', 'agent', 'status'] }) } as never);
   expect(calls).toEqual(['http://demo-core:8081/v1/mora/agent/status']);
 });
+
+test('MÔRA darf nachdenken, eine Statusabfrage nicht, und Antworten laufen ohne Zeitlimit weiter', async () => {
+  const waits: number[] = [];
+  const real = global.setTimeout;
+  const spy = jest.spyOn(global, 'setTimeout').mockImplementation(((fn: () => void, ms?: number) => { waits.push(ms ?? 0); return real(fn, ms); }) as never);
+  const cleared = jest.spyOn(global, 'clearTimeout');
+  const { GET, POST } = await import('@/app/api/core/[...slug]/route');
+  const call = (method: 'GET' | 'POST', path: string) => (method === 'GET' ? GET : POST)(
+    new NextRequest(`https://demo.saimor.xyz/api/core/${path}`, { method, ...(method === 'POST' ? { body: '{}' } : {}) }), { params: Promise.resolve({ slug: path.split('/') }) } as never);
+  for (const [m, p] of [['GET', 'v1/health'], ['GET', 'v3/today'], ['POST', 'v3/tasks'], ['POST', 'v3/chat/stream']] as const) await call(m, p);
+  expect(waits.filter((w) => w >= 4000)).toEqual([4000, 15000, 30000, 90000]);
+  expect(cleared.mock.calls.length).toBeGreaterThanOrEqual(4);
+  spy.mockRestore(); cleared.mockRestore();
+});

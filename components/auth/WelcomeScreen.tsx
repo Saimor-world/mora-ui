@@ -130,23 +130,12 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onAuthenticated })
     const ambientMotionEnabled = false;
     const contextLabel = 'Organisation';
     const loginSubtitle = surfaceProfile.isPublicDemoSurface
-        ? 'Beispielinstanz erkunden oder mit Zugangsdaten weiter'
+        ? 'Mit deinem Demo-Zugang ins Beispielunternehmen'
         : surfaceProfile.isHqSurface
             ? 'Dein HQ. Môra ist schon da.'
             : surfaceProfile.isLocalTruthSurface
                 ? 'Interne Instanz mit echten Regeln und lokalem Arbeitskontext'
                 : 'Zugriff auf deine Organisation';
-    const demoEntryTitle = websiteEntryContext
-        ? `${websiteEntryContext.companyName} als HQ-Workspace öffnen`
-        : surfaceProfile.isLocalTruthSurface
-            ? 'Mit Zugangsdaten öffnen'
-            : 'Eintreten';
-    const demoEntrySubtitle = websiteEntryContext
-        ? 'Deinen Vorschau-Arbeitsraum mit den Ergebnissen des Website-Checks öffnen'
-        : surfaceProfile.isLocalTruthSurface
-            ? 'Kein öffentlicher Demo-Account: bitte bewusst anmelden.'
-            : 'Mit deinem SAIMÔR-Konto anmelden.';
-
     const handleLogout = React.useCallback(async (showToast = true) => {
         await authLogout();
         clearClientSessionArtifacts();
@@ -1244,15 +1233,9 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onAuthenticated })
                                     <ChevronRight className="w-5 h-5 text-emerald-500/30 group-hover:text-emerald-400 group-hover:translate-x-1 transition-all" />
                                 </motion.button>
 
-                                {/* Website entry or explicit login. Never falls back to a shared demo account. */}
-                                <motion.button
-                                    onClick={() => {
-                                        if (websiteEntryContext) {
-                                            void handleWebsiteEntryLogin();
-                                        } else {
-                                            setMode('login');
-                                        }
-                                    }}
+                                {/* Nur mit Website-Einstieg ein zweiter Weg; sonst gibt es genau einen Knopf. Nie ein geteiltes Demo-Konto. */}
+                                {websiteEntryContext && <motion.button
+                                    onClick={() => void handleWebsiteEntryLogin()}
                                     whileHover={{ x: 2 }}
                                     whileTap={{ scale: 0.98 }}
                                     className="w-full p-6 bg-[#050d0a]/60 backdrop-blur-xl border border-white/10 hover:border-blue-500/40 rounded-2xl transition-colors duration-150 flex items-center gap-4 group relative overflow-hidden shadow-[0_4px_24px_0_rgba(0,0,0,0.3)]"
@@ -1263,14 +1246,14 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onAuthenticated })
                                     </div>
                                     <div className="flex-1 text-left relative z-10">
                                         <div className="text-sm font-medium text-emerald-50 tracking-wide group-hover:text-white transition-colors">
-                                            {demoEntryTitle}
+                                            {`${websiteEntryContext.companyName} als HQ-Workspace öffnen`}
                                         </div>
                                         <div className="text-xs text-blue-500/60 font-light tracking-wider group-hover:text-blue-400/80 transition-colors">
-                                            {demoEntrySubtitle}
+                                            Deinen Vorschau-Arbeitsraum mit den Ergebnissen des Website-Checks öffnen
                                         </div>
                                     </div>
                                     <ChevronRight className="w-5 h-5 text-blue-500/30 group-hover:text-blue-400 group-hover:translate-x-1 transition-all" />
-                                </motion.button>
+                                </motion.button>}
 
                                 {devLoginEnabled && (
                                     <div className="mt-8 pt-6 border-t border-white/5">

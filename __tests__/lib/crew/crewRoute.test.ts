@@ -25,7 +25,7 @@ test('eine Frage an MÔRA bekommt genau eine Antwort im Funk', async () => {
   expect(rest).toHaveLength(0);
   expect(frage).toMatchObject({ from: 'marius', to: 'mora' });
   expect(antwort).toMatchObject({ from: 'mora', to: 'marius', reply: frage.id });
-  const { messages } = await (await GET()).json();
+  const { messages } = await (await GET(new Request('http://localhost/api/crew'))).json();
   expect(messages).toHaveLength(2);
 });
 

@@ -46,3 +46,19 @@ it('does not revive an old Today event after the stored read model proves today 
   expect(screen.queryByText('Old legacy appointment')).not.toBeInTheDocument();
   expect(screen.getByText('Keine Termine heute.')).toBeInTheDocument();
 });
+
+it('shows confirmed appointments of today while only the week view is missing', () => {
+  const calendar = mockSnapshot.calendar as { status: string; events: unknown[] };
+  calendar.status = 'ok';
+  calendar.events = [{ id: 'e', title: 'Frühschicht', date: '2026-12-22', time: '06:00' }];
+  render(<TodaySurface navigate={jest.fn()} preview={false} />);
+  calendar.status = 'empty';
+  expect(screen.getAllByText('Frühschicht').length).toBeGreaterThan(0);
+  expect(screen.queryByText('Kalender gerade nicht verfügbar')).not.toBeInTheDocument();
+});
+
+it('names a calendar that is not connected instead of calling it broken', () => {
+  mockWorld = { ...mockWorld, calendar: { complete: false, status: 'disconnected', window: { timezone: 'Europe/Berlin' } } };
+  render(<TodaySurface navigate={jest.fn()} preview={false} />);
+  expect(screen.getAllByText('Kalender nicht verbunden').length).toBeGreaterThan(0);
+});

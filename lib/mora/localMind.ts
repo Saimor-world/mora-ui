@@ -31,6 +31,8 @@ export interface MindContext {
   incidents?: MindIncident[];
   /** Quellen, die gerade nicht lesbar sind: dort gilt „unbekannt“, nicht „nichts“. */
   gaps?: string[];
+  /** Kein Kalender lesbar: Dann ist der Tag unbekannt, nicht frei. */
+  calendarUnknown?: boolean;
   /** Abteilungen ohne Datenquelle (Bestand unbekannt). */
   departmentGaps?: MindDepartment[];
 }

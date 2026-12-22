@@ -87,6 +87,16 @@ function attachAuthFromCookie(req: NextRequest, headers: Headers): void {
   headers.delete('cookie');
 }
 
+/**
+ * Wartezeit bis zur ersten Antwort. MÔRA darf nachdenken, eine Statusabfrage nicht.
+ * Sobald CORE antwortet, läuft die Antwort ohne Zeitlimit weiter (Chat-Streams).
+ */
+function patienceMs(slug: string, method: string): number {
+  if (/^(v\d+\/)?health(\/|$)/.test(slug)) return 4_000;
+  if (method !== 'GET' && method !== 'HEAD') return /(^|\/)(chat|cognition|agent|mora)(\/|$)/.test(slug) ? 90_000 : 30_000;
+  return 15_000;
+}
+
 async function proxy(request: NextRequest, context: { params: Promise<{ slug: string[] }> }) {
   const params = await context.params;
   const slug = params.slug.join('/');
@@ -134,13 +144,15 @@ async function proxy(request: NextRequest, context: { params: Promise<{ slug: st
   const body = hasBody ? await request.arrayBuffer() : undefined;
 
   let upstream: Response;
+  const patience = new AbortController();
+  const timer = setTimeout(() => patience.abort(new Error('CORE hat nicht rechtzeitig geantwortet')), patienceMs(slug, method));
   try {
     upstream = await fetch(finalUrl, {
       method,
       headers,
       body: body ? body : undefined,
       redirect: 'manual',
-      signal: AbortSignal.timeout(4000),
+      signal: patience.signal,
     });
   } catch (error: any) {
     console.error(`[core proxy error] ${method} ${finalUrl}:`, error?.message || error);
@@ -151,6 +163,8 @@ async function proxy(request: NextRequest, context: { params: Promise<{ slug: st
       },
       { status: 502 }
     );
+  } finally {
+    clearTimeout(timer);
   }
 
   if (!upstream.ok && upstream.status >= 400) {

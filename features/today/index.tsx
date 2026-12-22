@@ -33,6 +33,7 @@ import { useIsPhone } from '@/lib/hooks/useIsPhone';
 import { useIsSaimorInternal } from '@/lib/hooks/useIsSaimorInternal';
 import { firstName } from '@/lib/auth/displayName';
 import { greetingFor } from '@/lib/os-prototype/scene';
+import { calendarConfirmed } from '@/lib/mora/snapshotMind';
 
 function greeting(phase?: 'flow' | 'build' | 'lounge' | 'night' | null, date = new Date()) {
   // Phase override keeps the chosen scene; otherwise the shared Berlin clock.
@@ -102,8 +103,12 @@ export default function TodaySurface({ navigate, preview }: FeatureSurfaceProps)
   const phases = useDayStore((s) => s.phases);
   const timeZone = world.calendar?.window.timezone;
   const openToday = useMemo(() => nextOpenToday(world.events, phases, new Date(), timeZone), [world.events, phases, timeZone]);
+  // Dieselben Termine kommen aus zwei CORE-Antworten: Woche (world) und heute (snapshot). Fehlt die Woche,
+  // gilt der bestätigte heutige Stand, statt „nicht verfügbar“ neben einem lesbaren Kalender zu zeigen.
+  const weekMissing = !preview && hasSession && world.calendarUnavailable;
+  const calendarStatus: TodaySourceStatus = world.calendar?.status === 'disconnected' || world.calendar?.status === 'not_synced' ? world.calendar.status : 'unavailable';
   const calendarTile = (snap: TodaySnapshot): [string, string] => {
-    if (!preview && hasSession && world.calendarUnavailable) return ['Kalenderstand nicht vollständig lesbar', 'Ein unbekannter Stand bedeutet keine freie Zeit.'];
+    if (weekMissing && !calendarConfirmed(snap)) return calendarStatus === 'disconnected' ? ['Kalender nicht verbunden', 'Docke ihn unter Einstellungen › Quellen an.'] : ['Kalenderstand nicht vollständig lesbar', 'Ein unbekannter Stand bedeutet keine freie Zeit.'];
     if (!preview && hasSession && openToday.total > 0) {
       const n = openToday.next;
       if (!n) return ['Alle Termine abgeschlossen', `${openToday.total} Termin${openToday.total === 1 ? '' : 'e'} heute, alle erledigt.`];
@@ -113,7 +118,7 @@ export default function TodaySurface({ navigate, preview }: FeatureSurfaceProps)
     const evs = snap.calendar.events;
     return [evs[0]?.title ?? 'Heute frei', evs.length ? `${evs.length} Termin${evs.length === 1 ? '' : 'e'} heute` : 'Keine weiteren Termine für heute.'];
   };
-  const worldCalendar = !preview && hasSession;
+  const worldCalendar = !preview && hasSession && !(weekMissing && calendarConfirmed(snapshot));
   const calendarEvents = worldCalendar
     ? world.events.filter((event) => event.date === localISO(new Date(), timeZone))
     : snapshot?.calendar.events ?? [];
@@ -206,7 +211,7 @@ export default function TodaySurface({ navigate, preview }: FeatureSurfaceProps)
 
           <ResponsiveGrid columns={2}>
             <Section icon={<CalendarDays size={14} />} title="Termine heute" aside={<Button size="sm" variant="ghost" onClick={() => openLegacyApp('calendar')}>Kalender</Button>}>
-              <SourceState status={worldCalendar ? world.calendarUnavailable ? 'unavailable' : 'ok' : snapshot.calendar.status} label="Kalender" />
+              <SourceState status={worldCalendar ? world.calendarUnavailable ? calendarStatus : 'ok' : snapshot.calendar.status} label="Kalender" />
               {(worldCalendar ? !world.calendarUnavailable : snapshot.calendar.status === 'ok' || snapshot.calendar.status === 'empty' || snapshot.calendar.status === 'stale') && (
                 calendarEvents.length === 0 ? <Text>Keine Termine heute.</Text> : (
                   <div className="os-list">
