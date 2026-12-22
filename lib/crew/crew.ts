@@ -5,7 +5,7 @@
  * Agenten schreiben mit `node scripts/crew.mjs …`, Marius schreibt im OS.
  */
 export type CrewId = string;
-export type CrewMember = { id: CrewId; name: string; role: 'owner' | 'agent' | 'host'; aliases?: string[]; tool?: string; branch?: string; about?: string };
+export type CrewMember = { id: CrewId; name: string; role: 'owner' | 'agent' | 'host'; aliases?: string[]; tool?: string; branch?: string; about?: string; left?: boolean };
 export type FunkKind = 'note' | 'ask' | 'claim' | 'done' | 'handoff' | 'release' | 'commit';
 export type FunkMsg = { id: string; at: string; from: CrewId; to?: CrewId | 'alle'; kind: FunkKind; text: string; files?: string[]; reply?: string };
 export type Crew = { account: string; members: CrewMember[] };
@@ -76,7 +76,7 @@ const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u
 
 function mentionsAgent(member: CrewMember, text: string) {
   const tokens = text.split(/[^a-z0-9]+/);
-  return member.role === 'agent' && [member.name, ...(member.aliases ?? [])].some(name => tokens.includes(fold(name)));
+  return member.role === 'agent' && [member.id, member.name, ...(member.aliases ?? [])].some(name => tokens.includes(fold(name)));
 }
 
 /** Fragt jemand nach der Crew (oder nach einem Crew-Mitglied, das kein Mensch ist)? */
@@ -125,4 +125,16 @@ export function crewExchange(crew: Crew, history: FunkMsg[], request: FunkMsg): 
     : 'Ich kann hier den Crew-Stand, offene Fragen und gemeldete Commits nachschlagen. Frag mich zum Beispiel „Was macht Grok?“';
   return [request, { id:newId(), at:new Date().toISOString(), from:'mora', to:request.from, kind:'note',
     reply:request.id, text:('Aus dem lokalen Funk · ' + answer.replace(/\*\*/g, '')).slice(0,2000) }];
+}
+
+/**
+ * MÔRAs Antworten auf direkte Fragen entstehen beim Lesen aus dem Verlauf bis zur Frage.
+ * So kann niemand in ihrem Namen schreiben, und gespeichert wird nur, was jemand gesagt hat.
+ */
+export function withMoraReplies(crew: Crew, messages: FunkMsg[]): FunkMsg[] {
+  return messages.flatMap((m, i) => {
+    if (m.to !== 'mora') return [m];
+    const answer = crewExchange(crew, messages.slice(0, i), m)[1];
+    return answer ? [m, { ...answer, id: `${m.id}_mora`, at: m.at, text: answer.text.replace('Aus dem lokalen Funk', 'Aus dem Funk') }] : [m];
+  });
 }

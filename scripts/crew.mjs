@@ -15,6 +15,10 @@
  *   node scripts/crew.mjs log [n]          letzte Nachrichten
  *   node scripts/crew.mjs status [wer]     offene Übernahmen, Fragen an <wer>, Konflikte
  *
+ * Mit --server geht dieselbe Meldung an den Funk im CORE statt in die lokale Datei:
+ *   node scripts/crew.mjs claude note "Text" --server      node scripts/crew.mjs log 20 --server --als claude
+ * Zugang je Agent in ~/.saimor/crew/<wer>.json (siehe scripts/crew-server.mjs). Beide Verläufe bleiben getrennt.
+ *
  * Regeln: vor dem Anfassen von Dateien „claim“ mit --dateien; bei Konflikt erst klären.
  * Nichts pushen, mergen oder deployen – das entscheidet Marius.
  */
@@ -32,15 +36,21 @@ const KINDS = ['note', 'ask', 'claim', 'done', 'handoff', 'release'];
 import { execFileSync } from 'child_process';
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).trim();
 
-const args = process.argv.slice(2);
+const SERVER = process.argv.includes('--server');
+const args = process.argv.slice(2).filter((a) => a !== '--server');
 const flag = (n) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : undefined; };
 const positional = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--')));
 
-const crew = JSON.parse(await fs.readFile(path.join(DIR, 'crew.json'), 'utf8'));
+const server = SERVER ? await import('./crew-server.mjs').then(async ({ connect }) => {
+  if (['teilen', 'hook'].includes(args[0])) throw new Error('Das gibt es nur für den lokalen Funk.');
+  const link = await connect(flag('als') ?? (args[0] === 'inbox' || args[0] === 'status' || args[0] === 'commit' ? args[1] : args[0]));
+  return { ...link, first: await link.read() };
+}).catch((e) => { console.error(e.message); process.exit(1); }) : null;
+const crew = server ? server.first.crew : JSON.parse(await fs.readFile(path.join(DIR, 'crew.json'), 'utf8'));
 const members = new Map(crew.members.map((m) => [m.id, m]));
 const resolveMember = id => crew.members.find(m =>
   [m.id, m.name, ...(m.aliases ?? [])].some(n => n.toLowerCase() === id?.toLowerCase()))?.id ?? id;
-const readFunk = async () => (await fs.readFile(FUNK, 'utf8').catch(() => '')).split(/\r?\n/).filter(Boolean).flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } });
+const readFunk = async () => server ? (await import('../lib/crew/crew.ts')).withMoraReplies(crew, (await server.read()).messages) : (await fs.readFile(FUNK, 'utf8').catch(() => '')).split(/\r?\n/).filter(Boolean).flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } });
 const name = (id) => members.get(id)?.name ?? id;
 const topic = (t) => t.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
 const norm = (f) => f.replace(/\*\*.*$/, '').replace(/\*.*$/, '');
@@ -87,8 +97,11 @@ if (first === 'commit') {
   const files = git('show', '--name-only', '--format=', 'HEAD').split(/\r?\n/).filter(Boolean);
   const msg = { id: `f_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`, at: new Date().toISOString(), from: who, to: 'alle', kind: 'commit',
     text: `${hash} auf ${branch}: ${subject} (${files.length} Datei${files.length === 1 ? '' : 'en'})`, files: files.slice(0, 12) };
-  await fs.mkdir(DIR, { recursive: true });
-  await fs.appendFile(FUNK, JSON.stringify(msg) + '\n', 'utf8');
+  if (server) await server.send(msg);
+  else {
+    await fs.mkdir(DIR, { recursive: true });
+    await fs.appendFile(FUNK, JSON.stringify(msg) + '\n', 'utf8');
+  }
   console.log(`Commit ${hash} im Funk gemeldet.`);
   process.exit(0);
 }
@@ -105,7 +118,7 @@ if (first === 'inbox') {
   };
   await poll(true);
   while (args.includes('--follow')) {
-    await new Promise(resolve => setTimeout(resolve, 2000));
+    await new Promise(resolve => setTimeout(resolve, server ? 10_000 : 2000));
     await poll(false);
   }
   process.exit(0);
@@ -145,6 +158,13 @@ if (kind === 'claim') {
   if (clash.length) { console.error(`Nicht übernommen – überschneidet sich mit ${clash.map((c) => `${name(c.from)} („${c.text}“)`).join(', ')}. Erst im Funk klären.`); process.exit(2); }
 }
 const msg = { id: `f_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`, at: new Date().toISOString(), from: who, to, kind, text, ...(files ? { files } : {}), ...(flag('antwort') ? { reply: flag('antwort') } : {}) };
+if (server) {
+  const saved = await server.send(msg).catch((e) => { console.error(`Nicht angekommen. ${e.message}`); process.exit(1); });
+  const answer = to === 'mora' ? (await readFunk()).find((m) => m.id === `${saved.id}_mora`) : null;
+  if (answer) console.log(JSON.stringify(answer));
+  console.log(`gesendet (${saved.id})`);
+  process.exit(0);
+}
 await fs.mkdir(DIR, { recursive: true });
 let batch = [msg];
 if (to === 'mora') {

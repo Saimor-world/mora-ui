@@ -14,7 +14,9 @@ import { corePost } from '@/lib/api/coreClient';
 import { buildChatContext, moraAgentClient, type AgentMessage, type ChatContext } from '@/lib/api/moraAgentClient';
 import { executeAgenticLoop, type AgentResponse } from '@/lib/api/cognitionClient';
 import { answerLocally, toChatEnvelope, type ChatAction, type ChatSource, type MindContext } from './localMind';
-import { answerCrew, isCrewQuestion, type Crew, type FunkMsg } from '@/lib/crew/crew';
+import { answerCrew, isCrewQuestion } from '@/lib/crew/crew';
+import { loadCrew } from '@/lib/crew/source';
+import { useNavStore } from '@/lib/store/navStore';
 import { setMoraPresence, type MoraState } from '@/lib/universe/moraPresence';
 
 export type MoraBrain = 'core' | 'vorschau';
@@ -50,16 +52,6 @@ export function readCoreReply(result: unknown): Omit<MoraReply, 'brain'> | null 
   return { reply: text, sources, actions };
 }
 
-async function readCrew(): Promise<{ crew: Crew; messages: FunkMsg[] } | null> {
-  if (typeof fetch !== 'function') return null;
-  try {
-    const r = await fetch('/api/crew', { cache: 'no-store' });
-    if (!r.ok) return null;
-    const j = (await r.json()) as { crew: Crew | null; messages: FunkMsg[] };
-    return j.crew ? { crew: j.crew, messages: j.messages } : null;
-  } catch { return null; }
-}
-
 export interface AskOptions extends Quiet {
   /** Wo gefragt wird (Feature-ID), z. B. 'universe'. */
   surface: string;
@@ -75,8 +67,8 @@ export const mora = {
   async ask(message: string, opts: AskOptions): Promise<MoraReply> {
     return withMood('thinking', opts.quiet, async () => {
       if (opts.preview) {
-        const funk = await readCrew();
-        if (funk && isCrewQuestion(message, funk.crew)) return { reply: answerCrew(message, funk.crew, funk.messages), sources: [], actions: [], brain: 'vorschau' as const };
+        const funk = await loadCrew(useNavStore.getState().activeCompanyId).catch(() => null);
+        if (funk && isCrewQuestion(message, funk.crew)) return { reply: answerCrew(message, funk.crew, funk.messages, funk.me), sources: [], actions: [], brain: 'vorschau' as const };
         const env = toChatEnvelope(answerLocally(message, { ...opts.preview, now: new Date(), featureId: opts.surface }), opts.preview);
         return { reply: env.reply, sources: env.sources, actions: env.actions, brain: 'vorschau' as const };
       }

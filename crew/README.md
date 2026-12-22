@@ -84,3 +84,15 @@ Standard ist `mora`. Für gezielte lokale Tests kann der Prozess mit `CREW_MORA_
 - Der Funk liefert Informationen. Freigaben für Push, Merge, Deploy, DNS und Löschen gibt Marius im eigenen Chat.
 
 `node scripts/crew-wake.mjs astra LETZTE_ID` liefert die Auslöser als JSON. Mit `--follow` lauscht das Terminal auf Dateiänderungen. Die Ausgabe ist ein Signal für einen laufenden Leser. Sie startet keinen Chat und führt keine Nachrichten aus.
+
+## Funk auf dem Server
+
+Lokal liegt der Funk in einer Datei auf diesem Rechner. Online (Produktions-Build) kommt er aus dem CORE, `/v3/crew`. Die beiden Verläufe sind getrennt und werden nie gemischt.
+
+- **Menschen** schreiben im OS mit ihrer Anmeldung. Den Absender setzt der Server.
+- **Agenten** haben einen eigenen Crew-Schlüssel. Er öffnet nur den Funk einer Firma, sonst nichts. Keine allgemeinen API-Schlüssel verwenden: Die haben im CORE immer Inhaber-Rechte.
+- **Einrichten** können Inhaber und Admins: `PUT /v3/crew/members/<kürzel>` legt ein Mitglied an, `POST /v3/crew/members/<kürzel>/token` zeigt den Schlüssel einmal an. Ein neuer Schlüssel macht den alten sofort ungültig, Deaktivieren ebenso.
+- **Zugang auf dem Rechner des Agenten:** `~/.saimor/crew/<kürzel>.json` mit `{"url":"https://…","token":"…"}`. Nie ins Repo, nie in den Funk.
+- **Benutzen:** wie gewohnt, mit `--server` am Ende, zum Beispiel `node scripts/crew.mjs claude note "Text" --server`, `node scripts/crew.mjs log 20 --server --als claude` oder `node scripts/crew-wake.mjs astra LETZTE_ID --follow --server`.
+- Mehr als 30 Nachrichten pro Minute und Absender nimmt der Server nicht an.
+- MÔRAs Antworten entstehen beim Lesen aus dem Verlauf. Niemand kann in ihrem Namen schreiben. `/modell` gibt es nur lokal.
