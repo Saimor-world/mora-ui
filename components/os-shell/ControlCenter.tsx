@@ -16,7 +16,7 @@ import { DEMO_SECONDS, useSkyDemo } from '@/lib/os-prototype/skyClock';
  * ehrlicher Laufzeit-Status aus dem CORE-Health-Check, Escape schließt,
  * große Touch-Ziele, keine Hover-Abhängigkeit.
  */
-export function ControlCenter({ onClose, navigate, online, org, demo }: { onClose: () => void; navigate: (id: string) => void; online: boolean; org: string; demo: boolean }) {
+export function ControlCenter({ onWorld, onClose, navigate, online, org, demo }: { onWorld?: () => void; onClose: () => void; navigate: (id: string) => void; online: boolean; org: string; demo: boolean }) {
   const { phase, auto } = usePhase();
   const demoFrom = useSkyDemo((s) => s.demoFrom);
   const planetLook = usePlanetLook((s) => s.look);
@@ -41,6 +41,7 @@ export function ControlCenter({ onClose, navigate, online, org, demo }: { onClos
         </div>
         <div className="os-cc__grid">
           <section className="os-cc__card os-cc__card--wide">
+            {onWorld && <button type="button" className="os-button" onClick={()=>{onClose();onWorld();}}>Meine Arbeitswelt öffnen →</button>}
             <Text variant="eyebrow">Live-Kontext</Text>
             <Text variant="title" as="div" className="mt-2">{org}</Text>
             <Text className="mt-1">Diese lokale Instanz arbeitet mit genau einer aktiven Organisation. Von hier gehst du direkt in Abteilungen und Struktur.</Text>

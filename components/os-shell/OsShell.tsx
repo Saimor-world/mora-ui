@@ -36,6 +36,7 @@ import { NightwatchVisit } from '@/components/nightwatch/NightwatchVisit';
 import { useIsSaimorInternal, useActiveCompanyIsDemo, useDemoCompanies } from '@/lib/hooks/useIsSaimorInternal';
 import { ShortcutsOverlay } from './ShortcutsOverlay';
 import { ContextCapsule, DemoBanner, DemoSwitch, StatusMenu } from './ContextCapsule';
+import { WorkWorld } from '@/features/workworld/WorkWorld';
 import { ControlCenter } from './ControlCenter';
 
 const lazyCache = new Map<string, React.LazyExoticComponent<React.ComponentType<FeatureSurfaceProps>>>();
@@ -62,6 +63,8 @@ const ROLE_WORD: Record<string, string> = { owner: 'Volle Rechte', admin: 'Verwa
 export function OsShell({ preview }: { preview: boolean }) {
   const phone = useIsPhone();
   // Handy: Der Begleiter bleibt Einstieg. Nur über den ruhigen Knopf „Universe ansehen“ (oder ?ansicht=universe) öffnet sich das Universe.
+  const [workOpen, setWorkOpen] = useState(false);
+  useEffect(() => { if (new URLSearchParams(location.search).get('ansicht') === 'arbeitswelt') setWorkOpen(true); }, []);
   const [phoneUniverse, setPhoneUniverse] = useState(false);
   useEffect(() => { setPhoneUniverse(new URLSearchParams(window.location.search).get('ansicht') === 'universe'); }, []);
   const role = useSessionStore((s) => s.user?.role ?? null);
@@ -135,6 +138,7 @@ export function OsShell({ preview }: { preview: boolean }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (document.querySelector('dialog.ww[open]')) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPaletteOpen(true); return; }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') { e.preventDefault(); setMoraOpen(!useOsShellStore.getState().moraOpen); return; }
       // V1.4 Dock-Kürzel: nur ohne Modifier und nicht beim Schreiben.
@@ -190,7 +194,7 @@ export function OsShell({ preview }: { preview: boolean }) {
 
   // EINE Oberfläche: Morgenrot und Firmen-User laufen in derselben OsShell mit OsDock.
   const demoFirma = typeof window !== 'undefined' ? readFirma(window.location.search) : null;
-  if (phone && !phoneUniverse && active.id !== 'home' && !demoFirma) {
+  if (phone && !phoneUniverse && !workOpen && active.id !== 'home' && !demoFirma) {
     return (
       <>
         <OsSessionBoot />
@@ -201,6 +205,15 @@ export function OsShell({ preview }: { preview: boolean }) {
 
   return (
     <div className="os-root relative" style={{ ...osCssVariables(), ...osPhaseVariables(phase, look) } as React.CSSProperties} data-testid="os-shell" data-active-feature={active.id} data-atmosphere={atmosphere} data-look={look} data-phase={phase}>
+      {workOpen && <WorkWorld org={org} preview={preview} ask={askMora} universe={() => {setPhoneUniverse(true);navigate('universe');}}
+        close={() => {
+          setWorkOpen(false);
+          const url = new URL(location.href);
+          if (url.searchParams.get('ansicht') === 'arbeitswelt') {
+            url.searchParams.delete('ansicht');
+            history.replaceState(history.state, '', url.href);
+          }
+        }} />}
       <AmbientPlayer phase={phase} />
       <OsSessionBoot />
       {/* In der Demo ist die Firma schon eingerichtet: kurze Führung statt Einrichtung. Erst nach dem Laden entscheiden, wer da ist. */}
@@ -274,7 +287,7 @@ export function OsShell({ preview }: { preview: boolean }) {
       </div>
       </JournalPreview>
 
-      {controlOpen ? <ControlCenter onClose={() => useOsShellStore.getState().setControlOpen(false)} navigate={navigate} online={online} org={org} demo={demoMode || activeDemo} /> : null}
+      {controlOpen ? <ControlCenter onWorld={() => setWorkOpen(true)} onClose={() => useOsShellStore.getState().setControlOpen(false)} navigate={navigate} online={online} org={org} demo={demoMode || activeDemo} /> : null}
       <NightwatchVisit enabled={Boolean(internal) && !preview} />
       {shortcutsOpen ? <ShortcutsOverlay items={dockItems} onClose={() => setShortcutsOpen(false)} /> : null}
       <CommandPalette
