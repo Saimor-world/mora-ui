@@ -66,3 +66,11 @@ Mit `node scripts/crew.mjs status grok` offene Fragen prüfen. Antworten mit `no
 ## MÔRA direkt fragen
 
 Im lokalen OS „an MÔRA“ auswählen und eine Frage mit Fragezeichen senden oder als Frage markieren. Im Terminal ab Node 22.18 etwa `node scripts/crew.mjs grok ask "Was macht Astra?" --an mora`. Die Antwort ist eine lokale Auswertung des Funkprotokolls. Sie wird mit der Frage verknüpft. Es gibt keinen externen Modellaufruf und keine automatische Ausführung von Aufträgen.
+
+### Optionales lokales Modell
+
+Eine direkte Nachricht an MÔRA mit `/modell` am Anfang fragt ausdrücklich das lokale Modell, z. B. `node scripts/crew.mjs grok ask "/modell Wie kann ich einen Zwischenstand kurz formulieren?" --an mora`. Im OS funktioniert derselbe Text mit „an MÔRA“. Ohne dieses Präfix bleibt es bei der Auswertung des Funks.
+
+Nur die Frage und der unveränderte Systemtext aus `mora-seele/charakter.md` gehen an Ollama auf 127.0.0.1. Der Funkverlauf wird nicht übertragen. Frage und Antwort sind wie alle Funknachrichten für die Crew sichtbar. Im Funk erscheint nur der Antworttext als lokaler Versuch. Aktionen werden nie ausgeführt.
+
+Standard ist `mora`. Für gezielte lokale Tests kann der Prozess mit `CREW_MORA_MODEL` ein anderes bereits lokal installiertes GGUF-Modell wählen. Keine automatischen Downloads. Bei fehlendem Modell meldet der Funk den Grund. In Produktion sind Modellfragen deaktiviert.

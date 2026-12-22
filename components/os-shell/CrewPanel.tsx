@@ -152,7 +152,7 @@ function CrewPanel({ crew, msgs, onClose, onSent }: { crew: Crew; msgs: FunkMsg[
         <textarea ref={field} rows={1} value={text} autoFocus
           onChange={(e) => { setText(e.target.value); if (state === 'failed') setState('idle'); }}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }}
-          placeholder={replyTo ? `Antwort an ${name(replyTo.from)} …` : 'Nachricht an die Crew …'} aria-label="Nachricht" data-testid="crew-input" />
+          placeholder={(replyTo?.from ?? to) === 'mora' ? 'Funkfrage oder /modell für das lokale Modell …' : replyTo ? `Antwort an ${name(replyTo.from)} …` : 'Nachricht an die Crew …'} aria-label="Nachricht" data-testid="crew-input" />
         <button type="button" className="crew__ask" aria-pressed={ask} onClick={() => setAsk(!ask)} title="Als Frage markieren (die Crew muss antworten)">?</button>
         <button type="submit" className="crew__send" aria-label="Senden" disabled={!text.trim() || state === 'sending'}><Send size={14} /></button>
       </form>

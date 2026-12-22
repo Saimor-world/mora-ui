@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { promises as fs } from 'fs';
 import path from 'path';
+import { withModel, modelQuestion } from '@/lib/crew/model';
 import { crewExchange, newId, parseFunk, type FunkKind, type FunkMsg } from '@/lib/crew/crew';
 
 /**
@@ -46,12 +47,17 @@ export async function POST(req: Request) {
     kind: KINDS.includes(body?.kind as FunkKind) ? (body!.kind as FunkKind) : 'note',
     text, ...(typeof body?.reply === 'string' ? { reply: body.reply.slice(0, 60) } : {}),
   };
+  if (modelQuestion(msg)) {
+    const origin = req.headers.get('origin');
+    if (origin && origin !== new URL(req.url).origin) return NextResponse.json({error:'origin'}, {status:403});
+    msg.kind = 'ask';
+  }
   await fs.mkdir(DIR, { recursive: true });
   const log = path.join(DIR, 'funk.jsonl');
-  const batch = msg.to === 'mora' ? crewExchange(
+  const batch = msg.to === 'mora' ? await withModel(crewExchange(
     JSON.parse(await fs.readFile(path.join(DIR, 'crew.json'), 'utf8')),
     parseFunk(await fs.readFile(log, 'utf8').catch(() => '')), msg
-  ) : [msg];
+  ), process.cwd()) : [msg];
   await fs.appendFile(log, batch.map(m => JSON.stringify(m)).join('\n') + '\n', 'utf8');
   return NextResponse.json({ ok: true, message: msg });
 }

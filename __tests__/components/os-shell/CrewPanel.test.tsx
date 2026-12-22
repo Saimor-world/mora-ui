@@ -3,6 +3,7 @@ import { CrewChip } from '@/components/os-shell/CrewPanel';
 
 const crew = { account: 'SAIMÔR', members: [
   { id: 'marius', name: 'Marius', role: 'owner' },
+  { id: 'mora', name: 'MÔRA', role: 'host' },
   { id: 'claude', name: 'Claude', role: 'agent' },
   { id: 'astra', name: 'Astra', role: 'agent' },
 ] };
@@ -71,4 +72,15 @@ test('eine fremde Antwort bringt nichts zum Absturz', async () => {
   const { container } = render(<CrewChip />);
   await act(async () => { await Promise.resolve(); });
   expect(container).toBeEmptyDOMElement();
+});
+
+test('eine Modellfrage geht per Enter genau einmal an MÔRA', async () => {
+  const input = await openPanel();
+  fireEvent.change(screen.getByLabelText('An wen'), { target: { value: 'mora' } });
+  expect(input.getAttribute('placeholder')).toContain('/modell');
+  fireEvent.change(input, { target: { value: '/modell Hallo' } });
+  await act(async () => { fireEvent.keyDown(input, { key: 'Enter' }); });
+  expect(posts).toHaveLength(1);
+  expect(posts[0]).toMatchObject({ text: '/modell Hallo', to: 'mora' });
+  expect(input).toHaveValue('');
 });
