@@ -6,6 +6,8 @@ import { ArrowRight, X } from 'lucide-react';
 import { attentionSignals, type MindContext } from '@/lib/mora/localMind';
 import { usePlanetAim } from '@/lib/universe/planetAim';
 import { NeedsList } from './NeedsList';
+import { useThingSheet } from '@/features/board/ThingSheet';
+import { signalKey } from '@/lib/links/signalKey';
 
 const LINGER_MS = 260;
 
@@ -67,6 +69,12 @@ export function PlanetPreview({ ctx, pulse, onNavigate, night }: { ctx: MindCont
 
   const name = shown ? document.querySelector<HTMLElement>(`[data-planet-key="${shown}"]`)?.dataset.planetName ?? '' : '';
   const signals = useMemo(() => (shown ? attentionSignals(ctx).filter((s) => s.department === shown).slice(0, 3) : []), [ctx, shown]);
+  // Überblick in einer Zeile, aus denselben Verknüpfungen wie die Abteilung selbst.
+  const facts = useMemo(() => {
+    const here = (ctx.links?.things ?? []).filter((t) => shown && t.places.includes(shown));
+    const n = (kind: string) => here.filter((t) => t.kind === kind && !t.done).length, say = (c: number, one: string, many: string) => (c ? `${c} ${c === 1 ? one : many}` : '');
+    return [say(n('task'), 'Aufgabe', 'Aufgaben'), say(n('mail'), 'Mail', 'Mails'), say(n('event'), 'Termin', 'Termine'), say(n('doc'), 'Dokument', 'Dokumente')].filter(Boolean).join(' · ');
+  }, [ctx.links, shown]);
   if (!shown || !pos) return null;
 
   const enter = () => document.querySelector<HTMLElement>(`[data-planet-key="${shown}"]`)?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -87,7 +95,8 @@ export function PlanetPreview({ ctx, pulse, onNavigate, night }: { ctx: MindCont
         </span>
         {aimed === shown ? <button type="button" className="cdeck-planet__close" onClick={() => usePlanetAim.getState().aim(null)} aria-label="Freigeben"><X size={14} aria-hidden /></button> : null}
       </header>
-      <NeedsList signals={signals} onNavigate={onNavigate} empty="Hier ist gerade alles ruhig." />
+      {facts ? <p className="cdeck-planet__facts">{facts}</p> : null}
+      <NeedsList signals={signals} onNavigate={onNavigate} onPick={(id) => { const key = signalKey(id); if (key) useThingSheet.getState().open(key, shown); }} empty="Hier ist gerade alles ruhig." />
       <button type="button" className="cdeck-planet__enter" onClick={open} data-testid="planet-preview-enter">
         Hineingehen <ArrowRight size={14} aria-hidden />
       </button>

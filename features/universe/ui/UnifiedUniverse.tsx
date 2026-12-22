@@ -517,7 +517,7 @@ export function UnifiedUniverse({
     setPlanetId(t.planetId); setFromHome(t.from === 'home');
     if (t.from === 'home' && t.taskId) { setRoom({ kind: 'werkstatt', place: { kind: 'task', id: t.taskId }, fromSpace: true }); return; }
     setRoom(null);
-    setMoonId(t.taskId ? null : (t.moonId ?? null)); setTaskId(t.taskId ?? null);
+    setMoonId(t.taskId ? null : (t.moonId ?? null), t.docId); setTaskId(t.taskId ?? null);
   }, [navigationTarget]);
 
   // Leise Zeichen auf den Monden: überfällige Aufgaben dieses Ordners (folder_id), offene Nachtwache an einem seiner Einträge (node_id).

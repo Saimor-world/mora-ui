@@ -1,11 +1,13 @@
 import React from 'react';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render as mount, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { DemoRoom } from '@/features/universe/ui/DemoRoom';
 import type { TodaySnapshot } from '@/lib/api/todayClient';
 import type { DemoPlanet } from '@/lib/demo/morgenrot/structure';
 import { useCarried } from '@/lib/demo/caseTrail';
 
+// Die Abteilung öffnet mit der Arbeit; diese Tests prüfen den Raum daneben.
+const render = (ui: React.ReactElement) => { const out = mount(ui), go = screen.queryByRole('button', { name: 'Raum' }); if (go) fireEvent.click(go); return out; };
 const setDone = jest.fn();
 let tasks: Record<string, unknown>[] = [];
 jest.mock('@/lib/lea/useWorld', () => ({ useWorld: () => ({ companyId: 'demo-morgenrot', tasks, finder: [] }) }));
@@ -20,9 +22,9 @@ const snap = (mail = 'ok', calendar = 'ok') => ({
   mail: { status: mail, items: [{ id: 'm1', subject: 'Catering für 40 Personen', from: 'Studio Nordbahnhof', snippet: 'Hallo' }] },
   calendar: { status: calendar, events: [] },
 }) as unknown as TodaySnapshot;
-const onPlanet = jest.fn(), onMail = jest.fn(), onAll = jest.fn();
+const onPlanet = jest.fn(), onMail = jest.fn();
 const show = (i: number, snapshot = snap()) => render(<QueryClientProvider client={new QueryClient()}>
-  <DemoRoom planet={planets[i]} planets={planets} snapshot={snapshot} onPlanet={onPlanet} onDoc={jest.fn()} onMail={onMail} onAll={onAll} />
+  <DemoRoom planet={planets[i]} planets={planets} snapshot={snapshot} onPlanet={onPlanet} onDoc={jest.fn()} onMail={onMail} />
 </QueryClientProvider>);
 
 beforeEach(() => {
@@ -96,7 +98,7 @@ it('hat in jeder Abteilung denselben Raumplan, auch in einer fremden Firma', () 
   tasks = [{ id: 'x', title: 'Entwurf schicken', status: 'backlog', folder_id: 'fol-design' }];
   const studio = place('design', 'Gestaltung');
   const onLeave = jest.fn();
-  render(<QueryClientProvider client={new QueryClient()}><DemoRoom planet={studio} planets={[studio]} snapshot={snap()} onPlanet={onPlanet} onDoc={jest.fn()} onMail={onMail} onAll={onAll} onLeave={onLeave} /></QueryClientProvider>);
+  render(<QueryClientProvider client={new QueryClient()}><DemoRoom planet={studio} planets={[studio]} snapshot={snap()} onPlanet={onPlanet} onDoc={jest.fn()} onMail={onMail} onLeave={onLeave} /></QueryClientProvider>);
   expect(screen.getByTestId('world-paper')).toHaveTextContent('Entwurf schicken');
   expect(screen.getByTestId('inside-backstube').querySelector('img')).toHaveAttribute('src', expect.stringContaining('raum-buero'));
   expect(screen.getByTestId('mora-says')).toHaveTextContent('Eine Sache wartet.');
@@ -131,7 +133,7 @@ it('zeigt in Werkstatt und Gedächtnis jedes Dokument einmal und ohne Formatzeic
     { id: 'fol-archiv', title: 'Archiv', files: [file('n4', 'Pakete')] },
   ] } as unknown as DemoPlanet;
   coreGet.mockImplementation(async (url: string) => (/n\d/.test(url) ? { id: 'n1', content: '# Pakete\n\n- **Morgenlicht:** 16,50 €' } : []));
-  render(<QueryClientProvider client={new QueryClient()}><DemoRoom planet={catering} planets={[catering, ...planets.slice(1)]} snapshot={snap()} onPlanet={onPlanet} onDoc={jest.fn()} onMail={onMail} onAll={onAll} /></QueryClientProvider>);
+  render(<QueryClientProvider client={new QueryClient()}><DemoRoom planet={catering} planets={[catering, ...planets.slice(1)]} snapshot={snap()} onPlanet={onPlanet} onDoc={jest.fn()} onMail={onMail} /></QueryClientProvider>);
   fireEvent.click(screen.getByRole('button', { name: 'Werkstatt' }));
   // Gleicher Name in einem anderen Ordner ist ein anderes Dokument und bleibt.
   expect(screen.getAllByRole('button', { name: 'Notiz' })).toHaveLength(1);
@@ -145,7 +147,7 @@ it('zeigt in Werkstatt und Gedächtnis jedes Dokument einmal und ohne Formatzeic
 
 describe('Welt der Küche', () => {
   const kitchen = (files: [string, string][]) => ({ ...planets[1], moons: files.map(([title, name], i) => ({ id: i ? `fol-x${i}` : 'fol-kueche', title, files: [{ id: `n${i}`, name }] })) }) as unknown as DemoPlanet;
-  const world = (planet: DemoPlanet) => render(<QueryClientProvider client={new QueryClient()}><DemoRoom planet={planet} planets={planets} snapshot={snap()} onPlanet={onPlanet} onDoc={jest.fn()} onMail={onMail} onAll={onAll} /></QueryClientProvider>);
+  const world = (planet: DemoPlanet) => render(<QueryClientProvider client={new QueryClient()}><DemoRoom planet={planet} planets={planets} snapshot={snap()} onPlanet={onPlanet} onDoc={jest.fn()} onMail={onMail} /></QueryClientProvider>);
   const light = () => screen.getByTestId('room-mode').dataset.light;
 
   it('zeigt nur Orte, an denen wirklich etwas liegt', async () => {
@@ -225,4 +227,11 @@ describe('Welt der Küche', () => {
     fireEvent.click(screen.getByTestId('world-kuehlraum'));
     expect(await screen.findByText('Meldungen der Nachtwache gerade nicht lesbar.')).toBeInTheDocument();
   });
+});
+
+it('öffnet mit der Arbeit der Abteilung und zeigt zur Aufgabe die Mail, aus der sie entstand', async () => {
+  mount(<QueryClientProvider client={new QueryClient()}><DemoRoom planet={planets[0]} planets={planets} snapshot={snap()} onPlanet={onPlanet} onDoc={jest.fn()} onMail={onMail} /></QueryClientProvider>);
+  expect(screen.getByRole('button', { name: 'Arbeit' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByTestId('board')).toBeInTheDocument();
+  expect(screen.queryByTestId('world-paper')).toBeNull();
 });

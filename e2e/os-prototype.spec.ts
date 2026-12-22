@@ -258,7 +258,7 @@ test.describe('OS prototype (/os, local preview)', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/os#today');
     await expect(page.getByTestId('today-now')).toBeVisible();
-    await expect(page.getByTestId('today-launch')).toBeVisible();
+    await expect(page.getByTestId('board')).toBeVisible();
     await page.getByTestId('status-menu').hover();
     await expect(page.getByTestId('status-menu')).toContainText('Simple Coffee Group');
     await page.getByTestId('context-capsule').getByRole('button', { name: /Universe/ }).click();

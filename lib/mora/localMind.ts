@@ -11,6 +11,7 @@
  */
 import { senderName } from './senderName';
 
+import type { Links } from '@/lib/links/links';
 export interface MindTask { id: string; title: string; status: string; due_date?: string | null; assignee?: string | null; department?: string | null }
 export interface MindEvent { id: string; title: string; date: string; time?: string; department?: string | null }
 export interface MindMail { id: string; subject: string; from: string; body: string; department?: string | null; time?: string | null; /** CORE-Einordnung (needs_you), wenn vorhanden. */ needsYou?: boolean }
@@ -19,6 +20,8 @@ export interface MindDepartment { id: string; name: string }
 export interface MindIncident { id: string; title: string; severity?: string | null; department?: string | null }
 
 export interface MindContext {
+  /** Dieselben Sachen als Netz: Abteilung und belegte Verbindungen (lib/links). */
+  links?: Links;
   now: Date;
   /** Wo die Person gerade ist (Feature-ID der Shell). */
   featureId?: string | null;

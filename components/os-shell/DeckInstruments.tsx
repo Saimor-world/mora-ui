@@ -1,5 +1,5 @@
 'use client';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { MindEvent } from '@/lib/mora/localMind';
 
 /* ── Tagesbogen ────────────────────────────────────────────────────────────────
@@ -19,7 +19,7 @@ const pathTo = (hours: number) => {
 };
 const hoursOf = (hm?: string) => { if (!hm) return null; const [h, m] = hm.split(':').map(Number); return h + m / 60; };
 
-export function DayArc({ now, events, nextId, today }: { now: Date; events: MindEvent[]; nextId: string | null; today: string }) {
+export function DayArc({ now, events, nextId, today, onPoint, onPick }: { now: Date; events: MindEvent[]; nextId: string | null; today: string; onPoint?: (id: string | null) => void; onPick?: (id: string) => void }) {
   const sun = pos(now.getHours() + now.getMinutes() / 60);
   const start = pos(DAY_FROM), end = pos(DAY_TO);
   const arc = pathTo(DAY_TO);
@@ -36,7 +36,8 @@ export function DayArc({ now, events, nextId, today }: { now: Date; events: Mind
         const p = pos(h);
         const nx = e.id === nextId;
         return (
-          <g key={e.id} className="cdeck__arc-mark" data-next={nx ? 'true' : undefined} data-past={hoursOf(e.time)! < now.getHours() + now.getMinutes() / 60 ? 'true' : undefined}>
+          <g key={e.id} className="cdeck__arc-mark" data-signal-id={`arc-${e.id}`} onMouseEnter={() => onPoint?.(e.id)} onMouseLeave={() => onPoint?.(null)} onClick={() => onPick?.(e.id)} data-next={nx ? 'true' : undefined} data-past={hoursOf(e.time)! < now.getHours() + now.getMinutes() / 60 ? 'true' : undefined}>
+            <title>{`${e.time} ${e.title}`}</title><circle cx={p.x} cy={p.y} r="9" className="cdeck__arc-hit" />
             <circle cx={p.x} cy={p.y} r={nx ? 5 : 3.5} />
             <text x={p.x} y={p.y - 10} textAnchor="middle">{e.time}</text>
           </g>
@@ -53,40 +54,43 @@ export function DayArc({ now, events, nextId, today }: { now: Date; events: Mind
 /* ── Lichtfäden ────────────────────────────────────────────────────────────────
    Von jedem „Brauchen dich“-Eintrag läuft ein Lichtfaden durch die Scheibe zu
    seinem Planeten. Leise, solange man nicht hinsieht; hell, wenn man darauf zeigt. */
-type Thread = { id: string; d: string; hot: boolean };
-export function AttentionThreads({ links, hot, hotDept = null }: { links: Array<{ id: string; department: string }>; hot: string | null; hotDept?: string | null }) {
+export type ThreadLink = { id: string; place: string; from: string; to: string };
+type Thread = { id: string; d: string };
+/** Lichtfäden zwischen zwei Stellen, solange man auf etwas zeigt: Sache zu Planet, Sache zu Sache, in beide Richtungen. */
+export function AttentionThreads({ links }: { links: ThreadLink[] }) {
   const [threads, setThreads] = useState<Thread[]>([]);
-  const raf = useRef(0);
   useEffect(() => {
-    let last = 0;
+    if (!links.length) { setThreads([]); return; }
+    let raf = 0, last = 0;
     const tick = (t: number) => {
-      raf.current = requestAnimationFrame(tick);
-      if (t - last < (hot || hotDept ? 60 : 400)) return;
+      raf = requestAnimationFrame(tick);
+      if (t - last < 60) return;
       last = t;
-      const next: Thread[] = [];
+      const next: Thread[] = [], taken = new Set<string>();
       for (const l of links) {
-        const src = document.querySelector<HTMLElement>(`[data-signal-id="${l.id}"]`);
-        const dst = document.querySelector<HTMLElement>(`[data-planet-key="${l.department}"] .glass-orb`) ?? document.querySelector<HTMLElement>(`[data-planet-key="${l.department}"]`);
-        if (!src || !dst) continue;
+        const src = document.querySelector<Element>(l.from), dst = document.querySelector<Element>(`${l.to} .glass-orb`) ?? document.querySelector<Element>(l.to);
+        if (!src || !dst || src === dst) continue;
         const a = src.getBoundingClientRect(), b = dst.getBoundingClientRect();
-        if (!b.width) continue;
-        const x1 = a.left + 18, y1 = a.top + a.height / 2;
-        const x2 = b.left + b.width / 2, y2 = b.top + b.height / 2;
-        const bend = Math.max(80, (y1 - y2) * .55);
-        next.push({ id: l.id, hot: hot === l.id || (!hot && hotDept === l.department), d: `M${x1} ${y1} C${x1 - 60} ${y1 - bend}, ${x2} ${y2 + bend}, ${x2} ${y2 + b.height / 2 - 4}` });
+        if (!a.width || !b.width) continue;
+        const x1 = a.left + Math.min(18, a.width / 2), y1 = a.top + a.height / 2, x2 = b.left + b.width / 2, y2 = b.top + b.height / 2;
+        const end = `${Math.round(x1)},${Math.round(y1)}>${Math.round(x2)},${Math.round(y2)}`;
+        if (taken.has(end)) continue;
+        taken.add(end);
+        const bend = Math.max(50, Math.abs(y1 - y2) * .5), up = y1 >= y2 ? -1 : 1;
+        next.push({ id: l.id, d: `M${x1} ${y1} C${x1 - 40} ${y1 + up * bend}, ${x2} ${y2 - up * bend}, ${x2} ${y2 - up * (b.height / 2 - 4)}` });
       }
       setThreads((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
     };
-    raf.current = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf.current);
-  }, [links, hot, hotDept]);
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [links]);
   return (
-    <svg className="cdeck__threads" aria-hidden="true">
+    <svg className="cdeck__threads" aria-hidden="true" data-testid="deck-threads">
       <defs>
         <linearGradient id="cd-thread" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="var(--sa-accent)" /><stop offset="1" stopColor="#bff7e4" /></linearGradient>
       </defs>
       {threads.map((t) => (
-        <g key={t.id} data-hot={t.hot ? 'true' : undefined}>
+        <g key={t.id} data-hot="true">
           <path d={t.d} className="cdeck__thread-glow" />
           <path d={t.d} className="cdeck__thread" />
         </g>
@@ -96,7 +100,7 @@ export function AttentionThreads({ links, hot, hotDept = null }: { links: Array<
 }
 
 /** Planeten pulsieren nach ihrem Aufmerksamkeitswert; der gezeigte leuchtet. */
-export function usePlanetPulse(pulse: Record<string, number>, hotDept: string | null) {
+export function usePlanetPulse(pulse: Record<string, number>, hotDepts: string[]) {
   useEffect(() => {
     const apply = () => {
       document.querySelectorAll<HTMLElement>('[data-planet-key]').forEach((el) => {
@@ -104,7 +108,7 @@ export function usePlanetPulse(pulse: Record<string, number>, hotDept: string | 
         const v = pulse[k] ?? 0;
         if (v > 0) { el.dataset.attention = v > .66 ? 'high' : v > .33 ? 'mid' : 'low'; el.style.setProperty('--attention', String(v)); }
         else { delete el.dataset.attention; el.style.removeProperty('--attention'); }
-        if (hotDept && k === hotDept) el.dataset.thread = 'on'; else delete el.dataset.thread;
+        if (hotDepts.includes(k)) el.dataset.thread = 'on'; else delete el.dataset.thread;
       });
     };
     apply();
@@ -113,5 +117,5 @@ export function usePlanetPulse(pulse: Record<string, number>, hotDept: string | 
       clearInterval(t);
       document.querySelectorAll<HTMLElement>('[data-planet-key]').forEach((el) => { delete el.dataset.attention; delete el.dataset.thread; el.style.removeProperty('--attention'); });
     };
-  }, [pulse, hotDept]);
+  }, [pulse, hotDepts]);
 }

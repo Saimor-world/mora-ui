@@ -3,16 +3,17 @@ import { planetHue, planetLoad, usePlanetLook } from '@/lib/os-prototype/planetL
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { MindContext } from '@/lib/mora/localMind';
+import { useThingSheet } from '@/features/board/ThingSheet';
 import { usePlanetAim } from '@/lib/universe/planetAim';
 
 /**
  * Lebendiger Himmel im Universe: ein Milchstraßenband aus Sternenstaub (reine Atmosphäre, gemalt einmal),
  * darüber die Datensterne. Jede Aufgabe, Mail, jedes Dokument und jeder Termin ist ein Lichtpunkt:
  * mit Abteilung kreist er als Mond um seinen Planeten, ohne Abteilung steht er als Stern am Himmel.
- * Zeigen nennt ihn, Klicken peilt seinen Planeten an.
+ * Zeigen nennt ihn, Klicken öffnet die Sache mit allem, was dazugehört.
  */
 type Kind = 'task' | 'mail' | 'doc' | 'event';
-type Datum = { id: string; kind: Kind; label: string; dept: string | null; seed: number };
+type Datum = { id: string; key: string; kind: Kind; label: string; dept: string | null; seed: number };
 const KIND_LABEL: Record<Kind, string> = { task: 'Aufgabe', mail: 'Post', doc: 'Dokument', event: 'Termin' };
 const MAX_MOONS = 9;
 
@@ -20,10 +21,10 @@ function hash(s: string) { let h = 2166136261; for (let i = 0; i < s.length; i++
 
 export function dataPoints(ctx: MindContext): Datum[] {
   const out: Datum[] = [];
-  ctx.tasks.filter((t) => t.status !== 'done').forEach((t) => out.push({ id: `t-${t.id}`, kind: 'task', label: t.title, dept: t.department ?? null, seed: hash(t.id) }));
-  ctx.mails.forEach((m) => out.push({ id: `m-${m.id}`, kind: 'mail', label: m.subject, dept: m.department ?? null, seed: hash(m.id) }));
-  ctx.docs.forEach((d) => out.push({ id: `d-${d.id}`, kind: 'doc', label: d.title, dept: d.department ?? null, seed: hash(d.id) }));
-  ctx.events.forEach((e) => out.push({ id: `e-${e.id}`, kind: 'event', label: e.title, dept: e.department ?? null, seed: hash(e.id) }));
+  ctx.tasks.filter((t) => t.status !== 'done').forEach((t) => out.push({ id: `t-${t.id}`, key: `task:${t.id}`, kind: 'task', label: t.title, dept: t.department ?? null, seed: hash(t.id) }));
+  ctx.mails.forEach((m) => out.push({ id: `m-${m.id}`, key: `mail:${m.id}`, kind: 'mail', label: m.subject, dept: m.department ?? null, seed: hash(m.id) }));
+  ctx.docs.forEach((d) => out.push({ id: `d-${d.id}`, key: `doc:${d.id}`, kind: 'doc', label: d.title, dept: d.department ?? null, seed: hash(d.id) }));
+  ctx.events.forEach((e) => out.push({ id: `e-${e.id}`, key: `event:${e.id}`, kind: 'event', label: e.title, dept: e.department ?? null, seed: hash(e.id) }));
   return out;
 }
 
@@ -81,7 +82,7 @@ function useMilkyWay(canvas: React.RefObject<HTMLCanvasElement | null>, host: HT
   }, [canvas, host]);
 }
 
-export function DataSky({ ctx }: { ctx: MindContext }) {
+export function DataSky({ ctx, onPoint }: { ctx: MindContext; onPoint?: (key: string | null) => void }) {
   const [host, setHost] = useState<HTMLElement | null>(null);
   useEffect(() => { const find = () => setHost((prev) => { const el = document.querySelector<HTMLElement>('.ck-universe-unified .ck-space'); return el === prev ? prev : el; }); find(); const t = window.setInterval(find, 1500); return () => clearInterval(t); }, []);
   const canvas = useRef<HTMLCanvasElement | null>(null);
@@ -138,12 +139,13 @@ export function DataSky({ ctx }: { ctx: MindContext }) {
   }, [moons]);
 
   const pick = (dept: string | null) => { if (dept) { usePlanetAim.getState().hover(null); usePlanetAim.getState().aim(dept); } };
+  const point = (key: string) => ({ onMouseEnter: () => onPoint?.(key), onMouseLeave: () => onPoint?.(null), onFocus: () => onPoint?.(key), onBlur: () => onPoint?.(null) });
   const moonEls: React.ReactNode[] = [];
   moons.forEach((list, dept) => list.forEach((d) => moonEls.push(
     <button key={d.id} type="button" ref={(el) => { if (el) refs.current.set(d.id, el); else refs.current.delete(d.id); }}
       className="dsky__moon" data-kind={d.kind} data-lit={hovered === dept ? 'true' : undefined}
       aria-label={`${KIND_LABEL[d.kind]}: ${d.label}`} data-label={`${KIND_LABEL[d.kind]} · ${d.label}`}
-      onClick={() => pick(dept)} />,
+      data-thing-key={d.key} {...point(d.key)} onClick={() => (ctx.links?.get(d.key) ? useThingSheet.getState().open(d.key, dept) : pick(dept))} />,
   )));
 
   return (
@@ -153,7 +155,8 @@ export function DataSky({ ctx }: { ctx: MindContext }) {
         {free.map((d) => (
           <button key={d.id} type="button" className="dsky__star" data-kind={d.kind}
             style={{ left: `${6 + d.seed * 88}%`, top: `${8 + hash(d.id + 'y') * 32}%`, ['--tw' as string]: `${3 + d.seed * 5}s` } as React.CSSProperties}
-            aria-label={`${KIND_LABEL[d.kind]}: ${d.label}`} data-label={`${KIND_LABEL[d.kind]} · ${d.label}`} />
+            aria-label={`${KIND_LABEL[d.kind]}: ${d.label}`} data-label={`${KIND_LABEL[d.kind]} · ${d.label}`}
+            data-thing-key={d.key} {...point(d.key)} onClick={() => { if (ctx.links?.get(d.key)) useThingSheet.getState().open(d.key); }} />
         ))}
         {moonEls}
       </div>

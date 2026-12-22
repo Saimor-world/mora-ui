@@ -195,3 +195,13 @@
 /* Der Rückweg bleibt über der bildfüllenden Szene erreichbar. */
 .ck-universe-unified:has(.droom) .ck-top { z-index: 40; pointer-events: none; }
 .ck-universe-unified:has(.droom) .ck-top :is(button,a) { pointer-events: auto; }
+
+/* Arbeit: ruhige Fläche in den Farben des OS, kein Foto. */
+.droom__stage[data-view='arbeit'] { overflow: hidden; gap: 16px; padding: 62px max(3vw, 20px) 84px; background: linear-gradient(180deg, #f6e7dc, #efd9cf); color: var(--sa-ink); }
+.os-root:is([data-phase='lounge'], [data-phase='night']) .droom__stage[data-view='arbeit'] { background: linear-gradient(180deg, #1c1024, #2a1830); }
+.droom__stage[data-view='arbeit'] :is(.droom__head, .droom__body) { width: min(1440px, 100%); }
+.droom__stage[data-view='arbeit'] .droom__head { text-shadow: none; }
+.droom__stage[data-view='arbeit'] .droom__title p { color: var(--sa-ink-soft); }
+.droom__stage[data-view='arbeit'] .droom__tabs { color: #fff9ea; }
+.droom__stage[data-view='arbeit'] .droom__body { flex: 1; min-height: 0; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
+@media (max-width: 1080px) { .droom__stage[data-view='arbeit'] { overflow: auto; } .droom__stage[data-view='arbeit'] .droom__body { flex: none; } }

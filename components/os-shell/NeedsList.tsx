@@ -10,11 +10,13 @@ import './needs-list.css';
  * „Brauchen dich“ – eine Liste, überall gleich (Pult, Heute).
  * Signale kommen aus der einen Engine (localMind attentionSignals); Aktionen laufen über useMindActions.
  */
-export function NeedsList({ signals, onNavigate, hot, onHot, empty = 'Nichts offen. Genieß die Ruhe.' }: {
+export function NeedsList({ signals, onNavigate, hot, onHot, onPick, empty = 'Nichts offen. Genieß die Ruhe.' }: {
   signals: MindSignal[];
   onNavigate: (id: string) => void;
   hot?: string | null;
   onHot?: (id: string | null) => void;
+  /** Zeigt die Sache mit allem, was dazugehört, ohne die Ansicht zu wechseln. */
+  onPick?: (id: string) => void;
   empty?: string;
 }) {
   const run = useMindActions(onNavigate);
@@ -38,7 +40,7 @@ export function NeedsList({ signals, onNavigate, hot, onHot, empty = 'Nichts off
             onMouseEnter={() => onHot?.(n.id)} onMouseLeave={leave} onFocus={() => onHot?.(n.id)} onBlur={leave}>
             <i className="cdeck__kind" aria-hidden="true" />
             <span className="cdeck__need">
-              <strong>{n.title}</strong>
+              {onPick && !['gap', 'department'].includes(n.kind) ? <button type="button" className="needs__pick" onClick={() => onPick(n.id)}>{n.title}</button> : <strong>{n.title}</strong>}
               <small>{done ? done.note : n.why}</small>
             </span>
             {done?.undo ? (

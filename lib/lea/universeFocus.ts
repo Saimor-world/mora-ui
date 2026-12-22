@@ -13,7 +13,7 @@ export function universeNavigationScope(): string {
 }
 
 /** Ziel, das das Universe beim nächsten Öffnen zeigen soll (z. B. aus Wissen). `from: 'home'` = Anflug vom Home-Himmel. */
-export interface UniverseTarget { planetId: string; moonId?: string | null; starId?: string | null; taskId?: string | null; from?: 'home' | 'post' | 'bridge' | 'today'; scopeKey?: string }
+export interface UniverseTarget { planetId: string; moonId?: string | null; starId?: string | null; docId?: string; taskId?: string | null; from?: 'home' | 'post' | 'bridge' | 'today'; scopeKey?: string }
 interface S {
   target: UniverseTarget | null;
   show: (t: UniverseTarget) => void;

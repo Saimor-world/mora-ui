@@ -539,3 +539,7 @@ html[data-planet-look='terrarium'] .ck-universe-unified .glass-orb::after {
   .cdeck .cdeck__needs .cdeck__need small { flex: 1 1 0; min-width: 0; }
   .cdeck .cdeck__needs .cdeck__act { padding-block: 4px; }
 }
+/* Termine auf dem Tagesbogen: große Greiffläche, zeigen verbindet mit dem Planeten, klicken öffnet die Sache. */
+.cdeck .cdeck__arc-mark { cursor: pointer; }
+.cdeck .cdeck__arc-mark circle.cdeck__arc-hit { fill: transparent; stroke: none; }
+.cdeck .cdeck__arc-mark:hover circle:not(.cdeck__arc-hit) { stroke: var(--sa-accent); stroke-width: 2.5; }

@@ -4,6 +4,7 @@
  */
 import type { EventPhase } from './dayStore';
 import { personOf, serviceOf } from './day';
+import { dueDay } from '@/lib/mora/snapshotMind';
 import { hm, localISO, plural, shortDate, type WorldEvent, type WorldTask } from './world';
 
 export interface LiveTask { task: WorldTask; overdue: boolean; meta: string }
@@ -39,8 +40,8 @@ export function formatTaskLine(c: { openTotal: number; dueToday: number; overdue
 export function taskLineOf(tasks: WorldTask[], now = new Date(), timeZone?: string): { line: string; due: number; dueToday: number; overdue: number; inProgress: number; openTotal: number } {
   const iso = localISO(now, timeZone);
   const notDone = tasks.filter((x) => x.status !== 'done');
-  const overdue = notDone.filter((x) => x.due_date && x.due_date < iso).length;
-  const due = notDone.filter((x) => x.due_date && x.due_date <= iso).length;
+  const overdue = notDone.filter((x) => x.due_date && dueDay(x.due_date)! < iso).length;
+  const due = notDone.filter((x) => x.due_date && dueDay(x.due_date)! <= iso).length;
   const openTotal = notDone.length;
   const line = formatTaskLine({ openTotal, dueToday: due - overdue, overdue });
   return { line, due, dueToday: due - overdue, overdue, inProgress: notDone.filter((x) => x.status === 'in_progress').length, openTotal };
@@ -71,14 +72,14 @@ export function buildLiveDay(events: WorldEvent[], tasks: WorldTask[], phases: R
     minutesToNext = Math.max(0, h * 60 + m - (hour * 60 + minute));
   }
   const open = tasks
-    .filter((x) => x.status !== 'done' && x.due_date && x.due_date <= iso)
+    .filter((x) => x.status !== 'done' && x.due_date && dueDay(x.due_date)! <= iso)
     .sort((a, b) => String(a.due_date).localeCompare(String(b.due_date)))
     .map((x) => {
-      const overdue = String(x.due_date) < iso;
-      return { task: x, overdue, meta: overdue ? `überfällig seit ${shortDate(String(x.due_date))}` : 'heute fällig' };
+      const overdue = dueDay(x.due_date)! < iso;
+      return { task: x, overdue, meta: overdue ? `überfällig seit ${shortDate(dueDay(x.due_date)!)}` : 'heute fällig' };
     });
-  const doneToday = tasks.filter((x) => x.status === 'done' && x.due_date && x.due_date <= iso);
-  const tomorrow = tasks.filter((x) => x.status !== 'done' && x.due_date === tomorrowIso);
+  const doneToday = tasks.filter((x) => x.status === 'done' && x.due_date && dueDay(x.due_date)! <= iso);
+  const tomorrow = tasks.filter((x) => x.status !== 'done' && dueDay(x.due_date) === tomorrowIso);
 
   const tl = taskLineOf(tasks, now, timeZone);
   const restLine = tl.openTotal ? ` Heute nichts fällig, ${tl.openTotal} offen.` : ' Sonst ist heute alles erledigt.';

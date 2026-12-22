@@ -35,11 +35,11 @@ export function buildDay(events: WorldEvent[], tasks: WorldTask[], now = new Dat
     minutesToNext = Math.max(0, h * 60 + m - (hour * 60 + minute));
   }
   const onlyToday = tasks
-    .filter((t) => t.status !== 'done' && t.due_date && t.due_date <= iso)
+    .filter((t) => t.status !== 'done' && t.due_date && t.due_date.slice(0, 10) <= iso)
     .sort((a, b) => String(a.due_date).localeCompare(String(b.due_date)))
     .map((t) => {
-      const overdue = String(t.due_date) < iso;
-      return { id: t.id, title: t.title, overdue, meta: overdue ? `überfällig seit ${shortDate(String(t.due_date))}` : 'heute fällig' };
+      const overdue = String(t.due_date).slice(0, 10) < iso;
+      return { id: t.id, title: t.title, overdue, meta: overdue ? `überfällig seit ${shortDate(String(t.due_date).slice(0, 10))}` : 'heute fällig' };
     });
   return { today: todaysEvents(events, now, timeZone), next, minutesToNext, onlyToday };
 }

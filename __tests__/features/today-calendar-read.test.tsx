@@ -1,6 +1,10 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
-import TodaySurface from '@/features/today';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import Surface from '@/features/today';
+import { isoDay } from '@/lib/mora/localMind';
+
+const TodaySurface = (p: React.ComponentProps<typeof Surface>) => <QueryClientProvider client={new QueryClient()}><Surface {...p} /></QueryClientProvider>;
 
 const meta = { complete: true, status: 'empty', scope: {}, connection: 'local' };
 const mockSnapshot = {
@@ -19,8 +23,8 @@ jest.mock('@/lib/hooks/useIsPhone', () => ({ useIsPhone: () => false }));
 jest.mock('@/lib/hooks/useIsSaimorInternal', () => ({ useIsSaimorInternal: () => false }));
 jest.mock('@/components/os-shell/RolePreview', () => ({ useRolePreview: () => ({ role: 'owner' }), RolePreviewBanner: () => null, RolePreviewToggle: () => null, RolePreviewMenu: () => null }));
 jest.mock('@/features/finance/data/useFinanceSignal', () => ({ useFinanceSignal: () => ({ kind: 'unavailable' }) }));
-jest.mock('@/lib/lea/dayStore', () => ({ useDayStore: (select: (s: unknown) => unknown) => select({ phases: {} }) }));
-jest.mock('@/components/day/DayPanel', () => ({ DayPanel: () => null }));
+jest.mock('@/lib/lea/dayStore', () => ({ useDayStore: (select: (s: unknown) => unknown) => select({ phases: {}, pending: {} }) }));
+jest.mock('@/lib/lea/useDayActions', () => ({ useDayActions: () => ({ setDone: jest.fn(), addTask: jest.fn() }) }));
 jest.mock('@/features/today/ui/PhoneHome', () => ({ PhoneHome: () => null }));
 jest.mock('@/features/today/ui/MoraBriefing', () => ({ MoraBriefing: () => null }));
 jest.mock('@/features/mora/ui/AgentFeed', () => ({ AgentFeed: () => null }));
@@ -31,9 +35,8 @@ beforeEach(() => {
   mockSnapshot.calendar.events = [];
 });
 
-it('does not call an unknown calendar free in either desktop representation', () => {
+it('does not call an unknown calendar free', () => {
   render(<TodaySurface navigate={jest.fn()} preview={false} />);
-  expect(screen.getByText('Kalenderstand nicht vollständig lesbar')).toBeInTheDocument();
   expect(screen.getByText('Kalender gerade nicht verfügbar')).toBeInTheDocument();
   expect(screen.queryByText('Heute frei')).not.toBeInTheDocument();
   expect(screen.queryByText('Keine Termine heute.')).not.toBeInTheDocument();
@@ -50,7 +53,7 @@ it('does not revive an old Today event after the stored read model proves today 
 it('shows confirmed appointments of today while only the week view is missing', () => {
   const calendar = mockSnapshot.calendar as { status: string; events: unknown[] };
   calendar.status = 'ok';
-  calendar.events = [{ id: 'e', title: 'Frühschicht', date: '2026-12-22', time: '06:00' }];
+  calendar.events = [{ id: 'e', title: 'Frühschicht', date: isoDay(new Date()), time: '06:00' }];
   render(<TodaySurface navigate={jest.fn()} preview={false} />);
   calendar.status = 'empty';
   expect(screen.getAllByText('Frühschicht').length).toBeGreaterThan(0);

@@ -1,7 +1,7 @@
 'use client';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, Feather, LayoutGrid, RotateCcw } from 'lucide-react';
+import { ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, DoorOpen, Feather, LayoutGrid, RotateCcw } from 'lucide-react';
 import { JadeMora } from '@/components/world/JadeMora';
 import { fetchNodeDetails } from '@/lib/api/orgClient';
 import type { TodayCalendarEvent, TodayMailItem, TodaySnapshot } from '@/lib/api/todayClient';
@@ -18,11 +18,15 @@ import type { WorldTask } from '@/lib/lea/world';
 import { isoDay } from '@/lib/mora/localMind';
 import { senderName } from '@/lib/mora/senderName';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
+import { Board } from '@/features/board/Board';
+import { useLinks } from '@/lib/links/useLinks';
+import { useMindContext } from '@/lib/mora/useMindContext';
 import { World, hasWorld } from './World';
 import './demo-room.css';
 
-export type View = 'raum' | 'werkstatt' | 'gedaechtnis';
+export type View = 'arbeit' | 'raum' | 'werkstatt' | 'gedaechtnis';
 export type Task = WorldTask & { in_case?: boolean; department_id?: string | null };
+let nextView: View = 'arbeit';
 const clean = (s: string) => (stripFiktiv(s) || s).replace(/(\d) (?=[%€])/g, '$1\u00a0');
 const ask = (text: string) => { const st = useOsShellStore.getState(); st.setMoraDraft(text); st.setMoraOpen(true); };
 /** Die Unterlagen einer Abteilung, für Raum, Werkstatt und Gedächtnis gleich: im selben Ordner liegt jeder Name nur einmal. */
@@ -35,13 +39,17 @@ const docsOf = (planet: DemoPlanet, skip: Set<string>) => {
  * Ein Raum der Demo: groß, ruhig, genau ein Thema (Idee: Head), im Inneren des Planeten.
  * Alles kommt aus den Daten der Firma; Abhaken geht über dieselben Aktionen wie Pult und Heute.
  */
-export function DemoRoom({ planet, planets, snapshot, onLeave = () => undefined, onPlanet, onDoc, onMail, onAll }: {
+export function DemoRoom({ planet, planets, snapshot, onLeave = () => undefined, onPlanet, onDoc, onMail }: {
   planet: DemoPlanet; planets: DemoPlanet[]; snapshot?: TodaySnapshot | null;
-  onPlanet: (id: string) => void; onDoc: (folderId: string, docId: string, el: Element) => void; onMail: (id: string) => void; onAll: () => void; onLeave?: () => void;
+  onPlanet: (id: string) => void; onDoc: (folderId: string, docId: string, el: Element) => void; onMail: (id: string) => void; onLeave?: () => void;
 }) {
   const title = clean(planet.title), mode = roomModeFor(title);
-  const [view, setView] = useState<View>('raum');
+  // Zuerst die Arbeit; der Raum ist eine Ansicht daneben. Wer im Raum weitergeht, bleibt im Raum.
+  const [view, setView] = useState<View>(nextView);
+  useEffect(() => { nextView = 'arbeit'; }, []);
+  const mind = useMindContext();
   const world = useWorld();
+  const links = useLinks(world, snapshot);
   const day = useDayActions(world.companyId ?? null);
   // Was man hier gerade abgehakt hat, bleibt sichtbar und lässt sich zurücknehmen.
   const [touched, setTouched] = useState<string[]>([]);
@@ -91,8 +99,8 @@ export function DemoRoom({ planet, planets, snapshot, onLeave = () => undefined,
       roomOf={(t) => (t.department_id && t.department_id !== planet.id ? homeOf(t) : '')}
       planetId={planet.id} title={title} mode={mode} trail={trail} at={at} tasks={shown(onTable)} events={calOk || events.length ? events : null}
       docs={docsOf(planet, notDocs)}
-      onToggle={toggle} onDoc={onDoc} onAll={onAll} onView={setView} ask={ask} clean={clean}
-      onNext={next && step ? () => { carry(step.mode); onPlanet(next.place.id); } : null} />
+      onToggle={toggle} onDoc={onDoc} onView={setView} ask={ask} clean={clean}
+      onNext={next && step ? () => { carry(step.mode); nextView = 'raum'; onPlanet(next.place.id); } : null} />
   );
 
   return (
@@ -104,18 +112,21 @@ export function DemoRoom({ planet, planets, snapshot, onLeave = () => undefined,
           </button>
           <div className="droom__title">
             <h2 tabIndex={-1} data-testid="dept-heading">{title}</h2>
-            <p>{view === 'werkstatt' ? 'In Ruhe an einem Stück arbeiten' : 'Was die Firma weiß, und wo es wirkt'}</p>
+            <p>{view === 'arbeit' ? 'Alles, was hier ansteht, und was dazugehört' : view === 'werkstatt' ? 'In Ruhe an einem Stück arbeiten' : 'Was die Firma weiß, und wo es wirkt'}</p>
           </div>
           <nav className="droom__tabs" aria-label="Ansicht">
-            <button type="button" onClick={() => setView('raum')}>Raum</button>
+            <button type="button" aria-pressed={view === 'arbeit'} onClick={() => setView('arbeit')}><LayoutGrid size={14} aria-hidden /> Arbeit</button>
+            <button type="button" onClick={() => setView('raum')}><DoorOpen size={14} aria-hidden /> Raum</button>
             <button type="button" aria-pressed={view === 'werkstatt'} onClick={() => setView('werkstatt')}><Feather size={14} aria-hidden /> Werkstatt</button>
             <button type="button" aria-pressed={view === 'gedaechtnis'} onClick={() => setView('gedaechtnis')}><BookOpen size={14} aria-hidden /> Gedächtnis</button>
-            <button type="button" onClick={onAll} title="Alle Aufgaben, Termine, Post und Dokumente"><LayoutGrid size={14} aria-hidden /> Alles</button>
           </nav>
         </header>
 
         <div className="droom__body" key={view}>
-          {view === 'werkstatt' ? <Workshop planet={planet} title={title} skip={notDocs} /> : (
+          {view === 'arbeit' ? <Board world={world} snapshot={snapshot} links={links} mind={mind} place={planet.id} onOpenPlace={(id) => { if (id !== planet.id) onPlanet(id); }}
+            navigate={(id) => useOsShellStore.getState().setActiveFeature(id as never)} onDoc={(folder, id) => onDoc(folder, id, document.activeElement ?? document.body)}
+            calendarState={calOk ? undefined : <p>Der Kalender ist gerade nicht lesbar.</p>} mailState={mailOk ? undefined : <p>Die Post ist gerade nicht lesbar.</p>} tasksUnknown={world.tasksUnavailable} />
+            : view === 'werkstatt' ? <Workshop planet={planet} title={title} skip={notDocs} /> : (
             <Memory planet={planet} planets={planets} skip={notDocs} onPlanet={onPlanet} onDoc={onDoc} />
           )}
         </div>

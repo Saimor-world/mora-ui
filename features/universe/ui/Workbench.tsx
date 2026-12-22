@@ -204,7 +204,7 @@ export function StationPlanet({
         {glassMaterialFor(title) ? <i className="ws-shell__band" /> : null}
         <span className="ws-shell__motes">{Array.from({ length: 14 }, (_, i) => <b key={i} style={{ ['--i' as string]: i } as React.CSSProperties} />)}</span>
       </div>
-      {roomMode && !everything ? <DemoRoom planet={planet} planets={planets} snapshot={snapshot} onLeave={onLeave} onAll={() => setEverything(true)}
+      {roomMode && !everything ? <DemoRoom planet={planet} planets={planets} snapshot={snapshot} onLeave={onLeave}
         onPlanet={(id) => onPlanet?.(id)} onDoc={(folder, doc, el) => onMoon(folder, originOf(el), doc)}
         onMail={(id) => openOriginalMail(id, { planetId: planet.id, scopeKey: universeNavigationScope() })} /> :
       <div className="ws-deck ws-deck--core" data-testid="dept-deck">

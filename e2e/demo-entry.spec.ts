@@ -20,12 +20,13 @@ const MAILS = [
   { id: 'm2', subject: 'Tisch für zwölf, zwei vegan', from: 'Nora Beispiel', snippet: 'Geht Samstag um halb eins?', department_id: 'd1' },
   { id: 'm3', subject: 'Danke für den schönen Abend', from: 'Familie Muster', snippet: 'Es war wunderbar bei euch.', department_id: 'd1' },
 ];
-type DemoTask = { id: string; title: string; status: string; assignee: string; folder_id: string; company_id: string; source?: object };
+type DemoTask = { due_date?: string; id: string; title: string; status: string; assignee: string; folder_id: string; company_id: string; source?: object };
 let tasks: DemoTask[] = [];
+const dayOf = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 test.beforeEach(() => {
   tasks = ([['t1', 'Angebot Studio Nordbahnhof kalkulieren', 'in_progress', 'Jonas W.', 'f4'], ['nordbahnhof-kueche', '40 Portionen & Backplan für Freitag', 'in_progress', 'Tarek B.', 'f0'], ['t3', 'Zimtschnecken vorbereiten', 'backlog', 'Tarek B.', 'f0'],
     ['nordbahnhof-einkauf', '4 Kisten Hafermilch & 3 kg Filterkaffee', 'backlog', 'Mira S.', 'f2'], ['t5', 'Freigabe Angebot Nordbahnhof & 5 % Rabatt', 'backlog', 'Inhaber', 'f3'], ['t6', 'Freigabe Kaffeelieferung Höhenblick', 'backlog', 'Inhaber', 'f2'], ['t7', 'Dienstplan nächste Woche', 'backlog', 'Hannah R.', 'f5']] as const)
-    .map(([id, title, status, assignee, folder_id]) => ({ id, title, status, assignee, folder_id, company_id: company, ...(id === 't1' ? { source: { kind: 'mail', mail_id: 'm1' } } : {}) }));
+    .map(([id, title, status, assignee, folder_id]) => ({ id, title, status, assignee, folder_id, company_id: company, ...(id === 't1' ? { due_date: `${dayOf(0)}T07:00`, source: { kind: 'mail', mail_id: 'm1' } } : id === 't7' ? { due_date: dayOf(-1) } : {}) }));
 });
 
 async function open(page: Page, host: string, opts: { session?: boolean; path?: string; calendar?: 'ok' | 'aus'; demoUser?: boolean } = {}) {
@@ -123,9 +124,14 @@ async function skipTour(page: Page) {
   await expect(page.getByTestId('demo-tour')).toBeVisible({ timeout: 30_000 });
   for (let i = 0; i < 4; i++) await page.getByTestId('demo-tour-next').click();
 }
-async function enter(page: Page, name: string) {
+async function enterWork(page: Page, name: string) {
   await page.locator('.ck-planet', { hasText: name }).click();
   await page.locator('.cdeck-planet__enter').click();
+  await expect(page.getByTestId('board')).toBeVisible();
+}
+async function enter(page: Page, name: string) {
+  await enterWork(page, name);
+  await room(page).getByRole('button', { name: 'Raum', exact: true }).click();
 }
 const shoot = async (page: Page, name: string) => { await page.waitForTimeout(700); await page.screenshot({ path: test.info().outputPath(`${name}.png`) }); };
 const room = (page: Page) => page.getByTestId('room-mode');
@@ -195,7 +201,7 @@ test('niedriger Laptop: Pult und Räume passen, Absender sind lesbar, der nächs
   }
 });
 
-test('Werkstatt, Gedächtnis und „Alles“ sind in jedem Raum', async ({ page }) => {
+test('Arbeit, Werkstatt und Gedächtnis sind in jeder Abteilung', async ({ page }) => {
   await open(page, 'demo.saimor.xyz');
   await skipTour(page);
   await shoot(page, 'universe');
@@ -211,12 +217,9 @@ test('Werkstatt, Gedächtnis und „Alles“ sind in jedem Raum', async ({ page 
   await shoot(page, 'gedaechtnis');
   await room(page).getByRole('button', { name: 'Zum Raum' }).click();
   await expect(room(page)).toHaveAttribute('data-mode', 'resonanz');
-  await room(page).getByRole('button', { name: 'Alles' }).click();
   await expect(page.getByRole('region', { name: 'Dokumente' })).toContainText('Menü für 40 Personen');
-  await expect(page.getByRole('region', { name: 'Post' })).toContainText('Catering für 40 Personen');
-  await shoot(page, 'alles');
-  await page.getByRole('button', { name: 'Zurück in den Raum' }).click();
-  await expect(room(page)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Braucht dich' })).toContainText('Catering für 40 Personen');
+  await shoot(page, 'arbeit');
   await page.getByTestId('os-dock').getByRole('button', { name: 'Universe' }).click();
   await expect(room(page)).toHaveCount(0);
   await enter(page, 'Service & Gastraum');
@@ -245,7 +248,7 @@ const clashes = (page: Page) => page.locator('.wplace__tag, .wplace__note, .wpla
 });
 
 test('Welt der Küche: Orte sind frei, erreichbar und führen mit einem Klick zur Sache', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   await open(page, 'demo.saimor.xyz', { demoUser: true });
   await skipTour(page);
   await enter(page, 'Küche & Backstube');
@@ -319,4 +322,65 @@ test('Welt der Küche: Orte sind frei, erreichbar und führen mit einem Klick zu
   await page.getByTestId('world-backstube').click();
   await page.waitForTimeout(1500);
   await shoot(page, 'welt-nacht-innen');
+});
+
+test('Universe: Zeigen verbindet Sache und Planet in beide Richtungen, ein Klick öffnet sie mit allem, was dazugehört', async ({ page }) => {
+  await page.setViewportSize({ width: 1530, height: 800 });
+  await open(page, 'demo.saimor.xyz', { demoUser: true });
+  await skipTour(page);
+  const threads = page.getByTestId('deck-threads').locator('g'), needs = page.getByTestId('deck-needs'), lit = page.locator('.ck-planet[data-thread="on"]');
+  await expect(threads).toHaveCount(0);
+  await needs.locator('li', { hasText: 'Nordbahnhof' }).first().hover();
+  await expect(lit).toContainText(['Events & Catering']);
+  await expect.poll(() => threads.count()).toBeGreaterThan(0);
+  await shoot(page, 'faden-sache');
+  await page.mouse.move(5, 300);
+  await expect(threads).toHaveCount(0);
+  await page.locator('.ck-planet', { hasText: 'Events & Catering' }).hover();
+  await expect.poll(() => threads.count()).toBeGreaterThan(0);
+  await expect(page.getByTestId('planet-preview')).toContainText('1 Aufgabe · 1 Mail');
+  await shoot(page, 'faden-planet');
+  await page.mouse.move(5, 300);
+  await needs.locator('li', { hasText: 'Nordbahnhof' }).first().locator('.needs__pick').click();
+  const sheet = page.getByTestId('thing-sheet');
+  await expect(sheet).toContainText('Catering für 40 Personen');
+  await sheet.getByRole('button', { name: /Angebot Studio Nordbahnhof kalkulieren/ }).click();
+  await expect(sheet).toContainText('Daraus ist diese Aufgabe entstanden');
+  await shoot(page, 'karte');
+  await sheet.getByRole('button', { name: 'Zurück' }).click();
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+});
+
+test('Heute: jede Sache einmal, Zahlen stimmen, Haken kommt an; Abteilung nutzt dieselbe Fläche', async ({ page }) => {
+  await page.setViewportSize({ width: 1530, height: 800 });
+  await open(page, 'demo.saimor.xyz', { demoUser: true });
+  await skipTour(page);
+  await page.getByTestId('os-dock').getByRole('button', { name: 'Heute' }).click();
+  const board = page.getByTestId('board');
+  await expect(board).toBeVisible();
+  await expect(page.getByTestId('today-line')).toContainText('1 überfällig · 1 heute fällig · 2 Mails warten auf Antwort');
+  const keys = await board.locator('[data-testid^="thing-task:"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
+  expect([keys.length, new Set(keys).size]).toEqual([7, 7]);
+  await board.getByTestId('thing-task:t1').click();
+  await expect(board.getByTestId('thing-related')).toContainText('Catering für 40 Personen');
+  await expect(board.locator('li[data-near]').first()).toBeVisible();
+  for (const phase of ['day', 'night']) {
+    await page.evaluate((p) => { document.documentElement.setAttribute('data-phase', p); document.querySelector('.os-root')!.setAttribute('data-phase', p); }, phase);
+    for (const [w, h] of [[1530, 730], [1280, 800], [1920, 1000], [900, 1000]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await shoot(page, `heute-${phase}-${w}`);
+      expect([w, await board.evaluate((e) => [e, ...e.querySelectorAll('.board__cols > div')].filter((x) => x.scrollWidth > x.clientWidth + 1).length)]).toEqual([w, 0]);
+    }
+  }
+  await page.setViewportSize({ width: 1530, height: 800 });
+  await board.getByRole('checkbox', { name: 'Zimtschnecken vorbereiten abhaken' }).click();
+  await expect.poll(() => tasks.find((t) => t.id === 't3')!.status).toBe('done');
+  await board.getByRole('button', { name: 'Einkauf & Rösterei', exact: true }).click();
+  await expect(board.getByTestId('thing-task:t1')).toHaveCount(0);
+  await page.getByTestId('today-universe-card').click();
+  await enterWork(page, 'Events & Catering');
+  await shoot(page, 'abteilung');
+  await page.evaluate(() => { document.documentElement.setAttribute('data-phase', 'day'); document.querySelector('.os-root')!.setAttribute('data-phase', 'day'); });
+  await shoot(page, 'abteilung-tag');
 });

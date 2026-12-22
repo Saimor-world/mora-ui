@@ -9,7 +9,9 @@ import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 import { SCENES, sceneFor, greetingFor, greetingForPhase, type SceneId } from '@/lib/os-prototype/scene';
 import { useScopedToday } from '@/lib/os/useScopedToday';
 import { topAttention, departmentPulse, isoDay, type MindAction, type MindNudge } from '@/lib/mora/localMind';
-import { AttentionThreads, DayArc, usePlanetPulse } from './DeckInstruments';
+import { AttentionThreads, DayArc, usePlanetPulse, type ThreadLink } from './DeckInstruments';
+import { ThingSheet, useThingSheet } from '@/features/board/ThingSheet';
+import { signalKey } from '@/lib/links/signalKey';
 import { useLocalMindEnabled, useMindContext } from '@/lib/mora/useMindContext';
 import { NeedsList } from './NeedsList';
 import { PlanetPreview } from './PlanetPreview';
@@ -50,6 +52,7 @@ const MAIN_IDS = ['universe', 'post', 'today'] as const;
 const hm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 const SUGGEST = ['Plan meinen Tag', 'Was steht heute an?'];
 const EMPTY: Record<string, number> = {};
+const NONE: string[] = [];
 
 /**
  * Das Cockpit: Man sitzt im Schiff und schaut durch die geschwungene Scheibe hinaus.
@@ -147,8 +150,30 @@ export function CommandDeck({ items, activeId, onNavigate, onMora, onAsk, onMore
   // Angepeilter Planet (Hover/Klick) und Signal-Hover leiten dieselben Lichtfäden.
   const aimedPlanet = usePlanetAim((st) => st.hovered ?? st.aimed);
   useEffect(() => { usePlanetAim.getState().setEnabled(!compact); return () => usePlanetAim.getState().setEnabled(false); }, [compact]);
-  const hotDept = nudges.find((n) => n.id === hot)?.department ?? aimedPlanet ?? null;
-  const threadLinks = useMemo(() => nudges.filter((n) => n.department).map((n) => ({ id: n.id, department: n.department! })), [nudges]);
+  // Eine Sache zeigt ihre Planeten und alles, was dazugehört; ein Planet zeigt, was unten zu ihm gehört.
+  const links = ctx.links;
+  // Eine offene Karte bleibt mit ihrem Planeten verbunden, bis man auf etwas anderes zeigt.
+  const sheetKey = useThingSheet((s) => s.trail.at(-1) ?? null);
+  const { hotDepts, threads } = useMemo(() => {
+    const spot = (key: string) => {
+      const signal = nudges.find((n) => signalKey(n.id) === key);
+      return signal ? `[data-signal-id="${signal.id}"]` : key === `event:${next?.id}` ? '[data-signal-id="deck-next"]' : `[data-thing-key="${key}"]`;
+    };
+    const planet = (id: string) => `.ck-planet[data-planet-key="${id}"]`;
+    const placesOf = (key: string) => links?.get(key)?.places ?? [];
+    const key = hot ?? (aimedPlanet ? null : sheetKey);
+    if (key) {
+      const from = hot ? spot(hot) : '.thing-sheet';
+      const out: ThreadLink[] = placesOf(key).map((p) => ({ id: p, place: p, from, to: planet(p) }));
+      for (const { thing } of links?.related(key) ?? []) if (!thing.done && thing.places.some((p) => !placesOf(key).includes(p))) out.push({ id: thing.key, place: thing.places[0], from, to: planet(thing.places[0]) });
+      return { hotDepts: [...new Set(out.map((l) => l.place))], threads: out };
+    }
+    if (!aimedPlanet) return { hotDepts: [] as string[], threads: [] as ThreadLink[] };
+    const keys = [...nudges.map((n) => signalKey(n.id)), ...(next ? [`event:${next.id}`] : [])].filter((k): k is string => Boolean(k));
+    return { hotDepts: [aimedPlanet], threads: keys.filter((k) => placesOf(k).includes(aimedPlanet)).map((k) => ({ id: k, place: aimedPlanet, from: spot(k), to: planet(aimedPlanet) })) };
+  }, [hot, sheetKey, aimedPlanet, nudges, next, links]);
+  const openSheet = useThingSheet((s) => s.open);
+  const openThing = (key: string) => openSheet(key, links?.get(key)?.places[0]);
   const [wave, setWave] = useState(0);
 
   const [draft, setDraft] = useState('');
@@ -193,7 +218,7 @@ export function CommandDeck({ items, activeId, onNavigate, onMora, onAsk, onMore
     </div>
   );
 
-  usePlanetPulse(compact ? EMPTY : pulse, compact ? null : hotDept);
+  usePlanetPulse(compact ? EMPTY : pulse, compact ? NONE : hotDepts);
 
   if (compact) {
     return (
@@ -214,15 +239,17 @@ export function CommandDeck({ items, activeId, onNavigate, onMora, onAsk, onMore
   return (
     <nav className="cdeck" data-mode="deck" aria-label="Hauptnavigation" data-testid="os-dock" data-variant="deck" data-tone={night ? 'night' : 'day'}>
       <CockpitFrame wave={wave} day={!night} />
-      <DataSky ctx={ctx} />
-      <AttentionThreads links={threadLinks} hot={hot} hotDept={hotDept} />
+      <DataSky ctx={ctx} onPoint={setHot} />
+      <AttentionThreads links={threads} />
+      {links ? <ThingSheet links={links} navigate={onNavigate} night={night} /> : null}
       <PlanetPreview ctx={ctx} pulse={pulse} onNavigate={onNavigate} night={night} />
       <div className="cdeck__deck" data-testid="deck" data-stage={moraOpen ? 'true' : undefined}>
         <section className="cdeck__zone cdeck__now" aria-label="Jetzt">
           <small className="cdeck__kicker">Jetzt</small>
-          <DayArc now={now} events={ctx.events} nextId={next?.id ?? null} today={today} />
+          <DayArc now={now} events={ctx.events} nextId={next?.id ?? null} today={today} onPoint={(id) => setHot(id ? `event:${id}` : null)} onPick={(id) => openThing(`event:${id}`)} />
           {next ? (
-            <button type="button" className="cdeck__next" onClick={() => onNavigate('today')} data-testid="deck-next">
+            <button type="button" className="cdeck__next" data-signal-id="deck-next" data-testid="deck-next" onClick={() => (links?.get(`event:${next.id}`) ? openThing(`event:${next.id}`) : onNavigate('today'))}
+              onMouseEnter={() => setHot(`event:${next.id}`)} onMouseLeave={() => setHot(null)} onFocus={() => setHot(`event:${next.id}`)} onBlur={() => setHot(null)}>
               <span className="cdeck__time">{next.date === today ? next.time ?? '—' : next.date.slice(8) + '.' + next.date.slice(5, 7) + '.'}</span>
               <span className="cdeck__what">{next.title}</span>
               <span className="cdeck__sub">{next.date === today ? (laterToday ? `danach noch ${laterToday} ${laterToday === 1 ? 'Termin' : 'Termine'}` : 'letzter Termin heute') : 'nächster Termin'}</span>
@@ -261,7 +288,7 @@ export function CommandDeck({ items, activeId, onNavigate, onMora, onAsk, onMore
 
         <section className="cdeck__zone cdeck__needs" aria-label="Brauchen dich" data-testid="deck-needs">
           <small className="cdeck__kicker">Brauchen dich</small>
-          <NeedsList signals={nudges} onNavigate={onNavigate} hot={hot} onHot={setHot} />
+          <NeedsList signals={nudges} onNavigate={onNavigate} hot={nudges.find((n) => signalKey(n.id) === hot)?.id ?? null} onHot={(id) => setHot(id ? signalKey(id) : null)} onPick={(id) => { const key = signalKey(id); if (key && links?.get(key)) openThing(key); }} />
         </section>
       </div>
 

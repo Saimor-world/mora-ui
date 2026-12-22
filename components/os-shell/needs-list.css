@@ -31,3 +31,6 @@ ul.needs > li[data-kind='event'] .cdeck__kind { background: #7aa7ff; }
 ul.needs > li[data-kind='team'] .cdeck__kind, ul.needs > li[data-kind='department'] .cdeck__kind { background: #b78ce6; }
 ul.needs > li[data-kind='gap'] .cdeck__kind { background: transparent; box-shadow: inset 0 0 0 1.5px var(--sa-ink-faint); }
 @media (prefers-reduced-motion: reduce) { ul.needs > li { transition: none; } }
+ul.needs .needs__pick { padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; font: 500 13.5px/1.3 var(--sa-font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+ul.needs .needs__pick:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cdeck-planet__facts { margin: 0; font: 500 13px/1.4 var(--sa-font-body); color: var(--sa-ink-soft); }

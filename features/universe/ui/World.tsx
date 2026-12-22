@@ -78,7 +78,7 @@ interface Props {
   /** null heißt: Kalender gerade nicht lesbar. */
   events: TodayCalendarEvent[] | null; docs: Doc[];
   onToggle: (t: Task) => Promise<boolean>; onNext: (() => void) | null;
-  onDoc: (folderId: string, docId: string, el: Element) => void; onAll: () => void; onView: (v: View) => void;
+  onDoc: (folderId: string, docId: string, el: Element) => void; onView: (v: View) => void;
   ask: (text: string) => void; clean: (s: string) => string;
 }
 
@@ -86,7 +86,7 @@ interface Props {
  * Die Welt einer Abteilung (Bild: Astra). Man kommt an und sieht ihre Orte. Einen Ort gibt es nur,
  * wenn dort wirklich etwas liegt. Was dran ist, leuchtet, und ein Klick führt direkt hin.
  */
-export function World({ scene, mails, mailOk, onMail, onLeave, roomOf, onPlace, planetId, title, mode, trail, at, tasks, events, docs, onToggle, onNext, onDoc, onAll, onView, ask, clean }: Props) {
+export function World({ scene, mails, mailOk, onMail, onLeave, roomOf, onPlace, planetId, title, mode, trail, at, tasks, events, docs, onToggle, onNext, onDoc, onView, ask, clean }: Props) {
   const today = isoDay(new Date());
   const due = (t: Task) => t.due_date?.slice(0, 10) ?? '';
   const when = (t: Task) => { const d = due(t); return !d ? '' : d < today ? 'überfällig' : d === today ? 'heute' : new Date(`${d}T12:00`).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' }); };
@@ -311,7 +311,7 @@ export function World({ scene, mails, mailOk, onMail, onLeave, roomOf, onPlace, 
         <footer className="wplace__foot">
           {step ? <span className="wplace__trail" data-testid="case-trail"><b>{CASE_NAME}</b><ol>{trail.map((s, i) => <li key={s.mode} data-done={s.done ? 'true' : undefined} data-here={i === at ? 'true' : undefined}><button type="button" aria-label={s.label} title={`${s.label}: ${s.place.title}`} aria-current={i === at ? 'step' : undefined} onClick={() => { if (i !== at) onPlace(s.place.id); }}>{s.done ? <Check size={12} aria-hidden /> : null}</button></li>)}</ol></span> : null}
           {onNext && next ? <button type="button" data-testid="case-next" data-lit={lit === 'weiter' ? 'true' : undefined} onClick={onNext}>Weiter: {next.place.title} <ArrowRight size={14} aria-hidden /></button> : null}
-          <nav aria-label="Ansicht"><button type="button" onClick={() => onView('werkstatt')}>Werkstatt</button><button type="button" onClick={() => onView('gedaechtnis')}>Gedächtnis</button><button type="button" onClick={onAll}>Alles</button></nav>
+          <nav aria-label="Ansicht"><button type="button" onClick={() => onView('arbeit')}>Arbeit</button><button type="button" onClick={() => onView('werkstatt')}>Werkstatt</button><button type="button" onClick={() => onView('gedaechtnis')}>Gedächtnis</button></nav>
         </footer>
       </div>
     </div>

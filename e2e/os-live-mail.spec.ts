@@ -93,7 +93,7 @@ test('IMAP-Server gestoppt: Heute zeigt einen Lesefehler, nicht „Nichts Neues�
   test.skip(!imapDown, 'run with OS_LIVE_IMAP_DOWN=1 after stopping the dev IMAP server');
   await login(page);
   await page.goto('/os?phase=build&look=kosmos&onboarding=off#today');
-  await expect(page.getByTestId('today-now-mail')).toContainText('Unbekannt', { timeout: 20_000 });
+  await expect(page.getByTestId('today-now-mail')).toContainText('Post gerade nicht verfügbar', { timeout: 20_000 });
   await expect(page.getByTestId('today-now-mail')).not.toContainText('Nichts Neues');
   await expect(page.getByText('Post gerade nicht verfügbar')).toBeVisible();
 });
