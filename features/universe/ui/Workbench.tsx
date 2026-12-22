@@ -22,8 +22,7 @@ import { useDayActions } from '@/lib/lea/useDayActions';
 import { extractHeadings, renderMarkdown } from '@/lib/docs/markdown';
 import { shortDate } from '@/lib/lea/world';
 import { DueDate } from './DueDate';
-import { RoomModePanel } from './RoomModePanel';
-import { isApproval } from '@/lib/demo/roomMode';
+import { DemoRoom } from './DemoRoom';
 import type { DeptWork, MoonWork, WorkTask } from '@/lib/universe/deptWork';
 import { getDepartmentRoomContext } from '@/lib/universe/shipDepartments';
 import { useMoraPresence } from '@/lib/mora/moraPresence';
@@ -94,7 +93,7 @@ export type DeptMember = {
  * - Räume der Abteilung (Werkstatt, Studio, Bar) direkt betretbar.
  */
 export function StationPlanet({
-  planet, work, space, snapshot, onEvent, crew = [], colorIndex, activeMoon, surfaceOpen = false, leaving, watch, onMoon, onTask, onOpenDept, onEnter, onEnterRoom, roomMode = false,
+  planet, work, space, snapshot, onEvent, crew = [], colorIndex, activeMoon, surfaceOpen = false, leaving, watch, onMoon, onTask, onOpenDept, onEnter, onEnterRoom, roomMode = false, planets = [], onPlanet,
 }: {
   planet: DemoPlanet;
   work: DeptWork;
@@ -114,12 +113,15 @@ export function StationPlanet({
   onEnter?: () => void;
   /** Gezielt einen Raum der Abteilung betreten (Werkstatt, Studio, Bar). */
   onEnterRoom?: (kind: RoomKind) => void;
-  /** Demo: der Kern zeigt, wie diese Abteilung arbeitet (Tageslauf, Gespräche, Vorräte, Entscheidungen). */
+  /** Demo: Der Planet öffnet als Raum mit einem Thema (Tagesfluss, Resonanz, Versorgung, Klarheit); „Alles“ zeigt die volle Abteilung. */
   roomMode?: boolean;
+  planets?: DemoPlanet[];
+  onPlanet?: (id: string) => void;
 }) {
   const title = clean(planet.title);
   const variant = glassVariantFor(title);
   const [sectionsOpen, setSectionsOpen] = useState(true);
+  const [everything, setEverything] = useState(false);
   const [query, search] = useState('');
   const [filter, select] = useState('Alle');
   const [limit, setLimit] = useState(12);
@@ -134,6 +136,7 @@ export function StationPlanet({
       select(kind);
       search(kind === 'Alle' ? phrase : '');
       setLimit(12);
+      setEverything(true);
       requestAnimationFrame(() => document.querySelector<HTMLElement>('.ws-day-list button, .ws-day-list [role=status]')?.focus());
     };
     window.addEventListener('saimor:department-search', show);
@@ -144,7 +147,7 @@ export function StationPlanet({
     ...folders.flatMap(folder => (work.moons.get(folder.id)?.open ?? []).filter(t =>
       t.folderId === folder.id && (!taskDepartment(t) || taskDepartment(t) === planet.id)))].sort(byUrgency);
   const documents = folders.flatMap(folder => (work.moons.get(folder.id)?.docs ?? []).map(doc => ({folder, doc})));
-  const mail = snapshot?.mail?.status === 'ok' ? snapshot.mail.items.filter(m => m.id && m.department_id === planet.id) : [];
+  const mail = snapshot?.mail?.status === 'ok' ? snapshot.mail.items.filter(m => m.id && (m.department_id ? m.department_id === planet.id : roomMode && tasks.some(t => t.raw.source?.mail_id === m.id))) : [];
   const events = snapshot?.calendar?.status === 'ok' ? snapshot.calendar.events.filter(e => e.id && e.department_id === planet.id) : [];
   type Row = {kind: string; id: string; label: string; detail: string; open: (origin: Origin | null) => void};
   const rows: Row[] = [
@@ -165,7 +168,6 @@ export function StationPlanet({
   // Dieselbe Engine wie Pult und Heute: was in dieser Abteilung gerade braucht.
   const mind = useMindContext();
   const needs = useMemo(() => attentionSignals(mind).filter((x) => x.department === planet.id).slice(0, 3), [mind, planet.id]);
-  const waiting = roomMode ? tasks.filter(isApproval).length : 0;
   const captain = crew.find((c) => c.isCaptain) ?? null;
   const members = crew.filter((c) => c !== captain);
   const roomCtx = useMemo(() => getDepartmentRoomContext(planet.id, title, workScope), [planet.id, title, workScope]);
@@ -201,6 +203,9 @@ export function StationPlanet({
         {glassMaterialFor(title) ? <i className="ws-shell__band" /> : null}
         <span className="ws-shell__motes">{Array.from({ length: 14 }, (_, i) => <b key={i} style={{ ['--i' as string]: i } as React.CSSProperties} />)}</span>
       </div>
+      {roomMode && !everything ? <DemoRoom planet={planet} planets={planets} snapshot={snapshot} onAll={() => setEverything(true)}
+        onPlanet={(id) => onPlanet?.(id)} onDoc={(folder, doc, el) => onMoon(folder, originOf(el), doc)}
+        onMail={(id) => openOriginalMail(id, { planetId: planet.id, scopeKey: universeNavigationScope() })} /> :
       <div className="ws-deck ws-deck--core" data-testid="dept-deck">
         {/* Im Inneren des Planeten: die Wand wölbt sich rundum, die Abteilung liegt in Schichten.
             Kruste oben (Ordner als Lichtknoten), Kern in der Mitte (Name, was hier braucht),
@@ -220,6 +225,7 @@ export function StationPlanet({
               </nav>
             ) : null}
             <div className="ws-deck__tools">
+              {roomMode ? <button type="button" className="ws-back-room" onClick={() => { setEverything(false); requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid=dept-heading]')?.focus({ preventScroll: true })); }}>Zurück in den Raum</button> : null}
               {planet.moons.length > 0 ? <button type="button" aria-expanded={sectionsOpen} aria-controls="dept-folder-map" onClick={() => setSectionsOpen((v) => !v)}>{sectionsOpen ? 'Ordner ausblenden' : 'Ordner anzeigen'}</button> : null}
               {onOpenDept ? <button type="button" onClick={onOpenDept}>Abteilungsdetails</button> : null}
             </div>
@@ -240,7 +246,7 @@ export function StationPlanet({
             <span className="ws-mora__figure" aria-hidden><JadeMora size={40} mood={needs.length ? 'waiting' : 'idle'} /></span>
             <span className="ws-mora__say">
               <b>Ich bin hier bei dir.</b>
-              <small>{needs.length ? `${needs.length === 1 ? 'Eine Sache braucht' : `${needs.length} Dinge brauchen`} dich in ${title}.` : waiting ? `${waiting === 1 ? 'Eine Freigabe wartet' : `${waiting} Freigaben warten`} auf dich.` : `In ${title} ist es gerade ruhig.`}</small>
+              <small>{needs.length ? `${needs.length === 1 ? 'Eine Sache braucht' : `${needs.length} Dinge brauchen`} dich in ${title}.` : roomMode && tasks.length ? `${tasks.length === 1 ? 'Eine Aufgabe ist' : `${tasks.length} Aufgaben sind`} offen, nichts davon eilt.` : `In ${title} ist es gerade ruhig.`}</small>
             </span>
           </button>
           <span className="ws-deck__eyebrow">Im Inneren</span>
@@ -253,16 +259,12 @@ export function StationPlanet({
                 {roomCtx.roomName === title ? 'Arbeitsraum' : roomCtx.roomName} ↗
               </button>
             </nav>}
-          {roomMode ? <RoomModePanel title={title} tasks={tasks} events={events} mails={mail}
-            calendarKnown={['ok', 'empty'].includes(snapshot?.calendar?.status ?? '')} mailKnown={['ok', 'empty'].includes(snapshot?.mail?.status ?? '')}
-            onTask={(id, el) => onTask(id, originOf(el))} onMail={(id) => openOriginalMail(id, { planetId: planet.id, scopeKey: universeNavigationScope() })}
-            onAsk={(text) => { const st = useOsShellStore.getState(); st.setMoraDraft(text); st.setMoraOpen(true); }} /> : null}
           {needs.length ? (
             <div className="ws-needs" data-testid="dept-needs">
               <h3>Brauchen dich hier</h3>
               <NeedsList signals={needs} onNavigate={(id) => useOsShellStore.getState().setActiveFeature?.(id)} />
             </div>
-          ) : roomMode ? null : <p className="ws-core__calm">Hier ist gerade alles ruhig.</p>}
+          ) : roomMode && tasks.length ? null : <p className="ws-core__calm">Hier ist gerade alles ruhig.</p>}
           <div className="ws-panel__bar">
             <input type="search" className="ws-day-search" placeholder="In der Abteilung suchen" aria-label="In der Abteilung suchen"
               data-clear-on-esc="1" value={query} onChange={e=>{search(e.target.value);setLimit(12)}}
@@ -326,7 +328,7 @@ export function StationPlanet({
             </div>
           ) : null}
         </footer>
-      </div>
+      </div>}
     </div>
   );
 }

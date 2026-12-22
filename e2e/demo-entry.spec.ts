@@ -8,7 +8,25 @@ test.use({ serviceWorkers: 'block', viewport: { width: 1280, height: 800 },
   launchOptions: { args: [`--host-resolver-rules=MAP demo.saimor.xyz 127.0.0.1:${base.port}, MAP owner.saimor.xyz 127.0.0.1:${base.port}`] } });
 test.setTimeout(90_000);
 
-const company = 'cafe', scope = { tenant_id: 'tenant-morgenrot', user_id: 'gast', company_id: company };
+const company = 'demo-morgenrot', scope = { tenant_id: 'tenant-morgenrot', user_id: 'gast', company_id: company };
+
+// Aufgebaut wie die echte Demo: Aufgaben kennen nur ihren Ordner, Post nur die verknüpfte Aufgabe.
+const PLACES = ['Küche & Backstube', 'Service & Gastraum', 'Einkauf & Rösterei', 'Buchhaltung & Kasse', 'Events & Catering', 'Team & Schichtplan'];
+const NODES = [['f0', 'Zimtschnecken: Rezept'], ['f0', 'Hygieneplan'], ['f1', 'Tischplan'], ['f2', 'Preisliste Höhenblick'], ['f3', 'Kassenbuch Dezember'], ['f4', 'Menü für 40 Personen'], ['f5', 'Schichtregeln']]
+  .map(([folder_id, title], i) => ({ id: `n${i}`, title, type: 'document', folder_id, company_id: company, content: `${title}. Ein Beispieltext aus dem Café Morgenrot.` }));
+const EVENTS = [['d0', 'Backstart', '06:00'], ['d0', 'Übergabe Mittag', '12:30'], ['d0', 'Teig für morgen', '17:00'], ['d1', 'Tisch für zwölf', '12:30'], ['d5', 'Schichtwechsel', '14:00']];
+const MAILS = [
+  { id: 'm1', subject: 'Catering für 40 Personen am Freitag', from: 'Studio Nordbahnhof', snippet: 'Hallo zusammen, wir planen unser Teamfrühstück und freuen uns auf ein Angebot.' },
+  { id: 'm2', subject: 'Tisch für zwölf, zwei vegan', from: 'Nora Beispiel', snippet: 'Geht Samstag um halb eins?', department_id: 'd1' },
+  { id: 'm3', subject: 'Danke für den schönen Abend', from: 'Familie Muster', snippet: 'Es war wunderbar bei euch.', department_id: 'd1' },
+];
+type DemoTask = { id: string; title: string; status: string; assignee: string; folder_id: string; company_id: string; source?: object };
+let tasks: DemoTask[] = [];
+test.beforeEach(() => {
+  tasks = ([['t1', 'Angebot Studio Nordbahnhof kalkulieren', 'in_progress', 'Jonas W.', 'f4'], ['t2', '40 Portionen & Backplan für Freitag', 'in_progress', 'Tarek B.', 'f0'], ['t3', 'Zimtschnecken vorbereiten', 'backlog', 'Tarek B.', 'f0'],
+    ['nordbahnhof-einkauf', '4 Kisten Hafermilch & 3 kg Filterkaffee', 'backlog', 'Mira S.', 'f2'], ['t5', 'Freigabe Angebot Nordbahnhof & 5 % Rabatt', 'backlog', 'Inhaber', 'f3'], ['t6', 'Freigabe Kaffeelieferung Höhenblick', 'backlog', 'Inhaber', 'f2'], ['t7', 'Dienstplan nächste Woche', 'backlog', 'Hannah R.', 'f5']] as const)
+    .map(([id, title, status, assignee, folder_id]) => ({ id, title, status, assignee, folder_id, company_id: company, ...(id === 't1' ? { source: { kind: 'mail', mail_id: 'm1' } } : {}) }));
+});
 
 async function open(page: Page, host: string, opts: { session?: boolean; path?: string; calendar?: 'ok' | 'aus' } = {}) {
   expect(['localhost', '127.0.0.1']).toContain(base.hostname);
@@ -22,19 +40,23 @@ async function open(page: Page, host: string, opts: { session?: boolean; path?: 
     if (opts.session === false) return route.fulfill({ status: 401, json: { detail: 'nicht angemeldet' } });
     const path = url.pathname.replace(/^\/api\/core/, ''), reply = (json: unknown) => route.fulfill({ json });
     if (path === '/v3/auth/session') return reply({ ...scope, full_name: 'Marius', role: 'owner', active_company_id: company, active_company_name: 'Café Morgenrot', operational_state: 'operational', is_demo: false });
-    if (path === '/v3/tree') return reply({ departments: ['Backstube', 'Service & Gastraum', 'Einkauf & Rösterei', 'Buchhaltung & Kasse'].map((name, i) => ({ id: `d${i}`, name, spaces: [{ id: `s${i}`, name: 'Alltag', department_id: `d${i}` }] })) });
-    if (path === '/v3/folders') return reply(['Rezepte', 'Schichten', 'Lieferanten', 'Belege'].map((name, i) => ({ id: `f${i}`, name, space_id: `s${i}` })));
-    if (path === '/v3/tasks') return reply([
-      { id: 't', title: 'Mehl bestellen', status: 'in_progress', assignee: 'Mira S.', company_id: company, folder_id: 'f2', department_id: 'd2' },
-      { id: 't2', title: 'Zimtschnecken vorbereiten', status: 'in_progress', assignee: 'Tarek B.', company_id: company, folder_id: 'f0', department_id: 'd0' },
-      { id: 't3', title: 'Freigabe Kaffeelieferung', status: 'backlog', assignee: 'Inhaber', company_id: company, folder_id: 'f3', department_id: 'd3' }]);
+    if (path === '/v3/tree') return reply({ departments: PLACES.map((name, i) => ({ id: `d${i}`, name, spaces: [{ id: `s${i}`, name: 'Alltag', department_id: `d${i}` }] })) });
+    if (path === '/v3/folders') return reply(['Rezepte', 'Schichten', 'Lieferanten', 'Belege', 'Anfragen', 'Dienstpläne'].map((name, i) => ({ id: `f${i}`, name, space_id: `s${i}` })));
+    if (path === '/v3/nodes') return reply(NODES);
+    if (/^\/v3\/nodes\/n\d$/.test(path)) return reply(NODES.find((n) => path.endsWith(n.id)));
+    if (/^\/v3\/tasks\/./.test(path) && route.request().method() === 'POST') {
+      const task = tasks.find((t) => path.endsWith(`/${t.id}`))!;
+      task.status = (route.request().postDataJSON() as { status: string }).status;
+      return reply(task);
+    }
+    if (path === '/v3/tasks') return reply(tasks);
     if (path === '/v3/calendar/read-model' && opts.calendar === 'aus') return route.fulfill({ status: 502, json: { error: 'core_upstream_unreachable' } });
     if (path === '/v3/today') {
       const now = new Date().toISOString(), date = now.slice(0, 10);
       const meta = { scope: { ...scope, level: 'company' }, complete: true, connection: 'local', status: 'ok', source: 'fixture', as_of: now, stale_after_seconds: 300 };
-      const cal = opts.calendar === 'aus' ? { ...meta, status: 'unavailable', complete: false, events: [], next_event: null, count: null, date } : { ...meta, status: 'empty', events: [], next_event: null, count: 0, date };
+      const cal = opts.calendar === 'aus' ? { ...meta, status: 'unavailable', complete: false, events: [], next_event: null, count: null, date } : { ...meta, events: EVENTS.map((e, i) => ({ id: `e${i}`, title: e[1], date, time: e[2], department_id: e[0] })), next_event: null, count: EVENTS.length, date };
       return reply({ status: opts.calendar === 'aus' ? 'partial' : 'ok', generated_at: now, date, timezone: 'Europe/Berlin', requested_scope: scope,
-        mail: { ...meta, items: [{ id: 'm', subject: 'Tisch für zwölf am Samstag', from: 'Nora Beispiel', department_id: 'd1', read: false }], inbox_loaded: 1, sample_limit: 2 }, calendar: cal, nightwatch: { ...meta, open_incidents: 0, health_score: 100, incidents: [] },
+        mail: { ...meta, items: MAILS.map((m) => ({ ...m, read: false })), understanding: { waiting: 1, counts: { needs_you: 1, fyi: 0, automated: 0 }, headline: '', items: [{ id: 'm1', subject: '', summary: '', category: 'needs_you', action_items: [] }] }, inbox_loaded: 1, sample_limit: 2 }, calendar: cal, nightwatch: { ...meta, open_incidents: 0, health_score: 100, incidents: [] },
         tasks: { ...meta, items: [], due_today: [], overdue: [], counts: { open: 1, due_today: 0, overdue: 0, in_progress: 0 } } });
     }
     return reply([]);
@@ -87,25 +109,71 @@ test('Startseite: genau ein Knopf zum Anmelden', async ({ page }) => {
   await page.screenshot({ path: test.info().outputPath('anmelden.png') });
 });
 
-test('Räume: jeder Planet zeigt seine Arbeitsweise, nichts liegt darüber', async ({ page }) => {
-  await open(page, 'demo.saimor.xyz');
+async function skipTour(page: Page) {
   await expect(page.getByTestId('demo-tour')).toBeVisible({ timeout: 30_000 });
   for (let i = 0; i < 4; i++) await page.getByTestId('demo-tour-next').click();
-  await expect(page.getByTestId('deck-team')).toContainText(/Mira|Tarek/);
-  await page.screenshot({ path: test.info().outputPath('universe.png') });
-  for (const [name, mode] of [['Backstube', 'tagesfluss'], ['Service & Gastraum', 'resonanz'], ['Einkauf & Rösterei', 'versorgung'], ['Buchhaltung & Kasse', 'klarheit']]) {
-    await page.locator('.ck-planet', { hasText: name }).click();
-    await page.locator('.cdeck-planet__enter').click();
-    await expect(page.getByTestId('room-mode')).toHaveAttribute('data-mode', mode);
-    await page.waitForTimeout(900);
-    await page.screenshot({ path: test.info().outputPath(`raum-${mode}.png`) });
+}
+async function enter(page: Page, name: string) {
+  await page.locator('.ck-planet', { hasText: name }).click();
+  await page.locator('.cdeck-planet__enter').click();
+}
+const shoot = async (page: Page, name: string) => { await page.waitForTimeout(700); await page.screenshot({ path: test.info().outputPath(`${name}.png`) }); };
+const room = (page: Page) => page.getByTestId('room-mode');
+
+test('ein Auftrag läuft durch vier Räume, jeder Haken kommt auf dem Server an', async ({ page }) => {
+  await open(page, 'demo.saimor.xyz');
+  await skipTour(page);
+  await expect(page.getByTestId('deck-team')).toContainText(/Jonas|Tarek/);
+  await enter(page, 'Events & Catering');
+  for (const [mode, act, id, next] of [['resonanz', /Angebot Studio Nordbahnhof/, 't1', 'Küche'], ['tagesfluss', /40 Portionen/, 't2', 'Einkauf'], ['versorgung', 'Abhaken', 'nordbahnhof-einkauf', 'Buchhaltung'], ['klarheit', 'Freigeben', 't5', null]] as const) {
+    await expect(room(page)).toHaveAttribute('data-mode', mode);
+    await shoot(page, `raum-${mode}`);
+    const stage = (await room(page).boundingBox())!, dock = (await page.getByTestId('os-dock').boundingBox())!;
+    expect(stage.x >= 0 && stage.y >= 40 && stage.x + stage.width <= 1280 && stage.y + stage.height <= 800).toBe(true);
+    expect(stage.y + stage.height <= dock.y + 12).toBe(true);
     // Nichts verrutscht: Kein Rahmen darf durch Fokus oder Klick gescrollt sein.
-    expect(await page.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => (e.scrollLeft || e.scrollTop) && getComputedStyle(e).overflow === 'hidden').map((e) => `${e.tagName}.${e.className} ${e.scrollLeft}/${e.scrollTop}`))).toEqual([]);
-    const core = (await page.locator('.ws-core').boundingBox())!, room = (await page.getByTestId('room-mode').boundingBox())!;
-    expect(room.y >= core.y && room.y + room.height <= core.y + core.height).toBe(true);
-    await page.getByTestId('os-dock').getByRole('button', { name: 'Universe' }).click();
-    await expect(page.getByTestId('room-mode')).toHaveCount(0);
+    expect(await page.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => (e.scrollLeft || e.scrollTop) && getComputedStyle(e).overflow === 'hidden').map((e) => e.className))).toEqual([]);
+    if (mode === 'klarheit') await expect(room(page)).toContainText('Freigabe Angebot Nordbahnhof');
+    await room(page).getByRole('button', { name: act }).click();
+    await expect(page.locator('.droom__trail li[data-here]')).toHaveAttribute('data-done', 'true');
+    expect(tasks.find((t) => t.id === id)!.status).toBe('done');
+    if (next) await page.getByRole('button', { name: new RegExp(`Weiter: ${next}`) }).click();
   }
+  await expect(page.locator('.droom__trail li[data-done]')).toHaveCount(4);
+  await shoot(page, 'fertig');
+});
+
+test('Werkstatt, Gedächtnis und „Alles“ sind in jedem Raum', async ({ page }) => {
+  await open(page, 'demo.saimor.xyz');
+  await skipTour(page);
+  await shoot(page, 'universe');
+  await enter(page, 'Küche & Backstube');
+  await room(page).getByRole('button', { name: 'Werkstatt' }).click();
+  await room(page).getByRole('button', { name: 'Zimtschnecken: Rezept' }).click();
+  await expect(page.getByLabel('Dein Werkstück')).toHaveValue(/Beispieltext/);
+  await expect(room(page).getByRole('button', { name: 'Zimtschnecken vorbereiten' })).toHaveCount(0);
+  await shoot(page, 'werkstatt');
+  await room(page).getByRole('button', { name: 'Gedächtnis' }).click();
+  await room(page).getByRole('button', { name: 'Menü für 40 Personen' }).click();
+  await expect(room(page)).toContainText('Ein Beispieltext aus dem Café Morgenrot.');
+  await shoot(page, 'gedaechtnis');
+  await room(page).getByRole('button', { name: 'Zum Raum' }).click();
+  await expect(room(page)).toHaveAttribute('data-mode', 'resonanz');
+  await room(page).getByRole('button', { name: 'Alles' }).click();
+  await expect(page.getByRole('region', { name: 'Dokumente' })).toContainText('Menü für 40 Personen');
+  await expect(page.getByRole('region', { name: 'Post' })).toContainText('Catering für 40 Personen');
+  await shoot(page, 'alles');
+  await page.getByRole('button', { name: 'Zurück in den Raum' }).click();
+  await expect(room(page)).toBeVisible();
+  await page.getByTestId('os-dock').getByRole('button', { name: 'Universe' }).click();
+  await expect(room(page)).toHaveCount(0);
+  await enter(page, 'Service & Gastraum');
+  await shoot(page, 'service');
+  await page.evaluate(() => document.documentElement.setAttribute('data-phase', 'night'));
+  await shoot(page, 'nacht');
+  await page.setViewportSize({ width: 900, height: 1000 });
+  await shoot(page, 'schmal');
+  expect(await room(page).evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
 });
 
 test('eine echte Firma sieht weder Raum-Modi noch Beispielwerte', async ({ page }) => {

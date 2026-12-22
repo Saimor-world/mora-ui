@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { corePost, isLocalDemoFallback } from '@/lib/api/http';
 import { isDemoScopeActive } from '@/lib/demo/demoSourceGuard';
+import { resolveSurfaceProfile } from '@/lib/os/surfaceProfile';
 import { invalidateToday } from '@/lib/os/useScopedToday';
 import { localISO, type WorldTask } from './world';
 import { useWorldTaskQueryKey } from './worldTaskKey';
@@ -20,7 +21,9 @@ const priorStatus = new Map<string, string>();
 function isDemoOrLocalCompany(companyId: string | null) {
   return (
     process.env.NODE_ENV !== 'test' &&
-    (isDemoScopeActive() || isLocalDemoFallback() || companyId === 'company-local-demo' || Boolean(companyId?.startsWith('demo-')))
+    (isDemoScopeActive() || isLocalDemoFallback() || companyId === 'company-local-demo' ||
+      // Die offizielle Demo hat einen eigenen Server: Dort arbeiten mehrere zusammen, also muss jeder Haken dort ankommen.
+      (Boolean(companyId?.startsWith('demo-')) && !resolveSurfaceProfile(window.location.hostname).isPublicDemoSurface))
   );
 }
 

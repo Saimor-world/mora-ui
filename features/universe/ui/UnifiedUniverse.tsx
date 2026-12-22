@@ -918,7 +918,7 @@ export function UnifiedUniverse({
       <div className={`ck-scene ck-scene--${sceneMode}${backFrom ? ' is-back' : ''}`}>
         {sceneMode === 'planet' && planet && !room ? <span className="mora-anchor mora-anchor--planet" data-mora-anchor="planet" aria-hidden="true" /> : null}
         {sceneMode === 'planet' && planet && !room && planetStyle !== 'pixel' ? (
-          <StationPlanet roomMode={demoEntry}
+          <StationPlanet roomMode={demoEntry} planets={planets} onPlanet={handleOpenPlanet}
             key={JSON.stringify([companyId, planet.id])}
             snapshot={dayLoading || dayError ? null : snapshot}
             onEvent={event => openLegacyApp('calendar', { date: event.date.slice(0, 10) })}

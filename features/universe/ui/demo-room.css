@@ -1,0 +1,124 @@
+/* Ein Raum der Demo: große Glasfläche im Inneren des Planeten, genau ein Thema. Farben erbt sie von der Planetenwand. */
+.ws-world .droom { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; padding: 66px clamp(16px, 4vw, 64px) 84px; pointer-events: none; }
+.droom__stage { pointer-events: auto; width: min(1120px, 100%); height: min(700px, 100%); display: flex; flex-direction: column; gap: 18px; padding: 24px clamp(20px, 3vw, 44px) 28px; overflow: auto; scrollbar-width: thin; color: var(--w-ink);
+  border-radius: 72px 56px 80px 56px / 60px 64px 56px 72px; border: 1px solid color-mix(in srgb, var(--w-rim) 70%, transparent);
+  background: radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--w-core) 26%, transparent), transparent 60%), color-mix(in srgb, var(--w-card) 90%, transparent);
+  box-shadow: 0 0 0 10px color-mix(in srgb, var(--w-rim) 16%, transparent), 0 40px 90px -50px rgba(60, 30, 40, .6); backdrop-filter: blur(22px) saturate(1.15); animation: droom-in .5s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes droom-in { from { opacity: 0; transform: scale(.97); } }
+.droom :is(h2, h3, p, ol, ul) { margin: 0; padding: 0; list-style: none; }
+.droom button { font: 600 13.5px var(--sa-font-body, system-ui); color: var(--w-ink); cursor: pointer; }
+.droom button:focus-visible, .droom textarea:focus-visible { outline: 2px solid var(--sa-accent, #c8664a); outline-offset: 2px; }
+.droom button:disabled { opacity: .5; cursor: default; }
+.droom__head { display: flex; align-items: center; gap: 16px; flex: none; }
+.droom__mora { flex: none; padding: 0; border: 0; background: none; }
+.droom__title { flex: 1; min-width: 0; }
+.droom__title h2 { font: italic 500 clamp(28px, 2.7vw, 40px)/1.08 var(--sa-font-display, serif); outline: none; }
+.droom__title p { margin-top: 3px; font-size: 14.5px; color: var(--w-mute); }
+.droom__tabs { flex: none; display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: var(--w-quiet); border: 1px solid var(--w-line); }
+.droom__tabs button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 14px; border: 0; border-radius: 999px; background: none; }
+.droom__tabs button[aria-pressed=true] { background: var(--w-ink); color: var(--sa-cream, #fff6ef); }
+html:is([data-phase='lounge'], [data-phase='night']) .droom__tabs button[aria-pressed=true] { color: #2a1a30; }
+.droom .droom__go, .droom .droom__soft { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 8px 20px; border-radius: 999px; white-space: nowrap; }
+.droom .droom__go { border: 0; background: var(--sa-accent, #c8664a); color: #fff; box-shadow: 0 10px 22px -14px var(--sa-accent, #c8664a); }
+.droom .droom__go:enabled:hover { filter: brightness(1.06); }
+.droom .droom__soft { border: 1px solid var(--w-line); background: var(--w-quiet); }
+
+/* Der Auftrag, der durch die Räume wandert */
+.droom__trail { flex: none; display: flex; align-items: center; gap: 22px; padding: 10px 12px 10px 24px; border-radius: 999px; background: var(--w-quiet); border: 1px solid var(--w-line); }
+.droom__case { display: grid; } .droom__case small { font-size: 12px; color: var(--w-mute); } .droom__case b { font-size: 14.5px; white-space: nowrap; }
+.droom__trail ol { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); }
+.droom__trail li { position: relative; display: grid; justify-items: center; }
+.droom__trail li + li::before { content: ''; position: absolute; top: 12px; right: calc(50% + 15px); left: calc(-50% + 15px); height: 2px; border-radius: 2px; background: var(--w-line); }
+.droom__trail li[data-done] + li::before { background: var(--sa-accent, #c8664a); }
+.droom__trail li button { display: grid; justify-items: center; gap: 3px; border: 0; background: none; font-weight: 500; font-size: 13px; color: var(--w-mute); }
+.droom__trail li i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--w-line); background: var(--w-air); color: #fff; }
+.droom__trail li[data-here] button { color: var(--w-ink); font-weight: 700; }
+.droom__trail li[data-here] i { border-color: var(--sa-accent, #c8664a); box-shadow: 0 0 0 5px color-mix(in srgb, var(--sa-accent, #c8664a) 20%, transparent); }
+.droom__trail li[data-done] i { background: var(--sa-accent, #c8664a); border-color: var(--sa-accent, #c8664a); }
+
+.droom__body { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: space-evenly; gap: 20px; }
+.droom__calm { text-align: center; font: italic 400 18px var(--sa-font-display, serif); color: var(--w-mute); }
+
+.droom__pebbles { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.droom__pebbles button { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 8px 18px 8px 10px; border-radius: 26px 22px 28px 20px; border: 1px solid var(--w-line); background: var(--w-quiet); text-align: left; }
+.droom__pebbles button:hover { background: var(--w-air); }
+.droom__pebbles button[data-case] { border-color: var(--sa-accent, #c8664a); }
+.droom__pebbles i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--w-mute); color: transparent; }
+.droom__pebbles button:hover i, .droom__pebbles [data-done] i { color: var(--w-ink); }
+.droom__pebbles [data-done] span { text-decoration: line-through; opacity: .65; }
+.droom__pebbles small { font-weight: 450; font-size: 12.5px; color: var(--w-mute); }
+
+.droom__day svg { display: block; width: 100%; max-height: 170px; overflow: visible; }
+.droom__day path { fill: none; stroke: color-mix(in srgb, var(--w-hue) 70%, var(--w-ink)); stroke-width: 3; stroke-linecap: round; opacity: .5; }
+.droom__day circle { fill: var(--w-ink); } .droom__day circle[data-past] { opacity: .35; }
+.droom__sun circle:first-child { fill: color-mix(in srgb, #ffb648 35%, transparent); } .droom__sun circle + circle { fill: #f5a53a; }
+.droom__sun text { font: 600 15px var(--sa-font-body, system-ui); fill: var(--w-ink); }
+.droom__day ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 8px; }
+.droom__day li { padding: 16px 22px; border-radius: 34px 28px 38px 26px; background: var(--w-quiet); border: 1px solid var(--w-line); }
+.droom__day li[data-now] { background: color-mix(in srgb, #ffd48a 32%, var(--w-air)); border-color: #e9b35c; }
+html:is([data-phase='lounge'], [data-phase='night']) .droom__day li[data-now] { background: color-mix(in srgb, #ffb59a 20%, var(--w-air)); }
+.droom h3 { font: italic 500 21px/1.2 var(--sa-font-display, serif); }
+.droom__day h3 { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; } .droom__day h3 small { font: 600 12.5px var(--sa-font-body, system-ui); }
+.droom__day li div { display: flex; gap: 12px; padding: 4px 0; font-size: 15px; } .droom__day time { color: var(--w-mute); font-variant-numeric: tabular-nums; }
+.droom__day li p { color: var(--w-mute); font-size: 14.5px; }
+
+.droom__talks { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; gap: 36px; }
+.droom__bubbles { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
+.droom__bubbles button { width: 172px; aspect-ratio: 1; padding: 20px; display: grid; place-content: center; gap: 6px; text-align: center; border-radius: 48% 52% 54% 46% / 46% 48% 52% 54%; border: 1px solid var(--w-line); background: radial-gradient(circle at 35% 28%, var(--w-air), var(--w-quiet) 75%); transition: transform .25s; }
+.droom__bubbles button:nth-child(even) { border-radius: 54% 46% 48% 52% / 52% 54% 46% 48%; margin-top: 26px; }
+.droom__bubbles:is([data-count='4'], [data-count='5']) button { width: 146px; padding: 14px; }
+.droom__bubbles button[data-read] { width: 132px; }
+.droom__bubbles button[data-warm] { background: radial-gradient(circle at 35% 28%, #fff3e2, #ffc9a8 90%); color: #3b2630; }
+.droom__bubbles button[data-warm] small { color: #8a3d28; }
+[data-count='1'].droom__bubbles button { width: 236px; padding: 34px; } [data-count='1'].droom__bubbles b { font-size: 17px; }
+[data-count='2'].droom__bubbles button { width: 190px; }
+.droom__bubbles button:hover { transform: scale(1.03); } .droom__bubbles button[aria-pressed=true] { box-shadow: 0 0 0 3px var(--sa-accent, #c8664a); }
+.droom__bubbles small { font-weight: 600; font-size: 12px; color: var(--w-mute); } .droom__bubbles b { font-size: 14px; line-height: 1.3; }
+.droom__letter { padding: 26px 30px; border-radius: 44px 34px 48px 14px; background: var(--w-quiet); border: 1px solid var(--w-line); display: grid; gap: 10px; }
+.droom__letter > small { font-size: 13px; color: var(--w-mute); } .droom__letter h3 { font-size: 25px; } .droom__letter p { font-size: 15px; line-height: 1.55; }
+.droom__letter div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; } .droom__text { white-space: pre-line; max-height: 220px; overflow: auto; }
+
+.droom__supply { text-align: center; } .droom__supply > small { display: block; margin-top: 14px; font-size: 12.5px; color: var(--w-mute); }
+.droom__supply ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+.droom__supply li { display: grid; justify-items: center; align-content: start; gap: 6px; }
+.droom__supply p { min-height: 2.7em; font-size: 13.5px; line-height: 1.35; color: var(--w-mute); }
+.droom__vessel { position: relative; display: grid; place-items: center; width: 128px; height: 150px; overflow: hidden; border-radius: 50% 50% 48% 52% / 62% 62% 38% 38%; border: 2px solid color-mix(in srgb, var(--w-hue) 60%, var(--w-ink)); background: var(--w-quiet); }
+.droom__vessel i { position: absolute; inset: auto 0 0; height: var(--level); background: linear-gradient(#93c9a4, #5fa37c); } .droom__vessel i::before { content: ''; position: absolute; inset: -5px 0 auto; height: 10px; border-radius: 50%; background: #a9d8b6; }
+[data-low] .droom__vessel i { background: linear-gradient(#f0a37f, #d3714f); } [data-low] .droom__vessel i::before { background: #f6b799; }
+[data-low] .droom__vessel { animation: droom-pulse 3.2s ease-in-out infinite; }
+@keyframes droom-pulse { 50% { box-shadow: 0 0 0 9px color-mix(in srgb, #d3714f 18%, transparent); } }
+.droom__vessel b { position: relative; padding: 2px 10px; border-radius: 999px; font-size: 17px; background: color-mix(in srgb, var(--w-air) 82%, transparent); }
+
+.droom__choice { align-self: center; width: min(620px, 100%); padding: 30px 40px 34px; text-align: center; display: grid; gap: 14px; border-radius: 56px 44px 60px 44px; background: var(--w-quiet); border: 1px solid var(--w-line); }
+.droom__choice h3 { font-size: 32px; text-wrap: balance; } .droom__choice p { font-size: 15px; color: var(--w-mute); }
+.droom__count { display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 14px; color: var(--w-mute); } .droom__count button { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--w-line); background: none; }
+.droom__acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
+
+.droom__shop { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 24px; min-height: 340px; }
+.droom__paper { display: grid; grid-template-rows: 1fr auto; gap: 8px; } .droom__paper small { padding-left: 20px; font-size: 12.5px; color: var(--w-mute); }
+.droom__paper textarea { width: 100%; resize: none; padding: 26px 30px; border-radius: 40px 32px 44px 14px; border: 1px solid var(--w-line); background: var(--w-air); color: var(--w-ink); font: 400 17px/1.65 var(--sa-font-body, system-ui); }
+.droom__paper textarea::placeholder { color: var(--w-mute); }
+.droom__shop aside { display: flex; flex-direction: column; gap: 8px; } .droom__shop aside > button:not(.droom__go) { min-height: 42px; padding: 8px 16px; border-radius: 22px 18px 24px 16px; border: 1px solid var(--w-line); background: var(--w-quiet); text-align: left; } .droom__shop aside p { font-size: 13.5px; color: var(--w-mute); } .droom__shop aside .droom__go { margin-top: auto; }
+
+.droom__memory { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 28px; align-items: center; }
+.droom__isles { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.droom__isles > div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 180px; padding: 18px 12px; text-align: center; border-radius: 46% 54% 52% 48% / 30% 28% 32% 30%; background: var(--w-quiet); border: 1px solid var(--w-line); }
+.droom__isles > div:nth-child(even) { border-radius: 54% 46% 48% 52% / 28% 32% 28% 32%; translate: 0 10px; }
+.droom__isles > div[data-here] { background: color-mix(in srgb, var(--w-core) 40%, var(--w-air)); border-color: var(--w-mute); }
+.droom__isles h3 { font-size: 16.5px; } .droom__isles small { font-size: 12.5px; color: var(--w-mute); }
+.droom__isles button { max-width: 100%; min-height: 32px; padding: 5px 12px; border-radius: 16px; border: 1px solid var(--w-line); background: var(--w-air); font-weight: 500; font-size: 12.5px; line-height: 1.25; }
+.droom__isles button[aria-pressed=true] { border-color: var(--sa-accent, #c8664a); box-shadow: 0 0 0 1px var(--sa-accent, #c8664a); }
+
+/* Von „Alles“ zurück in den Raum */
+.ws-station.ws-world .ws-deck__tools .ws-back-room { pointer-events: auto; text-decoration: none; border: 0; border-radius: 999px; padding: 8px 18px; min-height: 36px; background: var(--sa-accent, #c8664a); color: #fff; font: 600 13px var(--sa-font-body, system-ui); cursor: pointer; }
+
+@media (max-height: 820px) {
+  .ws-world .droom { padding-top: 58px; padding-bottom: 76px; } .droom__stage { gap: 12px; padding-block: 16px 18px; } .droom__body { gap: 14px; }
+  .droom__vessel { width: 104px; height: 118px; } .droom__bubbles button { width: 148px; } [data-count='1'].droom__bubbles button { width: 200px; padding: 26px; } .droom__day li { padding: 11px 20px; }
+}
+@media (max-width: 1099px) { .droom__head { flex-wrap: wrap; } .droom__trail { flex-wrap: wrap; border-radius: 34px; } .droom__trail ol { order: 3; flex-basis: 100%; } .droom__trail > .droom__go { margin-left: auto; } }
+@media (max-width: 799px) {
+  .ws-world .droom { padding-inline: 10px; } .droom__stage { border-radius: 34px; } .droom__tabs { max-width: 100%; overflow-x: auto; }
+  .droom__talks, .droom__memory, .droom__shop, .droom__day ol { grid-template-columns: minmax(0, 1fr); } .droom__supply ul, .droom__isles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { .droom__stage, [data-low] .droom__vessel { animation: none; } .droom__bubbles button { transition: none; } }
