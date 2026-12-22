@@ -124,6 +124,25 @@ it('hält den Werkstatt-Text auf dem Gerät', () => {
   expect(screen.getByLabelText('Dein Werkstück')).toHaveValue('Zimt, Mehl');
 });
 
+it('zeigt in Werkstatt und Gedächtnis jedes Dokument einmal und ohne Formatzeichen', async () => {
+  const file = (id: string, name: string) => ({ id, name });
+  const catering = { ...planets[0], moons: [
+    { id: 'fol-catering', title: 'Alltag', files: [file('n1', 'Notiz'), file('n2', 'Notiz'), file('n3', 'Pakete')] },
+    { id: 'fol-archiv', title: 'Archiv', files: [file('n4', 'Pakete')] },
+  ] } as unknown as DemoPlanet;
+  coreGet.mockImplementation(async (url: string) => (/n\d/.test(url) ? { id: 'n1', content: '# Pakete\n\n- **Morgenlicht:** 16,50 €' } : []));
+  render(<QueryClientProvider client={new QueryClient()}><DemoRoom planet={catering} planets={[catering, ...planets.slice(1)]} snapshot={snap()} onPlanet={onPlanet} onDoc={jest.fn()} onMail={onMail} onAll={onAll} /></QueryClientProvider>);
+  fireEvent.click(screen.getByRole('button', { name: 'Werkstatt' }));
+  // Gleicher Name in einem anderen Ordner ist ein anderes Dokument und bleibt.
+  expect(screen.getAllByRole('button', { name: 'Notiz' })).toHaveLength(1);
+  expect(screen.getAllByRole('button', { name: 'Pakete' })).toHaveLength(2);
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Notiz' })); });
+  expect(screen.getByLabelText('Dein Werkstück')).toHaveValue('Pakete\n\n• Morgenlicht: 16,50 €');
+  fireEvent.click(screen.getByRole('button', { name: 'Gedächtnis' }));
+  expect(screen.getAllByRole('button', { name: 'Notiz' })).toHaveLength(1);
+  expect(await screen.findByText(/• Morgenlicht: 16,50 €/)).toBeInTheDocument();
+});
+
 describe('Welt der Küche', () => {
   const kitchen = (files: [string, string][]) => ({ ...planets[1], moons: files.map(([title, name], i) => ({ id: i ? `fol-x${i}` : 'fol-kueche', title, files: [{ id: `n${i}`, name }] })) }) as unknown as DemoPlanet;
   const world = (planet: DemoPlanet) => render(<QueryClientProvider client={new QueryClient()}><DemoRoom planet={planet} planets={planets} snapshot={snap()} onPlanet={onPlanet} onDoc={jest.fn()} onMail={onMail} onAll={onAll} /></QueryClientProvider>);

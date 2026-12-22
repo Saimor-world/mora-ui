@@ -8,6 +8,7 @@ import type { TodayCalendarEvent, TodayMailItem, TodaySnapshot } from '@/lib/api
 import { CASE_NAME, caseTrail, taskInCase, useCarried } from '@/lib/demo/caseTrail';
 import type { DemoPlanet } from '@/lib/demo/morgenrot/structure';
 import { stripFiktiv } from '@/lib/demo/morgenrot/stripFiktiv';
+import { readable } from '@/lib/demo/readable';
 import { dayParts, isApproval, partOf, roomModeFor, type RoomMode } from '@/lib/demo/roomMode';
 import { useDayActions } from '@/lib/lea/useDayActions';
 import { useWorld } from '@/lib/lea/useWorld';
@@ -24,6 +25,12 @@ export type View = 'raum' | 'werkstatt' | 'gedaechtnis';
 export type Task = WorldTask & { in_case?: boolean; department_id?: string | null };
 const clean = (s: string) => (stripFiktiv(s) || s).replace(/(\d) (?=[%€])/g, '$1\u00a0');
 const ask = (text: string) => { const st = useOsShellStore.getState(); st.setMoraDraft(text); st.setMoraOpen(true); };
+/** Die Unterlagen einer Abteilung, für Raum, Werkstatt und Gedächtnis gleich: im selben Ordner liegt jeder Name nur einmal. */
+const docsOf = (planet: DemoPlanet, skip: Set<string>) => {
+  const once = new Set<string>();
+  return planet.moons.flatMap((m) => m.files.filter((f) => { const key = `${m.id}|${clean(f.name)}`; return !skip.has(f.id) && !once.has(key) && Boolean(once.add(key)); })
+    .map((f) => ({ id: f.id, name: clean(f.name), folder: m.id, shelf: m.title })));
+};
 /**
  * Ein Raum der Demo: groß, ruhig, genau ein Thema (Idee: Head), im Inneren des Planeten.
  * Alles kommt aus den Daten der Firma; Abhaken geht über dieselben Aktionen wie Pult und Heute.
@@ -67,9 +74,8 @@ export function DemoRoom({ planet, planets, snapshot, onLeave = () => undefined,
   const events = [...booked, ...entries.filter((e) => !booked.some((b) => b.id === e.id || (b.title === e.title && b.date === e.date)))].filter((e) => isHere(e) && e.date === today);
 
   const notDocs = new Set([...all, ...entries].map((t) => t.id));
-  // Wächter und Meldungen der Nachtwache sind keine Unterlagen, und dieselbe Unterlage liegt nur einmal da.
+  // Wächter und Meldungen der Nachtwache sind keine Unterlagen.
   for (const p of world.finder) for (const m of p.moons) for (const s of m.stars) if (String((s.raw as { type?: string }).type ?? '').startsWith('nightwatch')) notDocs.add(s.id);
-  const once = new Set<string>();
   const { carried, carry } = useCarried();
   const trail = caseTrail(planets.map((p) => ({ id: p.id, title: clean(p.title) })), all, mails, carried);
   const at = trail.findIndex((s) => s.place.id === planet.id);
@@ -84,7 +90,7 @@ export function DemoRoom({ planet, planets, snapshot, onLeave = () => undefined,
     <World scene={hasWorld(title) ? undefined : sceneFor(title)} mails={mailsHere} mailOk={mailOk || mode !== 'resonanz'} onMail={onMail} onLeave={onLeave} onPlace={onPlanet}
       roomOf={(t) => (t.department_id && t.department_id !== planet.id ? homeOf(t) : '')}
       planetId={planet.id} title={title} mode={mode} trail={trail} at={at} tasks={shown(onTable)} events={calOk || events.length ? events : null}
-      docs={planet.moons.flatMap((m) => m.files.filter((f) => { const key = `${m.id}|${clean(f.name)}`; return !notDocs.has(f.id) && !once.has(key) && Boolean(once.add(key)); }).map((f) => ({ id: f.id, name: clean(f.name), folder: m.id, shelf: m.title })))}
+      docs={docsOf(planet, notDocs)}
       onToggle={toggle} onDoc={onDoc} onAll={onAll} onView={setView} ask={ask} clean={clean}
       onNext={next && step ? () => { carry(step.mode); onPlanet(next.place.id); } : null} />
   );
@@ -119,7 +125,7 @@ export function DemoRoom({ planet, planets, snapshot, onLeave = () => undefined,
 }
 
 const useDoc = (id: string | null) => useQuery({ queryKey: ['work-node', universeNavigationScope(), id], queryFn: () => fetchNodeDetails(id!), enabled: Boolean(id), staleTime: 30_000 });
-const textOf = (n: unknown) => { const c = (n as { content?: unknown } | undefined)?.content; return typeof c === 'string' ? c.trim() : ''; };
+const textOf = (n: unknown) => { const c = (n as { content?: unknown } | undefined)?.content; return typeof c === 'string' ? readable(c) : ''; };
 
 /** Ruhiges Schreiben. Der Text bleibt auf diesem Gerät. */
 function Workshop({ planet, title, skip }: { planet: DemoPlanet; title: string; skip: Set<string> }) {
@@ -127,7 +133,7 @@ function Workshop({ planet, title, skip }: { planet: DemoPlanet; title: string; 
   const [text, setText] = useState(''), [saved, setSaved] = useState(true);
   useEffect(() => { try { setText(localStorage.getItem(key) ?? ''); } catch { /* ohne Speicher einfach leer */ } }, [key]);
   const write = (v: string) => { setText(v); try { localStorage.setItem(key, v); setSaved(true); } catch { setSaved(false); } };
-  const docs = planet.moons.flatMap((m) => m.files).filter((f) => !skip.has(f.id)).slice(0, 6);
+  const docs = docsOf(planet, skip).slice(0, 6);
   const [busy, setBusy] = useState<string | null>(null), [miss, setMiss] = useState<string | null>(null);
   const load = async (id: string, name: string) => {
     setBusy(id); setMiss(null);
@@ -146,7 +152,7 @@ function Workshop({ planet, title, skip }: { planet: DemoPlanet; title: string; 
       </div>
       <aside>
         <h3>Vorlagen aus diesem Raum</h3>
-        {docs.length ? docs.map((d) => <button key={d.id} type="button" disabled={busy !== null} onClick={() => void load(d.id, d.name)}>{clean(d.name)}</button>) : <p>Hier liegt noch kein Dokument.</p>}
+        {docs.length ? docs.map((d) => <button key={d.id} type="button" disabled={busy !== null} onClick={() => void load(d.id, d.name)}>{d.name}</button>) : <p>Hier liegt noch kein Dokument.</p>}
         {miss ? <p role="status">{miss}</p> : null}
         <button type="button" className="droom__go" disabled={!text.trim()} onClick={() => ask(`Hilf mir bei diesem Entwurf für ${title}: ${text.slice(0, 400)}`)}>MÔRA dazuholen</button>
       </aside>
@@ -156,7 +162,7 @@ function Workshop({ planet, title, skip }: { planet: DemoPlanet; title: string; 
 
 /** Wissen als Inseln: Jede Abteilung ist eine, ihre Dokumente liegen darauf. */
 function Memory({ planet, planets, skip, onPlanet, onDoc }: { planet: DemoPlanet; planets: DemoPlanet[]; skip: Set<string>; onPlanet: (id: string) => void; onDoc: (folderId: string, docId: string, el: Element) => void }) {
-  const islands = useMemo(() => planets.map((p) => ({ p, docs: p.moons.flatMap((m) => m.files.filter((f) => !skip.has(f.id)).map((f) => ({ id: f.id, name: clean(f.name), folder: m.id }))) })), [planets, skip]);
+  const islands = useMemo(() => planets.map((p) => ({ p, docs: docsOf(p, skip) })), [planets, skip]);
   const first = islands.find((x) => x.p.id === planet.id)?.docs[0] ?? null;
   const [picked, pick] = useState<string | null>(first?.id ?? null);
   const at = islands.find((x) => x.docs.some((d) => d.id === picked)), doc = at?.docs.find((d) => d.id === picked);

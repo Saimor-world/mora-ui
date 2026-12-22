@@ -13,7 +13,7 @@ const company = 'demo-morgenrot', scope = { tenant_id: 'tenant-morgenrot', user_
 // Aufgebaut wie die echte Demo: Aufgaben kennen nur ihren Ordner, Post nur die verknüpfte Aufgabe.
 const PLACES = ['Küche & Backstube', 'Service & Gastraum', 'Einkauf & Rösterei', 'Buchhaltung & Kasse', 'Events & Catering', 'Team & Schichtplan'];
 const NODES = [['f0', 'Zimtschnecken: Rezept'], ['f0', 'Hygieneplan'], ['f0', 'Bestand Mehl und Zucker'], ['f1', 'Tischplan'], ['f2', 'Preisliste Höhenblick'], ['f3', 'Kassenbuch Dezember'], ['f4', 'Menü für 40 Personen'], ['f5', 'Schichtregeln']]
-  .map(([folder_id, title], i) => ({ id: `n${i}`, title, type: 'document', folder_id, company_id: company, content: `${title}. Ein Beispieltext aus dem Café Morgenrot.` }));
+  .map(([folder_id, title], i) => ({ id: `n${i}`, title, type: 'document', folder_id, company_id: company, content: `# ${title}\n\n- **Hinweis:** Ein Beispieltext aus dem Café Morgenrot.\n- Zweite Zeile` }));
 const EVENTS = [['d0', 'Backstart', '06:00'], ['d0', 'Übergabe Mittag', '12:30'], ['d0', 'Teig für morgen', '17:00'], ['d1', 'Tisch für zwölf', '12:30'], ['d5', 'Schichtwechsel', '14:00']];
 const MAILS = [
   { id: 'm1', subject: 'Catering für 40 Personen am Freitag', from: 'anfrage@studio-nordbahnhof.demo', snippet: 'Hallo zusammen, wir planen unser Teamfrühstück und freuen uns auf ein Angebot.' },
@@ -207,7 +207,7 @@ test('Werkstatt, Gedächtnis und „Alles“ sind in jedem Raum', async ({ page 
   await shoot(page, 'werkstatt');
   await room(page).getByRole('button', { name: 'Gedächtnis' }).click();
   await room(page).getByRole('button', { name: 'Menü für 40 Personen' }).click();
-  await expect(room(page)).toContainText('Ein Beispieltext aus dem Café Morgenrot.');
+  await expect(room(page)).toContainText('• Hinweis: Ein Beispieltext aus dem Café Morgenrot.');
   await shoot(page, 'gedaechtnis');
   await room(page).getByRole('button', { name: 'Zum Raum' }).click();
   await expect(room(page)).toHaveAttribute('data-mode', 'resonanz');
