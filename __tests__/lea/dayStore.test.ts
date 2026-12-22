@@ -8,7 +8,7 @@ jest.mock('@/lib/api/http', () => {
 });
 
 import { useSessionStore } from '@/lib/store/sessionStore';
-import { useDayStore } from '@/lib/lea/dayStore';
+import { readDayShared, useDayStore } from '@/lib/lea/dayStore';
 
 const st = () => useDayStore.getState();
 
@@ -20,6 +20,18 @@ beforeEach(() => {
 });
 
 describe('dayStore ↔ CORE', () => {
+  it('viele Oberflächen teilen sich eine Abfrage, neue Person oder Firma lädt sofort', async () => {
+    coreGet.mockResolvedValue({ items: [] });
+    readDayShared('c9'); readDayShared('c9'); readDayShared('c9');
+    expect(coreGet).toHaveBeenCalledTimes(1);
+    readDayShared('c8');
+    expect(coreGet).toHaveBeenCalledTimes(2);
+    useSessionStore.setState({ sessionGeneration: 2 });
+    readDayShared('c8');
+    expect(coreGet).toHaveBeenCalledTimes(3);
+    await Promise.resolve();
+  });
+
   it('loads status from CORE and saves with the known version', async () => {
     coreGet.mockResolvedValue({ items: [{ event_id: 'e1', phase: 'laeuft', version: 2 }] });
     await st().loadCompany('c1');

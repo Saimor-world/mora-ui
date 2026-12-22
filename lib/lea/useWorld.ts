@@ -9,7 +9,7 @@ import { listCompanyFiles } from '@/lib/api/filesClient';
 import { useDemoStore, resolveScopeCompany } from '@/lib/demo/demoStore';
 import { useNavStore } from '@/lib/store/navStore';
 import { useSessionStore } from '@/lib/store/sessionStore';
-import { useDayStore } from './dayStore';
+import { readDayShared, useDayStore } from './dayStore';
 import { worldTaskQueryKey } from './worldTaskKey';
 import { buildLiveDay, calendarMeta } from './live';
 import { isCalendarDept, planetTraits, plural, upcomingEvents, type WorldDepartment, type WorldEvent, type WorldPlanet, type WorldTask } from './world';
@@ -52,16 +52,15 @@ export function useWorld() {
     () => (useShipFallback ? (isLocalMorgenrot ? buildCanonicalMorgenrotWorld(now) : buildCanonicalShipWorld(now)) : null),
     [useShipFallback, isLocalMorgenrot, now]
   );
-  const loadDayStatus = useDayStore((s) => s.loadCompany);
   useEffect(() => {
     const activeDayCompany = enabled && !isLocalShipCompany && !isLocalMorgenrot && !localPreview ? companyId : null;
-    const refresh = () => { if (document.visibilityState !== 'hidden') void loadDayStatus(activeDayCompany); };
-    void loadDayStatus(activeDayCompany);
+    const refresh = () => { if (document.visibilityState !== 'hidden') readDayShared(activeDayCompany); };
+    readDayShared(activeDayCompany);
     if (!activeDayCompany) return;
     const timer = setInterval(refresh, 30_000);
     window.addEventListener('focus', refresh);
     return () => { clearInterval(timer); window.removeEventListener('focus', refresh); };
-  }, [enabled, isLocalShipCompany, isLocalMorgenrot, localPreview, companyId, loadDayStatus, generation]);
+  }, [enabled, isLocalShipCompany, isLocalMorgenrot, localPreview, companyId, generation]);
   const tree = useQuery({
     queryKey: ['lea-world', 'tree', companyId, tenantId, userId, generation],
     enabled,

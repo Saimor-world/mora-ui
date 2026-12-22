@@ -12,7 +12,7 @@ jest.mock('@/lib/api/http', () => ({ coreGet: jest.fn(), coreRequest: jest.fn() 
 jest.mock('@/lib/api/filesClient', () => ({ listCompanyFiles: jest.fn().mockResolvedValue([]) }));
 jest.mock('@/lib/lea/dayStore', () => {
   const state = { phases: {}, loadCompany: jest.fn().mockResolvedValue(undefined) };
-  return { useDayStore: (select: (value: typeof state) => unknown) => select(state) };
+  return { useDayStore: (select: (value: typeof state) => unknown) => select(state), readDayShared: jest.fn() };
 });
 const request = coreRequest as jest.Mock;
 const get = coreGet as jest.Mock;
