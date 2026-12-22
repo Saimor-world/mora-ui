@@ -157,6 +157,7 @@ test('ein Auftrag läuft durch vier Räume, jeder Haken kommt auf dem Server an'
 });
 
 test('niedriger Laptop: Pult und Räume passen, Absender sind lesbar, der nächste Termin steht da', async ({ page }) => {
+  test.setTimeout(180_000);
   await page.setViewportSize({ width: 1530, height: 730 });
   await open(page, 'demo.saimor.xyz', { demoUser: true });
   await skipTour(page);

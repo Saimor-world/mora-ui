@@ -66,7 +66,8 @@ export const hasWorld = (title: string) => /k[üu]e?che|backstube/i.test(title);
 
 const at2 = ([x, y]: [number, number]) => ({ ['--x' as string]: x / 1920, ['--y' as string]: y / 1080 }) as React.CSSProperties;
 const open = (t: Task) => t.status !== 'done';
-const things = (n: number) => (n === 1 ? 'Eine Sache wartet' : `${n === 2 ? 'Zwei' : n === 3 ? 'Drei' : n} Sachen warten`);
+const count = (n: number) => ['', 'eine', 'zwei', 'drei', 'vier', 'fünf', 'sechs'][n] || String(n);
+const things = (n: number) => (n === 1 ? 'Eine Sache wartet' : `${count(n)[0].toUpperCase()}${count(n).slice(1)} Sachen warten`);
 
 interface Props {
   /** Ohne Szene: die Küche mit ihrer Terrasse und drei Räumen. Mit Szene: ein Raum nach dem gemeinsamen Plan. */
@@ -89,8 +90,9 @@ export function World({ scene, mails, mailOk, onMail, onLeave, roomOf, onPlace, 
   const today = isoDay(new Date());
   const due = (t: Task) => t.due_date?.slice(0, 10) ?? '';
   const when = (t: Task) => { const d = due(t); return !d ? '' : d < today ? 'überfällig' : d === today ? 'heute' : new Date(`${d}T12:00`).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' }); };
-  // Offenes zuerst, darin der laufende Auftrag, dann die nächste Frist.
-  const jobs = [...tasks].sort((a, b) => Number(open(b)) - Number(open(a)) || Number(b.in_case ?? false) - Number(a.in_case ?? false) || (due(a) || '9').localeCompare(due(b) || '9'));
+  // Offenes zuerst, darin was heute fällig oder überfällig ist, dann der laufende Auftrag, dann die nächste Frist.
+  const urgent = (t: Task) => open(t) && Boolean(due(t)) && due(t) <= today;
+  const jobs = [...tasks].sort((a, b) => Number(open(b)) - Number(open(a)) || Number(urgent(b)) - Number(urgent(a)) || Number(b.in_case ?? false) - Number(a.in_case ?? false) || (due(a) || '9').localeCompare(due(b) || '9'));
   const waiting = jobs.filter(open);
 
   const watch = useQuery({
@@ -173,7 +175,7 @@ export function World({ scene, mails, mailOk, onMail, onLeave, roomOf, onPlace, 
   const clock = `${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`;
   const coming = (events ?? []).filter((e) => e.time && e.time >= clock).sort((a, b) => a.time!.localeCompare(b.time!))[0];
   const says = [
-    waiting.length ? `${things(waiting.length)}${late ? `, ${late === 1 ? 'eine ist' : `${late} sind`} überfällig` : now ? `, ${now === 1 ? 'eine' : now} für heute` : ''}.` : alarms.length ? 'Die Nachtwache hat etwas gemeldet.' : mails.length ? 'Neue Post liegt auf dem Tisch.' : events ? 'Hier ist nichts offen.' : 'Kalender gerade nicht lesbar.',
+    waiting.length ? `${things(waiting.length)}${late ? `, ${count(late)} ${late === 1 ? 'ist' : 'sind'} überfällig` : now ? `, ${count(now)} für heute` : ''}.` : alarms.length ? 'Die Nachtwache hat etwas gemeldet.' : mails.length ? 'Neue Post liegt auf dem Tisch.' : events ? 'Hier ist nichts offen.' : 'Kalender gerade nicht lesbar.',
     mailOk ? '' : 'Post gerade nicht lesbar.',
     coming ? `Um ${coming.time} kommt „${clean(coming.title)}“.` : '',
   ].filter(Boolean).join(' ');

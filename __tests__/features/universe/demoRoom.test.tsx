@@ -84,6 +84,14 @@ it('legt Freigaben aus allen Räumen auf den Tisch der Buchhaltung', async () =>
   expect(setDone).toHaveBeenCalledWith(expect.objectContaining({ id: 'e' }), true);
 });
 
+it('legt oben auf den Tisch, was heute fällig ist, erst danach den laufenden Auftrag', () => {
+  const now = new Date(), date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  tasks[4] = { ...tasks[4], due_date: date };
+  show(3);
+  expect(screen.getByTestId('world-paper').querySelector('h3')).toHaveTextContent('Freigabe Kaffeelieferung');
+  expect(screen.getByTestId('mora-says')).toHaveTextContent('Zwei Sachen warten, eine für heute.');
+});
+
 it('hat in jeder Abteilung denselben Raumplan, auch in einer fremden Firma', () => {
   tasks = [{ id: 'x', title: 'Entwurf schicken', status: 'backlog', folder_id: 'fol-design' }];
   const studio = place('design', 'Gestaltung');
