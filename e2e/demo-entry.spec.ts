@@ -79,10 +79,13 @@ test('Demo: direkt im OS, kurze Führung, nach dem Neuladen Ruhe', async ({ page
   await expect(page.getByTestId('onboarding')).toHaveCount(0);
   for (const stop of ['planeten', 'brauchen', 'mora', 'raeume']) {
     await expect(tour).toHaveAttribute('data-stop', stop);
-    await page.waitForTimeout(400);
-    const card = (await tour.getByRole('dialog').boundingBox())!, spot = (await tour.locator('.dtour__spot').boundingBox())!;
-    expect(card.x >= 0 && card.y >= 0 && card.x + card.width <= 1280 && card.y + card.height <= 800).toBe(true);
-    if (stop !== 'planeten') expect(card.y + card.height <= spot.y + 1 || card.y >= spot.y + spot.height - 1).toBe(true);
+    // Die Karte folgt ihrem Ziel und setzt sich dabei kurz neu: messen, sobald sie steht.
+    await expect(async () => {
+      const card = await tour.getByRole('dialog').boundingBox({ timeout: 1000 }), spot = await tour.locator('.dtour__spot').boundingBox({ timeout: 1000 });
+      if (!card || !spot) throw new Error('Karte oder Lichtkreis fehlt');
+      expect(card.x >= 0 && card.y >= 0 && card.x + card.width <= 1280 && card.y + card.height <= 800).toBe(true);
+      if (stop !== 'planeten') expect(card.y + card.height <= spot.y + 1 || card.y >= spot.y + spot.height - 1).toBe(true);
+    }).toPass({ timeout: 5000 });
     await page.screenshot({ path: test.info().outputPath(`${stop}.png`) });
     await page.getByTestId('demo-tour-next').click();
   }
@@ -140,6 +143,7 @@ test('ein Auftrag läuft durch vier Räume, jeder Haken kommt auf dem Server an'
     await expect(page.getByTestId('world-paper')).toBeVisible();
     await page.waitForTimeout(1300);
     await shoot(page, `raum-${mode}`);
+    expect(await bare(page)).toEqual([]);
     expect([mode, await clashes(page)]).toEqual([mode, []]);
     // Jedes Bild ist wirklich da.
     expect(await page.locator('.wplace__view > img').evaluateAll((els) => els.filter((e) => !(e as HTMLImageElement).naturalWidth).map((e) => e.getAttribute('src')))).toEqual([]);
@@ -149,6 +153,7 @@ test('ein Auftrag läuft durch vier Räume, jeder Haken kommt auf dem Server an'
     await page.getByTestId('paper-more').or(page.getByTestId('thing-tisch')).first().click();
     await page.waitForTimeout(1300);
     await shoot(page, `raum-${mode}-tisch`);
+    expect(await bare(page)).toEqual([]);
     expect([mode, 'tisch', await clashes(page)]).toEqual([mode, 'tisch', []]);
     if (next) await page.getByRole('button', { name: new RegExp(`Weiter: ${next}`) }).click();
   }
@@ -232,6 +237,8 @@ test('eine echte Firma sieht weder Raum-Modi noch Beispielwerte', async ({ page 
 });
 
 /** Was sich im Raum gegenseitig verdeckt. */
+// Schilder und Karten ohne eigenes Papier: vor dem Bild kann man sie nicht lesen.
+const bare = (page: Page) => page.locator('.wplace__tag, .wplace__note, .wplace__card, .wplace__cards button').evaluateAll((els) => els.filter((e) => { const c = getComputedStyle(e); return c.backgroundImage === 'none' && c.backgroundColor === 'rgba(0, 0, 0, 0)'; }).map((e) => e.textContent));
 const clashes = (page: Page) => page.locator('.wplace__tag, .wplace__note, .wplace__sheet, .wplace__card, .wplace__cards button, .wplace__head, .wplace__foot, .cdeck__bar, [data-testid="world-planet-close"]').evaluateAll((els) => {
   const box = els.map((e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, name: (e.textContent ?? '').slice(0, 24) }; }).filter((x) => x.r > x.l);
   return box.flatMap((a, i) => box.slice(i + 1).filter((b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1).map((b) => `${a.name} / ${b.name}`));
@@ -258,6 +265,14 @@ test('Welt der Küche: Orte sind frei, erreichbar und führen mit einem Klick zu
       expect([w, spot, await clashes(page)]).toEqual([w, spot, []]);
       expect([w, spot, sheet.x >= 0 && sheet.y >= 0 && sheet.x + sheet.width <= w && sheet.y + sheet.height <= Math.max(dock.y + 1, 0)]).toEqual([w, spot, true]);
       if (spot === 'backstube') {
+        // Auch mit sehr langen Texten schiebt sich nichts übereinander.
+        await page.getByTestId('world-paper').evaluate((e) => {
+          e.querySelector('h3')!.textContent = 'Freigabe: Catering-Angebot & 5 % Rabatt für das Studio Nordbahnhof mit vierzig veganen Portionen und Lieferung am Freitag';
+          e.querySelector('p')!.textContent = 'Events & Catering · Inhaberin oder Inhaber · Donnerstag, 24.12.';
+          const li = e.querySelector('.wplace__soon li')!; li.parentElement!.append(li.cloneNode(true));
+        });
+        await page.waitForTimeout(200); await shoot(page, `lang-${w}`);
+        expect([w, 'lang', await clashes(page)]).toEqual([w, 'lang', []]);
         // Am Tisch: heran, Karten liegen frei, alles bleibt erreichbar.
         await page.getByTestId('paper-more').click();
         await page.waitForTimeout(1500);

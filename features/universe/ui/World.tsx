@@ -219,8 +219,8 @@ export function World({ scene, mails, mailOk, onMail, onLeave, roomOf, onPlace, 
           ); })}
           {!thing ? <button type="button" className="wplace__tag" data-testid="thing-raus" style={at2(inside.door.tag)} onClick={back}><b>Hinaus</b><small>{near === 'backstube' && !scene && alarms.length ? `Kühlraum: ${alarms.length === 1 ? '1 Meldung' : `${alarms.length} Meldungen`}` : scene ? 'ins Universe' : 'auf die Terrasse'}</small></button> : null}
           {paper ? (
-            <article className="wplace__note" style={lies} data-testid="world-paper" aria-label="Auf dem Arbeitstisch">
-              <h3 ref={heading} tabIndex={-1}>{clean(paper.title)}</h3>
+            <article className="wplace__note" data-task style={lies} data-testid="world-paper" aria-label="Auf dem Arbeitstisch">
+              <h3 ref={heading} tabIndex={-1} title={clean(paper.title)}>{clean(paper.title)}</h3>
               <p>{[roomOf(paper), open(paper) ? null : 'Erledigt', paper.assignee, open(paper) ? when(paper) : null].filter(Boolean).join(' · ')}</p>
               {failed ? <p role="alert">Das konnte nicht gespeichert werden. Bitte nochmal versuchen.</p> : null}
               {soon.length ? <ul className="wplace__soon" aria-label="Danach">{soon.map((t) => <li key={t.id}><span>{clean(t.title)}</span><small>{when(t)}</small></li>)}</ul> : null}

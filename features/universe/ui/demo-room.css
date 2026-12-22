@@ -30,8 +30,9 @@
   --scene: url('/universe/worlds/raum-buero.webp');
   --shade: linear-gradient(90deg, #201408e0, #241504b8 50%, #28190119 90%);
 }
-.droom :is(h2,h3,p) { margin: 0; overflow-wrap: anywhere; }
-.droom button {
+/* Nur in den beiden Nahansichten: Der Raum selbst liegt auch in .droom und bringt eigenes Papier mit. */
+.droom__stage :is(h2,h3,p) { margin: 0; overflow-wrap: anywhere; }
+.droom__stage button {
   font: 550 14px/1.35 var(--sa-font-body, system-ui);
   color: inherit;
   background: none;
@@ -39,8 +40,8 @@
   cursor: pointer;
   overflow-wrap: anywhere;
 }
-.droom :is(button,textarea):focus-visible { outline: 2px solid var(--droom-light); outline-offset: 3px; }
-.droom button:disabled { opacity: .6; cursor: default; }
+.droom__stage :is(button,textarea):focus-visible { outline: 2px solid var(--droom-light); outline-offset: 3px; }
+.droom__stage button:disabled { opacity: .6; cursor: default; }
 .droom__head, .droom__body { width: min(1120px,100%); margin-inline: auto; }
 .droom__head { display: flex; align-items: center; gap: 16px; text-shadow: 0 2px 6px #160c04a8; }
 .droom__mora { flex: none; padding: 0; }
@@ -73,7 +74,7 @@
 }
 .droom .droom__go:enabled:hover { box-shadow: 0 0 0 2px #b58b51; }
 .droom__body { flex: 1 0 auto; display: grid; align-items: center; }
-.droom h3 { font: 500 24px/1.15 var(--droom-serif); }
+.droom__stage h3 { font: 500 24px/1.15 var(--droom-serif); }
 
 /* Warmes Papier, sichtbare Faserkante und eine schmale Leinenbindung. */
 .droom__paper, .droom__letter {

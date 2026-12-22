@@ -31,10 +31,12 @@
 .wplace .wplace__tag b { font: italic 500 17px/1.2 var(--sa-font-display, serif); white-space: nowrap; } .wplace__tag small { font-size: 12.5px; font-weight: 500; color: var(--mute); white-space: nowrap; }
 html .ws-world .wplace .wplace__tag[aria-pressed='true'] { color: #fff; background: var(--go); } .wplace__tag[aria-pressed='true'] small { color: #ffeadd; }
 /* Tafeln im Raum: das Wichtigste steht da, bevor man etwas anfasst. */
-.wplace__tag[data-lines] { width: 236px; padding: 9px 15px 11px; text-align: left; border-radius: 9px 7px 10px 8px; } .wplace__tag[data-lines] > small { margin-bottom: 4px; }
+.wplace__tag[data-lines] { translate: -50% -85%; width: 236px; padding: 9px 15px 11px; text-align: left; border-radius: 9px 7px 10px 8px; } .wplace__tag[data-lines] > small { margin-bottom: 4px; }
 .wplace__tag > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 0; border-top: 1px solid rgba(120, 72, 52, .16); font-size: 13px; font-weight: 500; } .wplace__tag time { margin-right: 8px; font-weight: 700; color: var(--go); }
 html .ws-world .wplace .wplace__tag[aria-pressed='true'] time { color: #fff; }
 .wplace .wplace__soon { margin-top: 10px; } .wplace__soon li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-top: 1px solid rgba(120, 72, 52, .16); font-size: 13.5px; } .wplace__soon span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .wplace__soon small { flex: none; font-size: 13px; color: var(--mute); }
+/* Der Zettel bleibt klein genug für das Schild darüber; ganz steht alles auf der Karte am Tisch. */
+.wplace .wplace__note[data-task] h3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .wplace .wplace__note[data-task] h3 + p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Am Tisch: die Kamera beugt sich über die Platte, die Karten liegen auf dem Holz. */
 .wplace[data-desk] .wplace__in[data-on] .wplace__view { scale: 2.5; transform-origin: 41% 74%; } .wplace[data-desk] .wplace__in { pointer-events: none; } .wplace__in .wplace__view > img { transition: filter .9s; } .wplace[data-desk] .wplace__in[data-on] .wplace__view > img { filter: blur(1.2px) brightness(.93); }
 /* In der Küche liegt eine eigene Nahaufnahme der Platte bereit. */
