@@ -21,6 +21,7 @@ import { OnboardingWizard } from './OnboardingWizard';
 import { StarCentral, useMoraFloat } from './StarCentral';
 import { JADE_MORA_SRC } from '@/components/world/JadeMora';
 import starCentralStyles from './StarCentral.module.css';
+import { DemoDoor, DemoSky } from './DemoDoor';
 import { fetchWorkspaceAccess } from '@/lib/api/workspaceClient';
 import { useSurfaceProfile } from '@/lib/hooks/useSurfaceProfile';
 import { buildWebsiteEntryContext, type WebsiteEntryContext } from '@/lib/websiteEntryContext';
@@ -820,20 +821,24 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onAuthenticated })
         );
     }
 
+    // Ohne laufende Sitzung und ohne Einladung zeigt die Demo ihre eigene, schlichte Tür.
+    const demoDoor = surfaceProfile.isPublicDemoSurface && !websiteEntryContext && (!sessionTier || sessionTier === 'neustart');
+
     return (
         <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className={`fixed inset-0 bg-[#dcefe3] flex items-center justify-center z-critical overflow-hidden ${starCentralStyles.light}`}
+            className={`fixed inset-0 bg-[#dcefe3] flex items-center justify-center z-critical overflow-hidden ${starCentralStyles.light}${surfaceProfile.isPublicDemoSurface ? ' ddoor-page' : ''}`}
         >
             {/* Star Central – zentrale Szene (nur Präsentation) */}
-            <StarCentral mode="login" showMora={false} focus={mode !== 'welcome'} firm={websiteEntryContext?.companyName ?? demoTrialContext?.companyName ?? null} />
+            {surfaceProfile.isPublicDemoSurface ? <DemoSky /> : <StarCentral mode="login" showMora={false} focus={mode !== 'welcome'} firm={websiteEntryContext?.companyName ?? demoTrialContext?.companyName ?? null} />}
 
             {/* Noise Texture Overlay for Organic Feel */}
             {/* Noise texture removed - asset not available */}
 
             <AnimatePresence mode="sync">
-                {mode === 'welcome' && (
+                {mode === 'welcome' && demoDoor && <DemoDoor key="demo-door" onLogin={() => setMode('login')} />}
+                {mode === 'welcome' && !demoDoor && (
                     <motion.div
                         key="welcome"
                         initial={{ opacity: 0, y: 8 }}

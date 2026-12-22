@@ -11,6 +11,7 @@ import { universeNavigationScope, useUniverseFocus } from '@/lib/lea/universeFoc
 import { DepartmentSheet } from '@/features/home/cockpit/Sheets';
 import { TransferDestinations } from '@/features/universe/ui/DocumentTransfer';
 import { openLegacyApp } from '@/lib/os-prototype/legacyApps';
+import { useDemoEntry } from '@/lib/os-prototype/useDemoEntry';
 import { StationPlanet, WorkSurface, type DeptMember, type Origin, type RoomKind } from '@/features/universe/ui/Workbench';
 import { dayMoonsFor } from '@/lib/universe/dayMoons';
 import { deptWork, toWorkTask } from '@/lib/universe/deptWork';
@@ -254,15 +255,16 @@ export function UnifiedUniverse({
 }: UnifiedUniverseProps) {
   const world = useWorld();
   const phone = usePhone();
+  const demoEntry = useDemoEntry();
   const motionReduced = Boolean(useReducedMotion());
   const user = useSessionStore((s) => s.user);
   const { snapshot, loading: dayLoading, loadError: dayError } = useScopedToday();
   const postFeed = dockFeed(snapshot, snapshot?.mail, Boolean(dayLoading || dayError));
   const todayFeed = dockFeed(snapshot, snapshot?.tasks, Boolean(dayLoading || dayError));
   const coreDataLabel = postFeed === 'preview' || todayFeed === 'preview'
-    ? 'Beispieldaten für das Dock'
+    ? 'Beispieldaten'
     : postFeed === 'core' || todayFeed === 'core'
-      ? 'Datenstand für das Dock'
+      ? undefined // aktuelle Daten sind der Normalfall, dazu braucht es keinen Hinweis
       : postFeed === 'cached' || todayFeed === 'cached' ? 'Letzter gespeicherter Stand' : undefined;
 
   const [planetId, setPlanetId] = useState<string | null>(initialPlanetId ?? null);
@@ -568,6 +570,14 @@ export function UnifiedUniverse({
       window.setTimeout(() => setBackFrom(null), 1300);
     }, 380);
   };
+  // „Universe“ in der Leiste führt aus einem Planeten zurück in die Übersicht. Liegt darin etwas offen, bleibt es offen.
+  const backToSky = useRef(() => {});
+  backToSky.current = () => { if (!moonId && !taskId && !room) flyBack(); };
+  useEffect(() => {
+    const back = () => backToSky.current();
+    window.addEventListener('saimor:universe-overview', back);
+    return () => window.removeEventListener('saimor:universe-overview', back);
+  }, []);
   // Universe-Übersicht nach dem Rückflug: der Himmel zoomt von diesem Planeten aus zurück.
   useEffect(() => {
     if (!backFrom) return;
@@ -908,7 +918,7 @@ export function UnifiedUniverse({
       <div className={`ck-scene ck-scene--${sceneMode}${backFrom ? ' is-back' : ''}`}>
         {sceneMode === 'planet' && planet && !room ? <span className="mora-anchor mora-anchor--planet" data-mora-anchor="planet" aria-hidden="true" /> : null}
         {sceneMode === 'planet' && planet && !room && planetStyle !== 'pixel' ? (
-          <StationPlanet
+          <StationPlanet roomMode={demoEntry}
             key={JSON.stringify([companyId, planet.id])}
             snapshot={dayLoading || dayError ? null : snapshot}
             onEvent={event => openLegacyApp('calendar', { date: event.date.slice(0, 10) })}

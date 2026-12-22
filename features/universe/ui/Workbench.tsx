@@ -22,6 +22,8 @@ import { useDayActions } from '@/lib/lea/useDayActions';
 import { extractHeadings, renderMarkdown } from '@/lib/docs/markdown';
 import { shortDate } from '@/lib/lea/world';
 import { DueDate } from './DueDate';
+import { RoomModePanel } from './RoomModePanel';
+import { isApproval } from '@/lib/demo/roomMode';
 import type { DeptWork, MoonWork, WorkTask } from '@/lib/universe/deptWork';
 import { getDepartmentRoomContext } from '@/lib/universe/shipDepartments';
 import { useMoraPresence } from '@/lib/mora/moraPresence';
@@ -92,7 +94,7 @@ export type DeptMember = {
  * - Räume der Abteilung (Werkstatt, Studio, Bar) direkt betretbar.
  */
 export function StationPlanet({
-  planet, work, space, snapshot, onEvent, crew = [], colorIndex, activeMoon, surfaceOpen = false, leaving, watch, onMoon, onTask, onOpenDept, onEnter, onEnterRoom,
+  planet, work, space, snapshot, onEvent, crew = [], colorIndex, activeMoon, surfaceOpen = false, leaving, watch, onMoon, onTask, onOpenDept, onEnter, onEnterRoom, roomMode = false,
 }: {
   planet: DemoPlanet;
   work: DeptWork;
@@ -112,6 +114,8 @@ export function StationPlanet({
   onEnter?: () => void;
   /** Gezielt einen Raum der Abteilung betreten (Werkstatt, Studio, Bar). */
   onEnterRoom?: (kind: RoomKind) => void;
+  /** Demo: der Kern zeigt, wie diese Abteilung arbeitet (Tageslauf, Gespräche, Vorräte, Entscheidungen). */
+  roomMode?: boolean;
 }) {
   const title = clean(planet.title);
   const variant = glassVariantFor(title);
@@ -161,6 +165,7 @@ export function StationPlanet({
   // Dieselbe Engine wie Pult und Heute: was in dieser Abteilung gerade braucht.
   const mind = useMindContext();
   const needs = useMemo(() => attentionSignals(mind).filter((x) => x.department === planet.id).slice(0, 3), [mind, planet.id]);
+  const waiting = roomMode ? tasks.filter(isApproval).length : 0;
   const captain = crew.find((c) => c.isCaptain) ?? null;
   const members = crew.filter((c) => c !== captain);
   const roomCtx = useMemo(() => getDepartmentRoomContext(planet.id, title, workScope), [planet.id, title, workScope]);
@@ -235,7 +240,7 @@ export function StationPlanet({
             <span className="ws-mora__figure" aria-hidden><JadeMora size={40} mood={needs.length ? 'waiting' : 'idle'} /></span>
             <span className="ws-mora__say">
               <b>Ich bin hier bei dir.</b>
-              <small>{needs.length ? `${needs.length === 1 ? 'Eine Sache braucht' : `${needs.length} Dinge brauchen`} dich in ${title}.` : `In ${title} ist es gerade ruhig.`}</small>
+              <small>{needs.length ? `${needs.length === 1 ? 'Eine Sache braucht' : `${needs.length} Dinge brauchen`} dich in ${title}.` : waiting ? `${waiting === 1 ? 'Eine Freigabe wartet' : `${waiting} Freigaben warten`} auf dich.` : `In ${title} ist es gerade ruhig.`}</small>
             </span>
           </button>
           <span className="ws-deck__eyebrow">Im Inneren</span>
@@ -248,12 +253,16 @@ export function StationPlanet({
                 {roomCtx.roomName === title ? 'Arbeitsraum' : roomCtx.roomName} ↗
               </button>
             </nav>}
+          {roomMode ? <RoomModePanel title={title} tasks={tasks} events={events} mails={mail}
+            calendarKnown={['ok', 'empty'].includes(snapshot?.calendar?.status ?? '')} mailKnown={['ok', 'empty'].includes(snapshot?.mail?.status ?? '')}
+            onTask={(id, el) => onTask(id, originOf(el))} onMail={(id) => openOriginalMail(id, { planetId: planet.id, scopeKey: universeNavigationScope() })}
+            onAsk={(text) => { const st = useOsShellStore.getState(); st.setMoraDraft(text); st.setMoraOpen(true); }} /> : null}
           {needs.length ? (
             <div className="ws-needs" data-testid="dept-needs">
               <h3>Brauchen dich hier</h3>
               <NeedsList signals={needs} onNavigate={(id) => useOsShellStore.getState().setActiveFeature?.(id)} />
             </div>
-          ) : <p className="ws-core__calm">Hier ist gerade alles ruhig.</p>}
+          ) : roomMode ? null : <p className="ws-core__calm">Hier ist gerade alles ruhig.</p>}
           <div className="ws-panel__bar">
             <input type="search" className="ws-day-search" placeholder="In der Abteilung suchen" aria-label="In der Abteilung suchen"
               data-clear-on-esc="1" value={query} onChange={e=>{search(e.target.value);setLimit(12)}}

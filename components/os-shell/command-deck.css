@@ -516,3 +516,13 @@ html[data-planet-look='terrarium'] .ck-universe-unified .glass-orb::after {
 .crew__mora[aria-expanded='true'] .crew__mora-text { display: block; }
 .crew__log { padding-bottom: 6px; }
 .crew__claims span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
+
+/* Team-Puls (Demo): wer woran sitzt, eine Zeile in der Statusleiste. Laufendes trägt ein grünes Licht. */
+.cdeck .cdeck__team { display: inline-flex; align-items: center; gap: 6px; max-width: 220px; min-width: 0; }
+.cdeck .cdeck__team i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--sa-ink-faint); }
+.cdeck .cdeck__team[data-doing] i { background: #4fb286; box-shadow: 0 0 8px #4fb286; }
+.cdeck .cdeck__team b { flex: none; font-weight: 600; color: var(--sa-ink); }
+.cdeck .cdeck__team span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1100px) { .cdeck .cdeck__team { display: none; } }
+/* Unter 860 px Höhe läge die App-Leiste auf MÔRAs Vorschlägen. */
+@media (max-height: 860px) { .cdeck .cdeck__suggest { display: none; } }

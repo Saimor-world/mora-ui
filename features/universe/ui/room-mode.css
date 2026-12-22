@@ -1,0 +1,22 @@
+/* Raum-Modus im Kern des Planeten: eine ruhige Zeile, die zeigt, wie diese Abteilung arbeitet. */
+.ws-station.ws-world .rmode { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--w-ink); }
+.ws-station.ws-world .rmode p { margin: 0; color: var(--w-mute); font-size: 13px; }
+.ws-station.ws-world .rmode b { font: 600 12.5px var(--sa-font-body, system-ui); }
+.ws-station.ws-world .rmode :is(ol, ul) { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 6px; }
+.ws-station.ws-world .rmode__day { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ws-station.ws-world .rmode__day li { position: relative; display: grid; gap: 1px; padding: 8px 12px; border-radius: 18px; background: var(--w-quiet); border: 1px solid var(--w-line); text-align: left; }
+.ws-station.ws-world .rmode__day li:first-child { border-radius: 30px 18px 18px 30px; padding-left: 16px; }
+.ws-station.ws-world .rmode__day li:last-child { border-radius: 18px 30px 30px 18px; }
+.ws-station.ws-world .rmode__day li[data-now] { border-color: var(--sa-accent, #c8664a); background: color-mix(in srgb, var(--w-core) 40%, var(--w-quiet)); }
+.ws-station.ws-world .rmode span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--w-mute); }
+.ws-station.ws-world .rmode__day small { position: absolute; right: 12px; top: 8px; font-size: 11px; color: var(--w-mute); }
+.ws-station.ws-world .rmode[data-mode=versorgung] { flex-direction: column; gap: 4px; }
+.ws-station.ws-world .rmode__stock { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ws-station.ws-world .rmode__stock li { display: grid; justify-items: center; gap: 2px; }
+.ws-station.ws-world .rmode__stock i { width: 38px; height: 38px; border-radius: 50% 50% 50% 50% / 58% 58% 42% 42%; border: 1px solid var(--w-line);
+  background: linear-gradient(0deg, color-mix(in srgb, #5fae8c 75%, var(--w-hue)) var(--level), var(--w-quiet) var(--level)); }
+.ws-station.ws-world .rmode__stock li[data-low] i { background: linear-gradient(0deg, var(--sa-accent, #c8664a) var(--level), var(--w-quiet) var(--level)); }
+.ws-station.ws-world .rmode__note { font-size: 11px; color: var(--w-mute); }
+.ws-station.ws-world .rmode__talk { flex: 1; min-width: 0; display: grid; gap: 1px; padding: 9px 18px; border-radius: 26px 26px 26px 8px; border: 1px solid var(--w-line); background: var(--w-quiet); color: var(--w-ink); text-align: left; cursor: pointer; }
+.ws-station.ws-world .rmode__act { flex: none; min-height: 36px; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--sa-accent, #c8664a); background: transparent; color: var(--w-ink); font: 600 12.5px var(--sa-font-body, system-ui); cursor: pointer; }
+.ws-station.ws-world .rmode :is(.rmode__talk, .rmode__act):hover { background: var(--w-card); }

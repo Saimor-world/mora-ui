@@ -14,6 +14,8 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { CORE_BASE_URL } from '@/lib/api/coreBase';
+import { resolveSurfaceProfile } from '@/lib/os/surfaceProfile';
+import { DEMO_PLACEHOLDER, demoReply } from '@/lib/demo/moraDemoResponder';
 
 
 function resolveBackendBase(slug: string): string {
@@ -97,6 +99,11 @@ function patienceMs(slug: string, method: string): number {
   return 15_000;
 }
 
+function isDemoHost(request: NextRequest): boolean {
+  const host = request.headers.get('x-forwarded-host') || request.headers.get('host') || request.nextUrl.host;
+  return resolveSurfaceProfile(host).isPublicDemoSurface;
+}
+
 async function proxy(request: NextRequest, context: { params: Promise<{ slug: string[] }> }) {
   const params = await context.params;
   const slug = params.slug.join('/');
@@ -169,6 +176,19 @@ async function proxy(request: NextRequest, context: { params: Promise<{ slug: st
 
   if (!upstream.ok && upstream.status >= 400) {
     console.warn(`[core proxy upstream ${upstream.status}] ${method} ${finalUrl}`);
+  }
+
+  // Nur auf der Demo-Adresse: Platzhalter ohne Sprachmodell durch eine Übersicht aus den Demo-Daten ersetzen.
+  if (method === 'POST' && slug === 'v3/chat' && upstream.ok && isDemoHost(request)) {
+    const json = await upstream.clone().json().catch(() => null);
+    if (typeof json?.data?.reply === 'string' && json.data.reply.includes(DEMO_PLACEHOLDER)) {
+      let ask: { message?: unknown; context?: { company_id?: unknown } } = {};
+      try { ask = JSON.parse(new TextDecoder().decode(body)) ?? {}; } catch { /* leere Frage: Überblick */ }
+      const company = typeof ask.context?.company_id === 'string' && ask.context.company_id ? ask.context.company_id : undefined;
+      json.data.reply = await demoReply(typeof ask.message === 'string' ? ask.message : '', resolveBackendBase(slug), headers, company);
+      json.data.provider = 'demo-uebersicht';
+      return NextResponse.json(json, { status: upstream.status, headers: { 'cache-control': 'no-store' } });
+    }
   }
 
   // Stream response back to the browser.

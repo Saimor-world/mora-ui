@@ -95,7 +95,7 @@ COPY --from=build /app/.next ./.next
 # umask 077; 14.09. public/brand crashed next start with EACCES). The app runs as
 # nextjs, so make public readable regardless of host permissions. RUN instead of
 # COPY --chmod: the server builds with the legacy builder (no BuildKit).
-RUN chmod -R a+rX ./public
+RUN chmod -R a+rX ./public && mkdir -p .next/cache/images && chown -R nextjs:nodejs .next/cache
 
 USER nextjs
 EXPOSE 3000

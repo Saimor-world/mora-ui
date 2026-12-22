@@ -19,6 +19,8 @@ import { useDemoPhase } from '@/lib/os-prototype/skyClock';
 import { usePlanetAim } from '@/lib/universe/planetAim';
 import { useMoraPresence } from '@/lib/mora/moraPresence';
 import { getMoraPresence, setMoraPresence, MORA_STATE_LABEL, useMoraPresence as useMoraState } from '@/lib/universe/moraPresence';
+import { useDemoEntry } from '@/lib/os-prototype/useDemoEntry';
+import { teamPulse } from '@/lib/demo/roomMode';
 import './command-deck.css';
 
 /**
@@ -137,6 +139,10 @@ export function CommandDeck({ items, activeId, onNavigate, onMora, onAsk, onMore
   // „Brauchen dich“ aus allen Daten (Mails, Aufgaben, Termine, Dokumente, Zuständigkeit, Abteilungslast).
   const nudges = useMemo(() => topAttention(ctx, 3, { drafts: local }), [ctx, local]);
   const pulse = useMemo(() => departmentPulse(ctx), [ctx]);
+  const demoEntry = useDemoEntry();
+  const team = useMemo(() => (demoEntry ? teamPulse(ctx.tasks, ctx.userName, 4) : []), [demoEntry, ctx]);
+  // Die Uhr tickt alle 30 Sekunden: dann ist die nächste Person dran.
+  const pulseNow = team.length ? team[Math.floor(now.getTime() / 30_000) % team.length] : null;
   const [hot, setHot] = useState<string | null>(null);
   // Angepeilter Planet (Hover/Klick) und Signal-Hover leiten dieselben Lichtfäden.
   const aimedPlanet = usePlanetAim((st) => st.hovered ?? st.aimed);
@@ -177,7 +183,8 @@ export function CommandDeck({ items, activeId, onNavigate, onMora, onAsk, onMore
         const here = m.id === activeId || (m.id === 'universe' && activeId === 'home');
         const count = m.id === 'post' ? unread : m.id === 'today' ? due : 0;
         return (
-          <button key={m.id} type="button" className="cdeck__app" data-feature={m.id} data-active={here ? 'true' : undefined} aria-current={here ? 'page' : undefined} onClick={() => onNavigate(m.id)} aria-label={m.title} title={m.title}>
+          <button key={m.id} type="button" className="cdeck__app" data-feature={m.id} data-active={here ? 'true' : undefined} aria-current={here ? 'page' : undefined}
+            onClick={() => { if (here && m.id === 'universe') window.dispatchEvent(new Event('saimor:universe-overview')); onNavigate(m.id); }} aria-label={m.title} title={m.title}>
             <Icon size={18} strokeWidth={1.6} aria-hidden /><span>{m.title}</span>{count > 0 ? <b>{count > 99 ? '99+' : count}</b> : null}
           </button>
         );
@@ -225,7 +232,6 @@ export function CommandDeck({ items, activeId, onNavigate, onMora, onAsk, onMore
               ? <><span className="cdeck__time">offen</span><span className="cdeck__what">Kalender gerade nicht lesbar</span></>
               : <><span className="cdeck__time">frei</span><span className="cdeck__what">Keine Termine mehr heute</span></>}</div>
           )}
-
         </section>
 
         <section className="cdeck__zone cdeck__mora" aria-label="MÔRA">
@@ -267,6 +273,13 @@ export function CommandDeck({ items, activeId, onNavigate, onMora, onAsk, onMore
           </button>
         {pill}
         {stand ? <span className="cdeck__stand">Stand {stand}</span> : null}
+        {pulseNow ? (
+          <button type="button" className="cdeck__chip cdeck__team" disabled={!pulseNow.department} onClick={() => usePlanetAim.getState().aim(pulseNow.department)}
+            data-doing={pulseNow.doing ? 'true' : undefined} data-testid="deck-team"
+            title={'Im Team: ' + team.map((p) => `${p.name} · ${p.doing ? p.title : `als Nächstes: ${p.title}`}`).join(', ')}>
+            <i aria-hidden /><b>{pulseNow.name}</b><span>{pulseNow.title}</span>
+          </button>
+        ) : null}
         <CrewChip />
         <button type="button" className="cdeck__chip cdeck__owl" onClick={() => useOsShellStore.getState().setNightwatchOpen(true)} aria-label="Nachtwache öffnen" title="Nachtwache">
           {/* eslint-disable-next-line @next/next/no-img-element */}

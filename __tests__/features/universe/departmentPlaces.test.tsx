@@ -44,4 +44,14 @@ describe('Abteilung als Welt aus Orten', () => {
     expect(screen.getByRole('region',{name:'Termine'})).toHaveTextContent('Quelle derzeit nicht verfügbar');
     expect(screen.getByRole('region',{name:'Post'})).toHaveTextContent('Keine Post');
   });
+  it('zeigt den Raum-Modus nur, wenn er eingeschaltet ist, und öffnet dort die echte Nachricht', () => {
+    const { rerender } = render(<StationPlanet {...props}/>);
+    expect(screen.queryByTestId('room-mode')).toBeNull();
+    rerender(<StationPlanet {...props} roomMode planet={{...planet,title:'Service & Gastraum'} as DemoPlanet}/>);
+    expect(screen.getByTestId('room-mode')).toHaveTextContent('Anfrage 0');
+    rerender(<StationPlanet {...props} roomMode planet={{...planet,title:'Einkauf'} as DemoPlanet}/>);
+    expect(screen.getByTestId('room-mode')).toHaveTextContent('Beispielwerte');
+    rerender(<StationPlanet {...props} roomMode planet={{...planet,title:'Backstube'} as DemoPlanet} snapshot={{calendar:{status:'error',events:[]},mail:{status:'ok',items:[]}} as unknown as TodaySnapshot}/>);
+    expect(screen.getByTestId('room-mode')).toHaveTextContent('nicht lesbar');
+  });
 });
