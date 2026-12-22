@@ -133,31 +133,26 @@ test('ein Auftrag läuft durch vier Räume, jeder Haken kommt auf dem Server an'
   // Die Anzeige wechselt mit der Uhrzeit durch das Team, der Hinweistext nennt alle.
   await expect(page.getByTestId('deck-team')).toHaveAttribute('title', /Jonas.*Tarek/);
   await enter(page, 'Events & Catering');
-  for (const [mode, act, id, next] of [['resonanz', /Angebot Studio Nordbahnhof/, 't1', 'Küche'], ['tagesfluss', '', 'nordbahnhof-kueche', 'Einkauf'], ['versorgung', 'Abhaken', 'nordbahnhof-einkauf', 'Buchhaltung'], ['klarheit', 'Freigeben', 't5', null]] as const) {
+  for (const [mode, act, id, next] of [['resonanz', 'Erledigt', 't1', 'Küche'], ['tagesfluss', 'Erledigt', 'nordbahnhof-kueche', 'Einkauf'], ['versorgung', 'Erledigt', 'nordbahnhof-einkauf', 'Buchhaltung'], ['klarheit', 'Freigeben', 't5', null]] as const) {
     await expect(room(page)).toHaveAttribute('data-mode', mode);
+    // Die Küche hat eine Terrasse mit mehreren Räumen, alle anderen stehen gleich im Raum.
+    if (mode === 'tagesfluss') await page.getByTestId('world-backstube').click();
+    await expect(page.getByTestId('world-paper')).toBeVisible();
+    await page.waitForTimeout(1300);
     await shoot(page, `raum-${mode}`);
-    if (mode === 'tagesfluss') {
-      // Die Küche ist eine eigene Welt: Ort anklicken, erledigen, weitergehen.
-      await page.getByTestId('world-backstube').click();
-      await expect(page.getByTestId('world-paper')).toContainText('40 Portionen');
-      await page.getByRole('button', { name: 'Erledigt' }).click();
-      await expect.poll(() => tasks.find((t) => t.id === id)!.status).toBe('done');
-      await page.keyboard.press('Escape');
-      await page.getByRole('button', { name: /Weiter: Einkauf/ }).click();
-      continue;
-    }
-    const stage = (await room(page).boundingBox())!, dock = (await page.getByTestId('os-dock').boundingBox())!;
-    expect(stage.x >= 0 && stage.y >= 40 && stage.x + stage.width <= 1280 && stage.y + stage.height <= 800).toBe(true);
-    expect(stage.y + stage.height <= dock.y + 12).toBe(true);
-    // Nichts verrutscht: Kein Rahmen darf durch Fokus oder Klick gescrollt sein.
-    expect(await page.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => (e.scrollLeft || e.scrollTop) && getComputedStyle(e).overflow === 'hidden').map((e) => e.className))).toEqual([]);
-    if (mode === 'klarheit') await expect(room(page)).toContainText('Freigabe Angebot Nordbahnhof');
-    await room(page).getByRole('button', { name: act }).click();
-    await expect(page.locator('.droom__trail li[data-here]')).toHaveAttribute('data-done', 'true');
-    expect(tasks.find((t) => t.id === id)!.status).toBe('done');
+    expect([mode, await clashes(page)]).toEqual([mode, []]);
+    // Jedes Bild ist wirklich da.
+    expect(await page.locator('.wplace__view > img').evaluateAll((els) => els.filter((e) => !(e as HTMLImageElement).naturalWidth).map((e) => e.getAttribute('src')))).toEqual([]);
+    await page.getByTestId('world-paper').getByRole('button', { name: act }).click();
+    await expect.poll(() => tasks.find((t) => t.id === id)!.status).toBe('done');
+    await expect(page.locator('.wplace__trail li[data-here]')).toHaveAttribute('data-done', 'true');
+    await page.getByTestId('paper-more').or(page.getByTestId('thing-tisch')).first().click();
+    await page.waitForTimeout(1300);
+    await shoot(page, `raum-${mode}-tisch`);
+    expect([mode, 'tisch', await clashes(page)]).toEqual([mode, 'tisch', []]);
     if (next) await page.getByRole('button', { name: new RegExp(`Weiter: ${next}`) }).click();
   }
-  await expect(page.locator('.droom__trail li[data-done]')).toHaveCount(4);
+  await expect(page.locator('.wplace__trail li[data-done]')).toHaveCount(4);
   await shoot(page, 'fertig');
 });
 
@@ -234,12 +229,13 @@ test('eine echte Firma sieht weder Raum-Modi noch Beispielwerte', async ({ page 
 });
 
 /** Was sich im Raum gegenseitig verdeckt. */
-const clashes = (page: Page) => page.locator('.wplace__tag, .wplace__note, .wplace__sheet, .wplace__head, .wplace__foot, .cdeck__bar, [data-testid="world-planet-close"]').evaluateAll((els) => {
+const clashes = (page: Page) => page.locator('.wplace__tag, .wplace__note, .wplace__sheet, .wplace__card, .wplace__cards button, .wplace__head, .wplace__foot, .cdeck__bar, [data-testid="world-planet-close"]').evaluateAll((els) => {
   const box = els.map((e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, name: (e.textContent ?? '').slice(0, 24) }; }).filter((x) => x.r > x.l);
   return box.flatMap((a, i) => box.slice(i + 1).filter((b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1).map((b) => `${a.name} / ${b.name}`));
 });
 
 test('Welt der Küche: Orte sind frei, erreichbar und führen mit einem Klick zur Sache', async ({ page }) => {
+  test.setTimeout(120_000);
   await open(page, 'demo.saimor.xyz', { demoUser: true });
   await skipTour(page);
   await enter(page, 'Küche & Backstube');
@@ -253,11 +249,21 @@ test('Welt der Küche: Orte sind frei, erreichbar und führen mit einem Klick zu
     expect([w, bad]).toEqual([w, []]);
     for (const spot of ['backstube', 'vorrat', 'kuehlraum']) {
       await page.getByTestId(`world-${spot}`).click();
-      if (spot === 'backstube') await page.waitForTimeout(1300);
-      const sheet = (await page.getByTestId(spot === 'backstube' ? 'world-paper' : 'world-sheet').boundingBox())!, dock = (await page.locator('.cdeck__bar').boundingBox())!;
-      if (w === 1530 || spot === 'backstube') await shoot(page, `welt-${w}-${spot}`);
-      if (spot === 'backstube') expect([w, await clashes(page)]).toEqual([w, []]);
+      await page.waitForTimeout(1300);
+      const sheet = (await page.getByTestId('world-paper').boundingBox())!, dock = (await page.locator('.cdeck__bar').boundingBox())!;
+      await shoot(page, `welt-${w}-${spot}`);
+      expect([w, spot, await clashes(page)]).toEqual([w, spot, []]);
       expect([w, spot, sheet.x >= 0 && sheet.y >= 0 && sheet.x + sheet.width <= w && sheet.y + sheet.height <= Math.max(dock.y + 1, 0)]).toEqual([w, spot, true]);
+      if (spot === 'backstube') {
+        // Am Tisch: heran, Karten liegen frei, alles bleibt erreichbar.
+        await page.getByTestId('paper-more').click();
+        await page.waitForTimeout(1500);
+        await shoot(page, `tisch-${w}`);
+        expect([w, 'tisch', await clashes(page)]).toEqual([w, 'tisch', []]);
+        expect(await page.getByTestId('world-desk').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(8);
+        await page.keyboard.press('Escape');
+        await expect(page.getByTestId('world-paper')).toBeVisible();
+      }
       await page.keyboard.press('Escape');
       await expect(page.getByTestId(`world-${spot}`)).toBeFocused();
     }
@@ -265,20 +271,27 @@ test('Welt der Küche: Orte sind frei, erreichbar und führen mit einem Klick zu
   await page.setViewportSize({ width: 1530, height: 730 });
   // Die Dinge im Bild selbst sind anfassbar: Ofen, Vorratsregal, Kühltür.
   for (const [thing, x, y, says] of [['ofen', 180, 500, 'Ofen'], ['regal', 900, 600, 'Vorratskammer'], ['tuer', 1200, 480, 'Kühlraum']] as const) {
-    await page.waitForTimeout(1200);
+    // Erst klicken, wenn die Kamera steht.
+    await expect.poll(() => page.locator('.wplace__view').first().evaluate((e) => [getComputedStyle(e).scale, e.getAnimations().length].join())).toBe('none,0');
     const view = (await page.locator('.wplace__view').first().boundingBox())!;
     await page.mouse.move(view.x + (x / 1672) * view.width, view.y + (y / 941) * view.height);
     if (thing === 'ofen') { await page.waitForTimeout(400); await shoot(page, 'welt-zeigen'); }
     await page.mouse.down(); await page.mouse.up();
     await expect(page.getByTestId('world-sheet').locator('header')).toContainText(says);
+    if (thing !== 'ofen') { await page.waitForTimeout(1300); await shoot(page, `welt-${thing}`); expect(await clashes(page)).toEqual([]); }
     if (thing === 'ofen') {
       await page.waitForTimeout(1200); await shoot(page, 'welt-ofen');
       expect(await clashes(page)).toEqual([]);
       await page.getByTestId('thing-tisch').click();
-      await expect(page.getByTestId('world-sheet').locator('header')).toContainText('Arbeitstisch');
+      await expect(page.getByTestId('desk-card')).toBeVisible();
+      await page.getByTestId('card-unterlagen').click();
+      await page.waitForTimeout(900); await shoot(page, 'tisch-karte');
     }
     await page.keyboard.press('Escape');
-    if (thing === 'ofen') { await expect(page.getByTestId('world-paper')).toBeVisible(); await page.getByTestId('thing-raus').click(); }
+    await expect(page.getByTestId('world-paper')).toBeVisible();
+    await page.getByTestId('thing-raus').click();
+    // Der verlassene Raum darf dem nächsten Klick nicht im Weg liegen.
+    expect(await page.locator('.wplace__in').evaluateAll((els) => els.filter((e) => getComputedStyle(e).pointerEvents !== 'none').length)).toBe(0);
   }
   await page.getByTestId('world-planet-close').click();
   await expect(room(page)).toHaveCount(0);

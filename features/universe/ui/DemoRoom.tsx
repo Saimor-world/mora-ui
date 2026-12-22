@@ -11,6 +11,7 @@ import { stripFiktiv } from '@/lib/demo/morgenrot/stripFiktiv';
 import { dayParts, isApproval, partOf, roomModeFor, type RoomMode } from '@/lib/demo/roomMode';
 import { useDayActions } from '@/lib/lea/useDayActions';
 import { useWorld } from '@/lib/lea/useWorld';
+import { sceneFor } from '@/lib/demo/scenes';
 import { universeNavigationScope } from '@/lib/lea/universeFocus';
 import type { WorldTask } from '@/lib/lea/world';
 import { isoDay } from '@/lib/mora/localMind';
@@ -23,22 +24,13 @@ export type View = 'raum' | 'werkstatt' | 'gedaechtnis';
 export type Task = WorldTask & { in_case?: boolean; department_id?: string | null };
 const clean = (s: string) => (stripFiktiv(s) || s).replace(/(\d) (?=[%€])/g, '$1\u00a0');
 const ask = (text: string) => { const st = useOsShellStore.getState(); st.setMoraDraft(text); st.setMoraOpen(true); };
-const NAMES: Record<RoomMode, [string, string]> = {
-  tagesfluss: ['Tagesfluss', 'Vom Morgen bis zum Abend'],
-  resonanz: ['Resonanz', 'Wer gerade auf Antwort wartet'],
-  versorgung: ['Versorgung', 'Was da ist und was knapp wird'],
-  klarheit: ['Klarheit', 'Eine Entscheidung nach der anderen'],
-};
-/** Bestand gibt es in CORE noch nicht: feste Beispielwerte, auf der Fläche so beschriftet. */
-const STOCK = [['Espresso', 32, /espresso|kaffee/i], ['Hafermilch', 44, /hafer/i], ['Mehl', 78, /mehl/i], ['Becher', 86, /becher/i]] as const;
-
 /**
  * Ein Raum der Demo: groß, ruhig, genau ein Thema (Idee: Head), im Inneren des Planeten.
  * Alles kommt aus den Daten der Firma; Abhaken geht über dieselben Aktionen wie Pult und Heute.
  */
-export function DemoRoom({ planet, planets, snapshot, onPlanet, onDoc, onMail, onAll }: {
+export function DemoRoom({ planet, planets, snapshot, onLeave = () => undefined, onPlanet, onDoc, onMail, onAll }: {
   planet: DemoPlanet; planets: DemoPlanet[]; snapshot?: TodaySnapshot | null;
-  onPlanet: (id: string) => void; onDoc: (folderId: string, docId: string, el: Element) => void; onMail: (id: string) => void; onAll: () => void;
+  onPlanet: (id: string) => void; onDoc: (folderId: string, docId: string, el: Element) => void; onMail: (id: string) => void; onAll: () => void; onLeave?: () => void;
 }) {
   const title = clean(planet.title), mode = roomModeFor(title);
   const [view, setView] = useState<View>('raum');
@@ -46,10 +38,8 @@ export function DemoRoom({ planet, planets, snapshot, onPlanet, onDoc, onMail, o
   const day = useDayActions(world.companyId ?? null);
   // Was man hier gerade abgehakt hat, bleibt sichtbar und lässt sich zurücknehmen.
   const [touched, setTouched] = useState<string[]>([]);
-  const [failed, setFailed] = useState<string | null>(null);
   const toggle = async (t: Task) => {
     const ok = await day.setDone(t, t.status !== 'done');
-    setFailed(ok ? null : t.id);
     if (ok) setTouched((x) => [...x, t.id]);
     return ok;
   };
@@ -70,20 +60,31 @@ export function DemoRoom({ planet, planets, snapshot, onPlanet, onDoc, onMail, o
     const time = String(meta.time ?? start.slice(11, 16)).slice(0, 5);
     return date ? [{ id: s.id, title: s.name, date, time: /^\d\d:\d\d$/.test(time) ? time : undefined, department_id: (meta.department_id as string | undefined) ?? null }] : [];
   }), [world.finder]);
+  // Ohne Abteilung zählt ein Termin nur, wenn der Raum wörtlich im Titel steht („Frühschicht Gastraum & Backstube“). Sonst wird nichts geraten.
+  const words = title.toLowerCase().split(/[^a-zäöüß]+/).filter((w) => w.length > 4);
+  const isHere = (e: TodayCalendarEvent) => (e.department_id ? e.department_id === planet.id : (e.title ?? '').toLowerCase().split(/[^a-zäöüß]+/).some((w) => words.includes(w)));
   const booked = calOk ? snapshot!.calendar.events : [];
-  const events = [...booked, ...entries.filter((e) => !booked.some((b) => b.id === e.id || (b.title === e.title && b.date === e.date)))].filter((e) => e.department_id === planet.id && e.date === today);
-  const here = [...new Set(mine.filter((t) => t.status === 'in_progress' && t.assignee).map((t) => t.assignee!))];
+  const events = [...booked, ...entries.filter((e) => !booked.some((b) => b.id === e.id || (b.title === e.title && b.date === e.date)))].filter((e) => isHere(e) && e.date === today);
 
   const notDocs = new Set([...all, ...entries].map((t) => t.id));
+  // Wächter und Meldungen der Nachtwache sind keine Unterlagen, und dieselbe Unterlage liegt nur einmal da.
+  for (const p of world.finder) for (const m of p.moons) for (const s of m.stars) if (String((s.raw as { type?: string }).type ?? '').startsWith('nightwatch')) notDocs.add(s.id);
+  const once = new Set<string>();
   const { carried, carry } = useCarried();
   const trail = caseTrail(planets.map((p) => ({ id: p.id, title: clean(p.title) })), all, mails, carried);
   const at = trail.findIndex((s) => s.place.id === planet.id);
   const step = trail[at], next = trail[at + 1];
-  const [name, sub] = NAMES[mode];
 
-  if (view === 'raum' && hasWorld(title)) return (
-    <World planetId={planet.id} title={title} mode={mode} trail={trail} at={at} tasks={shown(mine)} events={calOk || events.length ? events : null}
-      docs={planet.moons.flatMap((m) => m.files.filter((f) => !notDocs.has(f.id)).map((f) => ({ id: f.id, name: clean(f.name), folder: m.id, shelf: m.title })))}
+  const homeOf = (t: Task) => clean(planets.find((p) => p.id === t.department_id)?.title ?? '');
+  // Freigaben landen in der Buchhaltung, auch wenn die Aufgabe in einem anderen Raum liegt.
+  const onTable = mode === 'klarheit' ? [...all.filter(isApproval), ...mine.filter((t) => !isApproval(t))] : mine;
+  // Post ohne Abteilung geht nicht verloren: Sie liegt dort, wo mit Gästen gesprochen wird.
+  const mailsHere = mails.filter((m) => m.department_id === planet.id || (!m.department_id && mode === 'resonanz')).map((m) => ({ ...m, from: senderName(m.from || m.from_addr || '') || 'unbekannt', lost: !m.department_id }));
+  if (view === 'raum') return (
+    <World scene={hasWorld(title) ? undefined : sceneFor(title)} mails={mailsHere} mailOk={mailOk || mode !== 'resonanz'} onMail={onMail} onLeave={onLeave} onPlace={onPlanet}
+      roomOf={(t) => (t.department_id && t.department_id !== planet.id ? homeOf(t) : '')}
+      planetId={planet.id} title={title} mode={mode} trail={trail} at={at} tasks={shown(onTable)} events={calOk || events.length ? events : null}
+      docs={planet.moons.flatMap((m) => m.files.filter((f) => { const key = `${m.id}|${clean(f.name)}`; return !notDocs.has(f.id) && !once.has(key) && Boolean(once.add(key)); }).map((f) => ({ id: f.id, name: clean(f.name), folder: m.id, shelf: m.title })))}
       onToggle={toggle} onDoc={onDoc} onAll={onAll} onView={setView} ask={ask} clean={clean}
       onNext={next && step ? () => { carry(step.mode); onPlanet(next.place.id); } : null} />
   );
@@ -97,188 +98,24 @@ export function DemoRoom({ planet, planets, snapshot, onPlanet, onDoc, onMail, o
           </button>
           <div className="droom__title">
             <h2 tabIndex={-1} data-testid="dept-heading">{title}</h2>
-            <p>{view === 'raum' ? sub : view === 'werkstatt' ? 'In Ruhe an einem Stück arbeiten' : 'Was die Firma weiß, und wo es wirkt'}{here.length && view === 'raum' ? <span> · Gerade dran: {here.join(', ')}</span> : null}</p>
+            <p>{view === 'werkstatt' ? 'In Ruhe an einem Stück arbeiten' : 'Was die Firma weiß, und wo es wirkt'}</p>
           </div>
           <nav className="droom__tabs" aria-label="Ansicht">
-            <button type="button" aria-pressed={view === 'raum'} onClick={() => setView('raum')}>{name}</button>
+            <button type="button" onClick={() => setView('raum')}>Raum</button>
             <button type="button" aria-pressed={view === 'werkstatt'} onClick={() => setView('werkstatt')}><Feather size={14} aria-hidden /> Werkstatt</button>
             <button type="button" aria-pressed={view === 'gedaechtnis'} onClick={() => setView('gedaechtnis')}><BookOpen size={14} aria-hidden /> Gedächtnis</button>
             <button type="button" onClick={onAll} title="Alle Aufgaben, Termine, Post und Dokumente"><LayoutGrid size={14} aria-hidden /> Alles</button>
           </nav>
         </header>
 
-        {trail.length && view === 'raum' ? (
-          <section className="droom__trail" data-testid="case-trail" aria-label={`Vorgang ${CASE_NAME}`}>
-            <span className="droom__case"><small>Ein Auftrag, vier Räume</small><b>{CASE_NAME}</b></span>
-            <ol>
-              {trail.map((s) => (
-                <li key={s.mode} data-done={s.done ? 'true' : undefined} data-here={s.place.id === planet.id ? 'true' : undefined}>
-                  <button type="button" aria-current={s.place.id === planet.id ? 'step' : undefined} onClick={() => { if (s.place.id !== planet.id) onPlanet(s.place.id); }} title={s.task ? `${s.place.title}: ${s.task.title}` : s.place.title}>
-                    <i aria-hidden>{s.done ? <Check size={12} /> : null}</i>{s.label}
-                  </button>
-                </li>
-              ))}
-            </ol>
-            {step && next ? (
-              <button type="button" className="droom__go" data-testid="case-next" onClick={() => { carry(step.mode); onPlanet(next.place.id); }}>Weiter: {next.place.title} <ArrowRight size={14} aria-hidden /></button>
-            ) : null}
-          </section>
-        ) : null}
-
         <div className="droom__body" key={view}>
-          {view === 'werkstatt' ? <Workshop planet={planet} title={title} skip={notDocs} /> : view === 'gedaechtnis' ? (
+          {view === 'werkstatt' ? <Workshop planet={planet} title={title} skip={notDocs} /> : (
             <Memory planet={planet} planets={planets} skip={notDocs} onPlanet={onPlanet} onDoc={onDoc} />
-          ) : mode === 'tagesfluss' ? <>
-            <DayFlow events={events} known={calOk || events.length > 0} />
-            <Pebbles tasks={shown(mine)} failed={failed} onToggle={toggle} />
-          </> : mode === 'resonanz' ? <>
-            <Resonance mails={mails} planetId={planet.id} known={mailOk} waiting={snapshot?.mail?.understanding?.items ?? []} onMail={onMail} />
-            {shown(mine).length ? <Pebbles tasks={shown(mine)} failed={failed} onToggle={toggle} /> : null}
-          </> : mode === 'versorgung' ? <Supply tasks={shown(mine)} failed={failed} onToggle={toggle} />
-            : <Clarity tasks={shown(all.filter(isApproval))} rest={shown(mine.filter((t) => !isApproval(t)))} planets={planets} failed={failed} onToggle={toggle} />}
+          )}
         </div>
       </div>
     </div>
   );
-}
-
-type Act = { failed: string | null; onToggle: (t: Task) => void };
-
-/** Aufgaben als Kiesel: ein Klick hakt ab, ein zweiter holt zurück. */
-function Pebbles({ tasks, failed, onToggle }: { tasks: Task[] } & Act) {
-  if (!tasks.length) return <p className="droom__calm">Hier ist nichts offen.</p>;
-  return (
-    <ul className="droom__pebbles" data-testid="room-tasks">
-      {tasks.map((t) => {
-        const done = t.status === 'done';
-        return <li key={t.id}><button type="button" data-done={done ? 'true' : undefined} data-case={t.in_case ? 'true' : undefined} onClick={() => onToggle(t)} aria-pressed={done} title={done ? 'Wieder öffnen' : 'Abhaken'}>
-          <i aria-hidden>{done ? <RotateCcw size={12} /> : <Check size={12} />}</i><span>{clean(t.title)}</span>
-          <small>{failed === t.id ? 'nicht gespeichert' : done ? 'erledigt' : t.assignee}</small>
-        </button></li>;
-      })}
-    </ul>
-  );
-}
-
-const X0 = 70, W = 860, FROM = 6, TO = 21;
-const point = (time: string) => {
-  const [h, m] = time.split(':').map(Number);
-  const t = Math.min(1, Math.max(0, (h + (m || 0) / 60 - FROM) / (TO - FROM)));
-  return { x: X0 + W * t, y: 150 * (1 - t) ** 2 - 2 * t * (1 - t) * 70 + 150 * t ** 2 };
-};
-
-/** Der Tag als Bogen: Termine sitzen dort, wo sie wirklich liegen, die Sonne steht auf jetzt. */
-function DayFlow({ events, known }: { events: TodayCalendarEvent[]; known: boolean }) {
-  const now = new Date(), clock = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-  const parts = dayParts(events, isoDay(now)), timed = parts.flatMap((p) => p.items).filter((e) => e.time), sun = point(clock);
-  return (
-    <section className="droom__day" aria-label="Tageslauf">
-      <svg viewBox="0 0 1000 170" aria-hidden>
-        <path d={`M ${X0} 150 Q ${X0 + W / 2} -70 ${X0 + W} 150`} />
-        {timed.map((e) => { const p = point(e.time!); return <circle key={e.id} cx={p.x} cy={p.y} r="7" data-past={e.time! < clock ? 'true' : undefined} />; })}
-        <g className="droom__sun"><circle cx={sun.x} cy={sun.y} r="24" /><circle cx={sun.x} cy={sun.y} r="13" /><text x={sun.x} y={sun.y + 44} textAnchor="middle">{clock}</text></g>
-      </svg>
-      <ol>
-        {parts.map((p, i) => (
-          <li key={p.id} data-now={i === partOf(clock) ? 'true' : undefined}>
-            <h3>{p.label}{i === partOf(clock) ? <small>jetzt</small> : null}</h3>
-            {!known ? <p>Kalender gerade nicht lesbar</p> : p.items.length ? p.items.map((e) => <div key={e.id}><time>{e.time ?? 'heute'}</time><span>{clean(e.title)}</span></div>) : <p>Luft zum Atmen</p>}
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
-/** Gespräche als Blasen: Je dringender, desto größer und wärmer. */
-function Resonance({ mails, planetId, known, waiting, onMail }: { mails: TodayMailItem[]; planetId: string; known: boolean; waiting: { id?: string | null; category: string }[]; onMail: (id: string) => void }) {
-  const own = mails.filter((m) => m.department_id === planetId);
-  // Post ohne Zuordnung geht nicht verloren: Sie zeigt sich, wenn der Raum sonst leer wäre.
-  const loose = mails.filter((m) => !m.department_id);
-  const open = own.length ? own : loose;
-  const warm = (m: TodayMailItem) => waiting.some((w) => w.id === m.id && w.category === 'needs_you');
-  const list = [...open].sort((a, b) => Number(warm(b)) - Number(warm(a)) || Number(a.read ?? false) - Number(b.read ?? false)).slice(0, 5);
-  const [picked, pick] = useState<string | null>(null);
-  const mail = list.find((m) => m.id === picked) ?? list[0];
-  if (!mail) return <p className="droom__calm">{known ? 'Gerade wartet kein Gespräch.' : 'Post gerade nicht lesbar.'}</p>;
-  return (
-    <section className="droom__talks" aria-label="Gespräche">
-      <div className="droom__bubbles" data-count={list.length}>
-        {list.map((m) => (
-          <button key={m.id} type="button" aria-pressed={m.id === mail.id} data-warm={warm(m) ? 'true' : undefined} data-read={m.read ? 'true' : undefined} onClick={() => pick(m.id)}>
-            <small>{warm(m) ? 'Braucht dich' : m.read ? 'Gelesen' : 'Neu'}</small><b>{clean(m.subject || 'Ohne Betreff')}</b>
-          </button>
-        ))}
-      </div>
-      <article className="droom__letter">
-        <small>{clean(senderName(mail.from || mail.from_addr || 'Nachricht'))}{own.length ? '' : ' · noch keinem Raum zugeordnet'}</small>
-        <h3>{clean(mail.subject || 'Ohne Betreff')}</h3>
-        {mail.snippet ? <p>{mail.snippet}</p> : null}
-        <div>
-          <button type="button" className="droom__go" onClick={() => ask(`Schreib mir einen kurzen, freundlichen Antwortentwurf auf „${mail.subject || 'die letzte Nachricht'}“.`)}>Antwort entwerfen</button>
-          <button type="button" className="droom__soft" onClick={() => onMail(mail.id)}>Ganz lesen</button>
-        </div>
-      </article>
-    </section>
-  );
-}
-
-/** Vorräte als Gefäße. Die Füllstände sind Beispielwerte, die Aufgaben darunter sind echt. */
-function Supply({ tasks, failed, onToggle }: { tasks: Task[] } & Act) {
-  const used = new Set<string>();
-  // Nennt eine Aufgabe mehrere Waren, gehört sie zur zuerst genannten.
-  const home = (t: Task) => STOCK.map(([name, , re]) => ({ name, at: t.title.search(re) })).filter((x) => x.at >= 0).sort((a, b) => a.at - b.at)[0]?.name;
-  const vessels = STOCK.map(([name, level]) => {
-    const task = tasks.find((t) => home(t) === name);
-    if (task) used.add(task.id);
-    return { name, level, task };
-  });
-  const rest = tasks.filter((t) => !used.has(t.id));
-  return <>
-    <section className="droom__supply" aria-label="Vorräte, Beispielwerte">
-      <ul>
-        {vessels.map(({ name, level, task }) => {
-          const done = task?.status === 'done';
-          return <li key={name} data-low={level < 50 && !done ? 'true' : undefined}>
-            <span className="droom__vessel" style={{ ['--level' as string]: `${level}%` } as React.CSSProperties}><i aria-hidden /><b>{level} %</b></span>
-            <h3>{name}</h3>
-            {task ? <>
-              <p>{failed === task.id ? 'Nicht gespeichert, bitte nochmal' : clean(task.title)}</p>
-              <button type="button" className={done ? 'droom__soft' : 'droom__go'} onClick={() => onToggle(task)}>{done ? 'Erledigt · zurück' : isApproval(task) ? 'Freigeben' : 'Abhaken'}</button>
-            </> : <p>{level < 50 ? 'Wird knapp, noch keine Aufgabe' : 'Reicht gerade'}</p>}
-          </li>;
-        })}
-      </ul>
-      <small>Füllstände sind Beispielwerte</small>
-    </section>
-    {rest.length ? <Pebbles tasks={rest} failed={failed} onToggle={onToggle} /> : null}
-  </>;
-}
-
-/** Freigaben der ganzen Firma, einzeln. „Freigeben“ hakt die Aufgabe ab, mehr passiert nicht. */
-function Clarity({ tasks, rest, planets, failed, onToggle }: { tasks: Task[]; rest: Task[]; planets: DemoPlanet[] } & Act) {
-  const [i, go] = useState(0);
-  const t = tasks.length ? tasks[((i % tasks.length) + tasks.length) % tasks.length] : null;
-  const from = t ? planets.find((p) => p.id === t.department_id) : null, done = t?.status === 'done';
-  return <>
-    <section className="droom__choice" aria-label="Entscheidungen">
-      {t ? <>
-        <div className="droom__count">
-          {tasks.length > 1 ? <button type="button" aria-label="Vorherige Entscheidung" onClick={() => go(i - 1)}><ChevronLeft size={18} /></button> : null}
-          <span>{tasks.length > 1 ? `Entscheidung ${tasks.indexOf(t) + 1} von ${tasks.length}` : 'Eine Entscheidung'}</span>
-          {tasks.length > 1 ? <button type="button" aria-label="Nächste Entscheidung" onClick={() => go(i + 1)}><ChevronRight size={18} /></button> : null}
-        </div>
-        <h3>{clean(t.title)}</h3>
-        <p>{failed === t.id ? 'Konnte nicht gespeichert werden. Bitte nochmal versuchen.' : done ? 'Freigegeben. Du kannst es noch zurücknehmen.' : from ? `Kommt aus ${clean(from.title)}` : 'Wartet auf dich'}</p>
-        <div className="droom__acts">
-          <button type="button" className={done ? 'droom__soft' : 'droom__go'} onClick={() => onToggle(t)}>{done ? 'Zurücknehmen' : 'Freigeben'}</button>
-          {tasks.length > 1 ? <button type="button" className="droom__soft" onClick={() => go(i + 1)}>{done ? 'Nächste' : 'Später'}</button> : null}
-          {!done ? <button type="button" className="droom__soft" onClick={() => ask(`Prüf bitte kritisch und ehrlich: „${clean(t.title)}“. Was spricht dafür, was dagegen?`)}>MÔRA prüfen lassen</button> : null}
-        </div>
-      </> : <><h3>Alles entschieden</h3><p>Hier wartet nichts auf dich.</p></>}
-    </section>
-    {rest.length ? <Pebbles tasks={rest} failed={failed} onToggle={onToggle} /> : null}
-  </>;
 }
 
 const useDoc = (id: string | null) => useQuery({ queryKey: ['work-node', universeNavigationScope(), id], queryFn: () => fetchNodeDetails(id!), enabled: Boolean(id), staleTime: 30_000 });

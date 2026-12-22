@@ -7,10 +7,13 @@
 .wplace[data-near] .wplace__view { scale: 1.5; }
 /* Hineingehen: die Kamera fährt auf den Ort zu, dabei öffnet sich der Raum. */
 .wplace[data-inside] .wplace__view { scale: 1.9; } .wplace .wplace__in .wplace__view { scale: 1.08; transform-origin: 50% 60%; } .wplace .wplace__in[data-on] .wplace__view { scale: 1; }
-.wplace__in { opacity: 0; visibility: hidden; transition: opacity .55s, visibility 0s .55s; } .wplace__in[data-on] { opacity: 1; visibility: visible; transition: opacity .6s .35s, visibility 0s .35s; }
+/* Ein Raum, den man gerade verlässt, blendet nur noch aus und fängt keine Klicks mehr ab. */
+.wplace__in { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .55s, visibility 0s .55s; } .wplace__in[data-on] { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .6s .35s, visibility 0s .35s; }
 .wplace__in .wplace__fire { left: 9.6%; top: 43%; width: 10%; height: 16%; }
+.wplace__in .wplace__cold { left: 56%; top: 23%; width: 6.2%; height: 19%; border-radius: 10%; }
+.wplace__note > img { float: right; height: 84px; margin: -4px -4px 4px 10px; image-rendering: pixelated; }
 /* Das Aufgabenblatt steht auf dem bemehlten Tisch. */
-.wplace__note { position: absolute; z-index: 2; left: clamp(190px, calc(50cqw - .02 * var(--sw)), calc(100cqw - 190px)); top: calc(50cqh + .205 * var(--sh)); translate: -50% -100%; rotate: -1.2deg; width: min(330px, 88cqw); padding: 18px 22px 18px; border-radius: 5px 7px 4px 8px; background: linear-gradient(168deg, #fffdf8, #fbf0df); box-shadow: 0 2px 0 #e7d5bb, 0 26px 26px -16px rgba(50, 22, 8, .75), 0 6px 14px -4px rgba(50, 22, 8, .4); animation: wplace-sheet .5s .6s cubic-bezier(.2, .8, .2, 1) both; }
+.wplace__note { position: absolute; z-index: 2; left: clamp(190px, calc(50cqw + (var(--x) - .5) * var(--sw)), calc(100cqw - 190px)); top: calc(50cqh + (var(--y) - .5) * var(--sh)); translate: -50% -100%; rotate: -1.2deg; width: min(330px, 88cqw); padding: 18px 22px 18px; border-radius: 5px 7px 4px 8px; background: linear-gradient(168deg, #fffdf8, #fbf0df); box-shadow: 0 2px 0 #e7d5bb, 0 26px 26px -16px rgba(50, 22, 8, .75), 0 6px 14px -4px rgba(50, 22, 8, .4); animation: wplace-sheet .5s .6s cubic-bezier(.2, .8, .2, 1) both; }
 .wplace__note h3 { font: italic 500 23px/1.2 var(--sa-font-display, serif); overflow-wrap: anywhere; } .wplace .wplace__note p { margin-top: 5px; font-size: 14px; color: var(--mute); } .wplace .wplace__note p[role='alert'] { color: #a02c1c; font-weight: 600; } .wplace__note .wplace__acts { margin-top: 12px; }
 /* Das Bild lebt: das Feuer flackert, über dem Tisch steigt Dampf, durch die Kühltür kommt kaltes Licht. */
 .wplace__view em { position: absolute; z-index: 1; pointer-events: none; }
@@ -27,6 +30,28 @@
 .wplace__tag { position: absolute; z-index: 2; left: clamp(70px, calc(50cqw + (var(--x) - .5) * var(--sw)), calc(100cqw - 76px)); top: calc(50cqh + (var(--y) - .5) * var(--sh)); display: grid; min-height: 44px; padding: 6px 16px 7px; border: 0; border-radius: 18px 15px 20px 16px; text-align: center; translate: -50% -50%; background: var(--paper); box-shadow: 0 12px 26px -12px rgba(30, 12, 10, .8); animation: wplace-in .4s .7s ease both; }
 .wplace .wplace__tag b { font: italic 500 17px/1.2 var(--sa-font-display, serif); white-space: nowrap; } .wplace__tag small { font-size: 12.5px; font-weight: 500; color: var(--mute); white-space: nowrap; }
 html .ws-world .wplace .wplace__tag[aria-pressed='true'] { color: #fff; background: var(--go); } .wplace__tag[aria-pressed='true'] small { color: #ffeadd; }
+/* Tafeln im Raum: das Wichtigste steht da, bevor man etwas anfasst. */
+.wplace__tag[data-lines] { width: 236px; padding: 9px 15px 11px; text-align: left; border-radius: 9px 7px 10px 8px; } .wplace__tag[data-lines] > small { margin-bottom: 4px; }
+.wplace__tag > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 0; border-top: 1px solid rgba(120, 72, 52, .16); font-size: 13px; font-weight: 500; } .wplace__tag time { margin-right: 8px; font-weight: 700; color: var(--go); }
+html .ws-world .wplace .wplace__tag[aria-pressed='true'] time { color: #fff; }
+.wplace .wplace__soon { margin-top: 10px; } .wplace__soon li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-top: 1px solid rgba(120, 72, 52, .16); font-size: 13.5px; } .wplace__soon span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .wplace__soon small { flex: none; font-size: 13px; color: var(--mute); }
+/* Am Tisch: die Kamera beugt sich über die Platte, die Karten liegen auf dem Holz. */
+.wplace[data-desk] .wplace__in[data-on] .wplace__view { scale: 2.5; transform-origin: 41% 74%; } .wplace[data-desk] .wplace__in { pointer-events: none; } .wplace__in .wplace__view > img { transition: filter .9s; } .wplace[data-desk] .wplace__in[data-on] .wplace__view > img { filter: blur(1.2px) brightness(.93); }
+/* In der Küche liegt eine eigene Nahaufnahme der Platte bereit. */
+.wplace .wplace__top .wplace__view { scale: 1.12; } .wplace[data-desk] .wplace__top[data-on] .wplace__view { scale: 1; transform-origin: 50% 50%; } .wplace[data-desk] .wplace__top[data-on] .wplace__view > img { filter: none; }
+.wplace .wplace__card p { margin-top: 10px; font-size: 14.5px; line-height: 1.45; color: var(--mute); }
+.wplace__desk { position: absolute; z-index: 3; inset: 92px 24px 92px; display: flex; flex-wrap: wrap; align-items: safe center; align-content: safe center; justify-content: center; gap: 26px 38px; overflow: auto; scrollbar-width: none; perspective: 1400px; }
+.wplace__card, .wplace__cards button { color: var(--ink); background: linear-gradient(168deg, #fffdf8, #fbf0df); box-shadow: 0 2px 0 #e7d5bb, 0 24px 26px -16px rgba(50, 22, 8, .8), 0 6px 14px -4px rgba(50, 22, 8, .4); }
+.wplace__card { width: min(400px, 88cqw); min-height: 260px; padding: 24px 28px 26px; border-radius: 6px 8px 5px 9px; rotate: -1deg; transform-origin: 50% 0; animation: wplace-unfold .6s cubic-bezier(.2, .9, .25, 1.05) both; }
+@keyframes wplace-unfold { from { opacity: 0; transform: rotateX(-88deg); } 40% { opacity: 1; } }
+.wplace__card > small, .wplace__cards small { font-size: 12.5px; font-weight: 600; color: var(--go); } .wplace__card h3 { margin-top: 4px; font: italic 500 28px/1.16 var(--sa-font-display, serif); overflow-wrap: anywhere; } .wplace .wplace__card p[role='alert'] { margin-top: 10px; color: #a02c1c; font-weight: 600; }
+.wplace__card dl { margin: 14px 0 0; } .wplace__card dl div { display: flex; gap: 14px; padding: 7px 0; border-top: 1px solid rgba(120, 72, 52, .16); font-size: 14.5px; } .wplace__card dt { width: 62px; color: var(--mute); } .wplace__card dd { margin: 0; font-weight: 600; }
+.wplace .wplace__card ul { margin-top: 12px; } .wplace__card li { border-top: 1px solid rgba(120, 72, 52, .16); } .wplace__card li > * { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 42px; padding: 6px 0; border: 0; background: none; text-align: left; font-size: 14.5px; } .wplace__card li > button:hover { color: var(--go); } .wplace__card li small { flex: none; font-size: 13px; font-weight: 600; color: var(--mute); }
+.wplace__cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(196px, 1fr)); gap: 18px 20px; width: min(640px, 88cqw); }
+.wplace__cards button { display: grid; align-content: start; gap: 3px; min-height: 96px; padding: 12px 16px 13px; border: 0; border-radius: 5px 7px 4px 8px; text-align: left; transition: translate .2s, rotate .2s; animation: wplace-sheet .45s .35s cubic-bezier(.2, .8, .2, 1) both; }
+.wplace__cards button:nth-child(odd) { rotate: 1.3deg; } .wplace__cards button:nth-child(3n + 2) { rotate: -1.6deg; } .wplace__cards button:nth-child(n + 3) { animation-delay: .45s; } .wplace__cards button:hover { translate: 0 -5px; rotate: 0deg; }
+.wplace .wplace__cards b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font: italic 500 17.5px/1.2 var(--sa-font-display, serif); } .wplace__cards span { font-size: 13px; font-weight: 500; color: var(--mute); } .wplace__cards [data-done] b { text-decoration: line-through; opacity: .6; }
+.wplace .wplace__cards .wplace__rise { grid-column: 1 / -1; justify-self: center; min-height: 44px; padding: 10px 24px; border-radius: 999px; rotate: 0deg; background: var(--paper); }
 .wplace__view img { display: block; width: 100%; height: 100%; object-fit: cover; transition: filter .8s; }
 .wplace__view::after { content: ''; position: absolute; inset: 0; opacity: 0; background: linear-gradient(#1b1238, #3a2148); mix-blend-mode: multiply; transition: opacity .8s; pointer-events: none; }
 /* Wärmeres Licht dort, wo etwas dran ist. */
@@ -48,8 +73,8 @@ html .ws-world .wplace button { color: var(--ink); } html .ws-world .wplace :is(
 .wplace__spot[data-lit] > span { color: #fff; background: var(--go); box-shadow: 0 0 0 6px rgba(255, 214, 150, .45), 0 18px 36px -14px rgba(60, 20, 10, .8); } .wplace__spot[data-lit] small { color: #ffeadd; }
 .wplace__spot > img { width: auto; height: 84px; margin-bottom: -4px; image-rendering: pixelated; }
 
-.wplace__head { position: absolute; left: 50%; top: 14px; translate: -50% 0; padding: 8px 28px 10px; border-radius: 26px 22px 28px 24px; text-align: center; background: var(--paper); box-shadow: 0 16px 34px -20px rgba(20, 10, 20, .8); }
-.wplace__head h2 { font: italic 500 25px/1.15 var(--sa-font-display, serif); white-space: nowrap; } .wplace__head p { font-size: 14px; color: var(--mute); }
+.wplace__head { position: absolute; z-index: 3; left: 50%; top: 12px; translate: -50% 0; display: flex; align-items: center; gap: 14px; width: max-content; max-width: min(560px, calc(100cqw - 400px)); padding: 6px 26px 8px 12px; border-radius: 26px 22px 28px 24px; text-align: left; background: var(--paper); box-shadow: 0 16px 34px -20px rgba(20, 10, 20, .8); }
+.wplace__head h2 { font: italic 500 25px/1.15 var(--sa-font-display, serif); white-space: nowrap; } .wplace .wplace__mora { flex: none; padding: 0; border: 0; background: none; } .wplace__head p { font-size: 14px; line-height: 1.35; color: var(--mute); }
 
 .wplace__sheet { position: absolute; z-index: 3; top: 104px; bottom: 96px; margin-block: auto; height: fit-content; max-height: calc(100cqh - 200px); width: min(410px, 92cqw); overflow: auto; scrollbar-width: thin; padding: 20px 26px 22px; border-radius: 30px 24px 32px 26px; background: #fffaf3; box-shadow: 0 36px 80px -30px rgba(30, 10, 10, .85); animation: wplace-sheet .45s .15s cubic-bezier(.2, .8, .2, 1) both; }
 .wplace__sheet[data-side='right'] { right: max(4cqw, 24px); } .wplace__sheet[data-side='left'] { left: max(14cqw, 24px); }
@@ -66,7 +91,8 @@ html .ws-world .wplace button { color: var(--ink); } html .ws-world .wplace :is(
 
 .wplace__foot { position: absolute; left: 20px; bottom: 18px; display: flex; align-items: center; gap: 6px; padding: 5px 10px 5px 6px; border-radius: 999px; background: var(--paper); box-shadow: 0 16px 34px -18px rgba(20, 10, 20, .8); }
 .wplace__foot button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 13px; border: 0; border-radius: 999px; background: none; white-space: nowrap; } .wplace__foot button:hover { background: rgba(120, 72, 52, .1); }
-.wplace__foot .wplace__mora { padding: 0; } .wplace__trail { display: grid; margin: 0 8px 0 4px; font-size: 12.5px; line-height: 1.3; color: var(--mute); white-space: nowrap; } .wplace__trail b { color: var(--ink); }
+.wplace__trail { display: grid; margin: 0 8px 0 4px; font-size: 12.5px; line-height: 1.3; color: var(--mute); white-space: nowrap; } .wplace__trail b { color: var(--ink); } .wplace .wplace__trail ol { display: flex; gap: 5px; margin: 1px 0 0; padding: 0; list-style: none; }
+.wplace__foot .wplace__trail button { display: grid; place-items: center; width: 24px; min-height: 18px; padding: 0; border: 1px solid rgba(120, 72, 52, .35); border-radius: 9px; } .wplace__trail li[data-here] button { box-shadow: 0 0 0 2px var(--go); } html .ws-world .wplace .wplace__trail li[data-done] button { color: #fff; background: #5d7a4b; border-color: transparent; }
 .wplace__foot [data-testid='case-next'] { border: 1px solid rgba(120, 72, 52, .26); } .wplace__foot [data-lit] { color: #fff; background: var(--go) !important; border-color: transparent !important; } .wplace__foot nav { display: flex; } .wplace__foot nav button { font-weight: 500; color: var(--mute); padding-inline: 10px; }
 
 /* Im Bild gibt es keinen Scheibenrand; der Weg zurück ins Universe bleibt obenauf. */
@@ -74,6 +100,6 @@ html:has(.wplace) :is(.ck-window, .os-brand) { display: none; }
 html:has(.wplace) .ck-top { z-index: 40; pointer-events: none; } html:has(.wplace) .ck-top :is(button, a) { pointer-events: auto; }
 html:has(.wplace) .ck-top .fiktiv-badge { color: #35252b !important; background: rgba(255, 250, 243, .95) !important; border-color: transparent !important; }
 
-@container (max-width: 1100px) { .wplace__foot { bottom: 84px; } .wplace__sheet { bottom: 150px; max-height: calc(100cqh - 254px); } }
-@media (prefers-reduced-motion: reduce) { .wplace, .wplace__sheet, .wplace__view em, .wplace__tag, .wplace__note { animation: none !important; } .wplace__view, .wplace__view :is(img, i), .wplace__spot > span { transition: none; } }
+@container (max-width: 1100px) { .wplace__tag[data-lines] { width: auto; } .wplace__tag > span { display: none; } .wplace__desk { bottom: 150px; } .wplace__foot { bottom: 84px; } .wplace__sheet { bottom: 150px; max-height: calc(100cqh - 254px); } }
+@media (prefers-reduced-motion: reduce) { .wplace, .wplace__sheet, .wplace__view em, .wplace__tag, .wplace__note, .wplace__card, .wplace__cards button { animation: none !important; } .wplace__view, .wplace__view :is(img, i), .wplace__spot > span { transition: none; } }
 html[data-dock]:has(.wplace) .os-shell:is(*)::before, html[data-dock]:has(.wplace) .os-shell:is(*)::after { display: none; }

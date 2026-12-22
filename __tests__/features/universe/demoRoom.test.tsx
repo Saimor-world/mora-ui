@@ -61,41 +61,49 @@ it('hakt mit einem Klick die echte Aufgabe ab und sagt, wenn das nicht klappt', 
 
 it('ordnet Post über die verknüpfte Aufgabe zu und lässt nicht zugeordnete nicht verschwinden', () => {
   const { unmount } = show(0);
+  fireEvent.click(screen.getByTestId('paper-more'));
   expect(screen.queryByText(/noch keinem Raum zugeordnet/)).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Ganz lesen' }));
+  fireEvent.click(screen.getByTestId('card-mail-m1'));
+  expect(screen.getByTestId('desk-card')).toHaveTextContent('Studio Nordbahnhof');
+  fireEvent.click(screen.getByRole('button', { name: 'Lesen' }));
   expect(onMail).toHaveBeenCalledWith('m1');
   unmount();
   delete tasks[0].source;
   show(4);
-  expect(screen.getByText(/noch keinem Raum zugeordnet/)).toBeInTheDocument();
+  fireEvent.click(screen.getByTestId('world-paper').querySelector('button')!);
+  expect(onMail).toHaveBeenCalledTimes(2);
 });
 
-it('legt die Aufgabe an das passende Gefäß und nennt Füllstände Beispielwerte', async () => {
-  show(2);
-  expect(screen.getByText('Füllstände sind Beispielwerte')).toBeInTheDocument();
-  const milk = screen.getByRole('heading', { name: 'Hafermilch' }).closest('li')!;
-  await act(async () => { fireEvent.click(within(milk).getByRole('button', { name: 'Abhaken' })); });
-  expect(setDone).toHaveBeenCalledWith(expect.objectContaining({ id: 'morgenrot-task-nordbahnhof-einkauf' }), true);
-});
-
-it('zeigt immer nur eine Entscheidung, auch aus anderen Räumen', async () => {
+it('legt Freigaben aus allen Räumen auf den Tisch der Buchhaltung', async () => {
   show(3);
-  expect(screen.getByText('Entscheidung 1 von 2')).toBeInTheDocument();
-  expect(screen.queryByText('Freigabe Kaffeelieferung')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Später' }));
-  expect(screen.getByText('Kommt aus Einkauf & Rösterei')).toBeInTheDocument();
+  expect(screen.getByTestId('world-paper')).toHaveTextContent('Freigabe Rabatt Nordbahnhof');
+  fireEvent.click(screen.getByTestId('paper-more'));
+  fireEvent.click(screen.getByTestId('card-e'));
+  expect(screen.getByTestId('desk-card')).toHaveTextContent('Einkauf & Rösterei');
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Freigeben' })); });
   expect(setDone).toHaveBeenCalledWith(expect.objectContaining({ id: 'e' }), true);
+});
+
+it('hat in jeder Abteilung denselben Raumplan, auch in einer fremden Firma', () => {
+  tasks = [{ id: 'x', title: 'Entwurf schicken', status: 'backlog', folder_id: 'fol-design' }];
+  const studio = place('design', 'Gestaltung');
+  const onLeave = jest.fn();
+  render(<QueryClientProvider client={new QueryClient()}><DemoRoom planet={studio} planets={[studio]} snapshot={snap()} onPlanet={onPlanet} onDoc={jest.fn()} onMail={onMail} onAll={onAll} onLeave={onLeave} /></QueryClientProvider>);
+  expect(screen.getByTestId('world-paper')).toHaveTextContent('Entwurf schicken');
+  expect(screen.getByTestId('inside-backstube').querySelector('img')).toHaveAttribute('src', expect.stringContaining('raum-buero'));
+  expect(screen.getByTestId('mora-says')).toHaveTextContent('Eine Sache wartet.');
+  fireEvent.click(screen.getByTestId('thing-raus'));
+  expect(onLeave).toHaveBeenCalled();
 });
 
 it('sagt, wenn eine Quelle nicht lesbar ist, und erfindet keinen Vorgang', () => {
   tasks = [];
   const { unmount } = show(1, snap('error', 'error'));
-  expect(screen.getAllByText('Kalender gerade nicht lesbar').length).toBeGreaterThan(0);
+  expect(screen.getByTestId('mora-says')).toHaveTextContent('Kalender gerade nicht lesbar');
   expect(screen.queryByTestId('case-trail')).toBeNull();
   unmount();
   show(0, snap('error', 'error'));
-  expect(screen.getByText('Post gerade nicht lesbar.')).toBeInTheDocument();
+  expect(screen.getByTestId('mora-says')).toHaveTextContent('Post gerade nicht lesbar.');
 });
 
 it('hält den Werkstatt-Text auf dem Gerät', () => {
@@ -119,7 +127,9 @@ describe('Welt der Küche', () => {
     expect(screen.queryByTestId('world-vorrat')).toBeNull();
     expect(screen.queryByTestId('world-kuehlraum')).toBeNull();
     unmount();
-    world(kitchen([['Rezepte', 'Zimtschnecken'], ['Bestand', 'Mehl und Zucker'], ['Hygiene', 'Wochenplan']]));
+    const files = kitchen([['Rezepte', 'Zimtschnecken'], ['Bestand', 'Mehl und Zucker'], ['Hygiene', 'Wochenplan']]);
+    files.moons[2].files.push({ ...files.moons[2].files[0], id: 'doppelt' });
+    world(files);
     expect(screen.getByTestId('world-vorrat')).toHaveTextContent('1 Unterlage');
     expect(screen.getByTestId('world-kuehlraum')).toHaveTextContent('1 Unterlage');
   });
@@ -148,12 +158,38 @@ describe('Welt der Küche', () => {
     expect(screen.getByTestId('world-paper')).toHaveTextContent('40 Portionen & Backplan');
     expect(screen.queryByTestId('world-sheet')).toBeNull();
     fireEvent.click(screen.getByTestId('paper-more'));
-    expect(screen.getByTestId('world-sheet')).toHaveTextContent('Arbeitstisch');
+    expect(screen.getByTestId('desk-card')).toHaveTextContent('40 Portionen & Backplan');
     expect(screen.queryByTestId('world-paper')).toBeNull();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.getByTestId('world-paper')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('thing-raus'));
     expect(screen.getByTestId('world-backstube')).toHaveFocus();
+  });
+
+  it('zeigt vor dem ersten Klick, was ansteht, und klappt am Tisch Karten auf', () => {
+    tasks.push({ id: 'zimt', title: 'Zimtschnecken vorbereiten', status: 'backlog', folder_id: 'fol-kueche' });
+    world(kitchen([['Rezepte', 'Zimtschnecken: Rezept'], ['Rezepte', 'Brotteig']]));
+    fireEvent.click(screen.getByTestId('world-backstube'));
+    expect(screen.getByTestId('thing-brot')).toHaveTextContent('Zimtschnecken: Rezept');
+    expect(screen.getByTestId('world-paper')).toHaveTextContent('Zimtschnecken vorbereiten');
+    fireEvent.click(screen.getByTestId('paper-more'));
+    expect(screen.queryByTestId('world-sheet')).toBeNull();
+    fireEvent.click(screen.getByTestId('card-zimt'));
+    expect(screen.getByTestId('desk-card')).toHaveTextContent('Zimtschnecken vorbereiten');
+    fireEvent.click(screen.getByTestId('card-unterlagen'));
+    expect(within(screen.getByTestId('desk-card')).getByRole('button', { name: /Brotteig/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('desk-back'));
+    expect(screen.getByTestId('world-paper')).toBeInTheDocument();
+  });
+
+  it('zeigt am Ofen Termine ohne Abteilung nur, wenn der Raum im Titel steht', () => {
+    const now = new Date(), date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const s = snap(); s.calendar.events = [{ id: 'x', title: 'Frühschicht Gastraum & Backstube', date, time: '07:00' }, { id: 'y', title: 'Schicht Tarek B.', date }, { id: 'z', title: 'Backstube putzen', date, department_id: 'dep-service' }] as never;
+    show(1, s);
+    fireEvent.click(screen.getByTestId('world-backstube'));
+    fireEvent.click(screen.getByTestId('thing-ofen'));
+    expect(screen.getByTestId('world-sheet')).toHaveTextContent('Frühschicht Gastraum & Backstube');
+    expect(screen.getByTestId('world-sheet')).not.toHaveTextContent(/Tarek|putzen/);
   });
 
   it('sagt, wenn die Nachtwache nichts Lesbares liefert', async () => {
