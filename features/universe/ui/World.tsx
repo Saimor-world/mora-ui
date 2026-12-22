@@ -33,11 +33,25 @@ const THINGS: { id: Thing; at: Id; name: string; form: string; tag: [number, num
 ];
 /** Wohin die Kamera fährt (Prozent): so, dass alle Dinge des Ortes im Bild bleiben. */
 const CAMERA: Record<Id, [number, number]> = { backstube: [12, 61], vorrat: [53, 54], kuehlraum: [80, 50] };
+/** Orte, die man wirklich betritt: eigenes Innenbild (1920 × 1080), darin dieselben Dinge, ein Platz fürs Aufgabenblatt und die Tür hinaus. */
+interface Shape { form: string; tag: [number, number] }
+const INSIDE: Partial<Record<Id, { img: string; things: Partial<Record<Thing, Shape>>; door: Shape }>> = {
+  backstube: {
+    img: '/universe/worlds/kueche-backstube.webp',
+    things: {
+      ofen: { form: '216,330 358,330 402,455 446,640 396,750 200,752 134,640 166,455', tag: [286, 452] },
+      brot: { form: '630,335 1196,335 1196,668 630,690', tag: [780, 392] },
+      tisch: { form: '0,780 800,668 1203,703 1180,790 1160,1000 1080,1032 668,1050 395,1080 70,1080 66,880 0,850', tag: [900, 740] },
+    },
+    door: { form: '1256,274 1420,140 1700,132 1862,180 1886,440 1886,900 1735,882 1405,815 1256,830', tag: [1570, 540] },
+  },
+};
 const shelfOf = (d: Doc): Id => ([PLACES[2], PLACES[1]].find((p) => p.docs.test(d.name)) ?? [PLACES[2], PLACES[1]].find((p) => p.docs.test(d.shelf)) ?? PLACES[0]).id;
 
 /** Abteilungen, die schon eine eigene Welt haben. */
 export const hasWorld = (title: string) => /k[üu]e?che|backstube/i.test(title);
 
+const at2 = ([x, y]: [number, number]) => ({ ['--x' as string]: x / 1920, ['--y' as string]: y / 1080 }) as React.CSSProperties;
 const open = (t: Task) => t.status !== 'done';
 const things = (n: number) => (n === 1 ? 'Eine Sache wartet' : `${n === 2 ? 'Zwei' : n === 3 ? 'Drei' : n} Sachen warten`);
 
@@ -80,21 +94,26 @@ export function World({ planetId, title, mode, trail, at, tasks, events, docs, o
   const [busy, setBusy] = useState(false), [failed, setFailed] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null), root = useRef<HTMLDivElement>(null), left = useRef<Id | null>(null);
   const rest = waiting.length;
-  useEffect(() => { if (near) heading.current?.focus({ preventScroll: true }); }, [near, thing, picked, rest]);
+  useEffect(() => { if (near) (heading.current ?? root.current?.querySelector<HTMLElement>('.wplace__tag'))?.focus({ preventScroll: true }); }, [near, thing, picked, rest]);
   // Beim Weggehen landet der Fokus wieder auf dem Ort, von dem man kommt.
   useEffect(() => { if (!near && left.current) root.current?.querySelector<HTMLElement>(`[data-testid='world-${left.current}']`)?.focus({ preventScroll: true }); left.current = near; }, [near]);
   // Anfassen lässt sich nur, wo wirklich etwas liegt.
   const usable = THINGS.filter((t) => places.some((p) => p.id === t.at) && (t.id === 'tisch' ? jobs.length : t.id === 'ofen' ? !events || events.length : t.id === 'brot' ? docsAt('backstube').length : true));
   const touch = (t: { id: Thing; at: Id } | undefined) => { if (!t) return; setPicked(null); setFailed(false); setThing(t.id); setNear(t.at); };
-  const go = (id: Id) => { const mine = usable.filter((t) => t.at === id); touch(mine.find((t) => t.id === 'tisch') ?? mine[0]); };
+  const go = (id: Id) => {
+    // Einen Raum betritt man erst; was dran ist, liegt dort schon als Blatt auf dem Tisch.
+    if (INSIDE[id]) { setPicked(null); setFailed(false); setThing(null); setNear(id); return; }
+    const mine = usable.filter((t) => t.at === id); touch(mine.find((t) => t.id === 'tisch') ?? mine[0]); };
   // Am Fenster, nicht am Raum: Nach dem Abhaken liegt der Fokus kurz auf keinem Element.
   useEffect(() => {
     if (!near) return;
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); back(); } };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); stepBack(); } };
     window.addEventListener('keydown', key, true);
     return () => window.removeEventListener('keydown', key, true);
-  }, [near]);
+  }, [near, thing]);
   const back = () => setNear(null);
+  /** Ein Schritt zurück: erst das Blatt weglegen, dann den Raum verlassen. */
+  const stepBack = () => { if (near && INSIDE[near] && thing) { setPicked(null); setFailed(false); setThing(null); } else back(); };
   const toggle = async (t: Task) => { setBusy(true); const ok = await onToggle(t); setBusy(false); setFailed(!ok); if (ok) setPicked(open(t) ? null : t.id); };
 
   const here = PLACES.find((p) => p.id === near), job = jobs.find((t) => t.id === picked) ?? jobs[0];
@@ -106,12 +125,14 @@ export function World({ planetId, title, mode, trail, at, tasks, events, docs, o
     return n ? (n === 1 ? '1 Unterlage' : `${n} Unterlagen`) : 'alles erledigt';
   };
   const hold = THINGS.find((t) => t.id === thing && t.at === near);
+  const inside = near ? INSIDE[near] : undefined;
+  const paper = inside && !thing && job && near === 'backstube' ? job : null;
   const papers = near && thing !== 'tisch' && thing !== 'ofen' ? docsAt(near) : [];
   const tagNote = (t: Thing) => t === 'tisch' ? (waiting.length ? `${waiting.length} offen` : 'erledigt') : t === 'ofen' ? (events ? `Heute ${events.length}` : 'nicht lesbar') : t === 'brot' ? `${docsAt('backstube').length} Unterlagen`.replace(/^1 .*/, '1 Unterlage') : '';
 
   return (
     <div className="droom" data-testid="dept-deck" style={{ padding: 0, pointerEvents: 'auto' }}>
-      <div ref={root} className="wplace" data-testid="room-mode" data-mode={mode} data-view="welt" data-light={lit} data-near={near ?? undefined} data-alarm={alarms.length ? 'true' : undefined}>
+      <div ref={root} className="wplace" data-testid="room-mode" data-mode={mode} data-view="welt" data-light={lit} data-near={near ?? undefined} data-inside={inside ? 'true' : undefined} data-alarm={alarms.length ? 'true' : undefined}>
         <div className="wplace__frame"><div className="wplace__view" style={{ ['--ox' as string]: `${near ? CAMERA[near][0] : 40}%`, ['--oy' as string]: `${near ? CAMERA[near][1] : 50}%` } as React.CSSProperties}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/universe/worlds/kueche.webp" alt="" draggable={false} />
@@ -122,10 +143,36 @@ export function World({ planetId, title, mode, trail, at, tasks, events, docs, o
             <defs><filter id="wthing-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9" /></filter></defs>
             {usable.map((t) => <g key={t.id} data-thing={t.id} data-on={t.id === hold?.id ? 'true' : undefined} onClick={() => touch(t)}><title>{t.name}</title><polygon points={t.form} filter="url(#wthing-soft)" /><polygon points={t.form} /></g>)}
           </svg>
-          {near ? usable.filter((t) => t.at === near && usable.filter((o) => o.at === near).length > 1).map((t) => (
-            <button key={t.id} type="button" className="wplace__tag" data-testid={`thing-${t.id}`} aria-pressed={t.id === hold?.id} style={{ left: `${t.tag[0] / 16.72}%`, top: `${t.tag[1] / 9.41}%` }} onClick={() => touch(t)}><b>{t.name}</b><small>{tagNote(t.id)}</small></button>
-          )) : null}
         </div></div>
+
+        {/* Die Innenräume liegen schon bereit, damit beim Hineingehen nichts nachlädt. */}
+        {places.map((p) => { const r = INSIDE[p.id]; return r ? (
+          <div key={p.id} className="wplace__frame wplace__in" data-on={near === p.id ? 'true' : undefined} data-testid={`inside-${p.id}`} aria-hidden><div className="wplace__view">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={r.img} alt="" draggable={false} /><em className="wplace__fire" />
+            <svg viewBox="0 0 1920 1080" preserveAspectRatio="none">
+              {usable.filter((t) => r.things[t.id]).map((t) => <g key={t.id} data-thing={t.id} data-on={t.id === thing ? 'true' : undefined} onClick={() => touch(t)}><title>{t.name}</title><polygon points={r.things[t.id]!.form} filter="url(#wthing-soft)" /><polygon points={r.things[t.id]!.form} /></g>)}
+              <g data-thing="raus" onClick={back}><title>Hinaus auf die Terrasse</title><polygon points={r.door.form} filter="url(#wthing-soft)" /><polygon points={r.door.form} /></g>
+            </svg>
+          </div></div>
+        ) : null; })}
+        {near && inside ? <>
+          {usable.filter((t) => t.at === near && inside.things[t.id] && !(paper && t.id === 'tisch')).map((t) => (
+            <button key={t.id} type="button" className="wplace__tag" data-testid={`thing-${t.id}`} aria-pressed={t.id === thing} style={at2(inside.things[t.id]!.tag)} onClick={() => touch(t)}><b>{t.name}</b><small>{tagNote(t.id)}</small></button>
+          ))}
+          {!thing ? <button type="button" className="wplace__tag" data-testid="thing-raus" style={at2(inside.door.tag)} onClick={back}><b>Hinaus</b><small>auf die Terrasse</small></button> : null}
+          {paper ? (
+            <article className="wplace__note" data-testid="world-paper" aria-label="Auf dem Arbeitstisch">
+              <h3 ref={heading} tabIndex={-1}>{clean(paper.title)}</h3>
+              <p>{[open(paper) ? null : 'Erledigt', paper.assignee, open(paper) ? when(paper) : null].filter(Boolean).join(' · ')}</p>
+              {failed ? <p role="alert">Das konnte nicht gespeichert werden. Bitte nochmal versuchen.</p> : null}
+              <div className="wplace__acts">
+                <button type="button" className="wplace__go" disabled={busy} onClick={() => void toggle(paper)}>{open(paper) ? <><Check size={16} aria-hidden /> Erledigt</> : 'Wieder öffnen'}</button>
+                <button type="button" data-testid="paper-more" onClick={() => touch(THINGS.find((t) => t.id === 'tisch'))}>{jobs.length > 1 ? `Alle ${jobs.length}` : 'Mehr'}</button>
+              </div>
+            </article>
+          ) : null}
+        </> : null}
 
         {!near ? places.map((p) => (
           <button key={p.id} type="button" className="wplace__spot" data-testid={`world-${p.id}`} data-lit={lit === p.id ? 'true' : undefined}
@@ -136,9 +183,9 @@ export function World({ planetId, title, mode, trail, at, tasks, events, docs, o
           </button>
         )) : null}
 
-        {near && here ? (
+        {near && here && (thing || !inside) ? (
           <section className="wplace__sheet" data-side={here.x > 0.6 ? 'left' : 'right'} data-testid="world-sheet" aria-label={here.name}>
-            <header><span>{near === 'backstube' && hold ? `${here.name} · ${hold.name}` : here.name}</span><button type="button" aria-label={`Zurück in ${title}`} onClick={back}><X size={18} /></button></header>
+            <header><span>{near === 'backstube' && hold ? `${here.name} · ${hold.name}` : here.name}</span><button type="button" aria-label={inside ? 'Schließen' : `Zurück in ${title}`} onClick={stepBack}><X size={18} /></button></header>
 
             {thing === 'tisch' && job ? <>
               <h3 ref={heading} tabIndex={-1}>{clean(job.title)}</h3>

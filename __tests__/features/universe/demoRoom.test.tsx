@@ -142,6 +142,20 @@ describe('Welt der Küche', () => {
     expect(light()).toBe('kuehlraum');
   });
 
+  it('betritt die Backstube: Blatt auf dem Tisch, Dinge anfassen, Schritt für Schritt hinaus', () => {
+    world(planets[1]);
+    fireEvent.click(screen.getByTestId('world-backstube'));
+    expect(screen.getByTestId('world-paper')).toHaveTextContent('40 Portionen & Backplan');
+    expect(screen.queryByTestId('world-sheet')).toBeNull();
+    fireEvent.click(screen.getByTestId('paper-more'));
+    expect(screen.getByTestId('world-sheet')).toHaveTextContent('Arbeitstisch');
+    expect(screen.queryByTestId('world-paper')).toBeNull();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.getByTestId('world-paper')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('thing-raus'));
+    expect(screen.getByTestId('world-backstube')).toHaveFocus();
+  });
+
   it('sagt, wenn die Nachtwache nichts Lesbares liefert', async () => {
     coreGet.mockResolvedValue({ detail: 'kaputt' });
     world(kitchen([['Hygiene', 'Wochenplan']]));
