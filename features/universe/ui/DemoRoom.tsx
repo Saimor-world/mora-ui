@@ -16,10 +16,11 @@ import type { WorldTask } from '@/lib/lea/world';
 import { isoDay } from '@/lib/mora/localMind';
 import { senderName } from '@/lib/mora/senderName';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
+import { World, hasWorld } from './World';
 import './demo-room.css';
 
-type View = 'raum' | 'werkstatt' | 'gedaechtnis';
-type Task = WorldTask & { in_case?: boolean; department_id?: string | null };
+export type View = 'raum' | 'werkstatt' | 'gedaechtnis';
+export type Task = WorldTask & { in_case?: boolean; department_id?: string | null };
 const clean = (s: string) => (stripFiktiv(s) || s).replace(/(\d) (?=[%€])/g, '$1\u00a0');
 const ask = (text: string) => { const st = useOsShellStore.getState(); st.setMoraDraft(text); st.setMoraOpen(true); };
 const NAMES: Record<RoomMode, [string, string]> = {
@@ -50,6 +51,7 @@ export function DemoRoom({ planet, planets, snapshot, onPlanet, onDoc, onMail, o
     const ok = await day.setDone(t, t.status !== 'done');
     setFailed(ok ? null : t.id);
     if (ok) setTouched((x) => [...x, t.id]);
+    return ok;
   };
   // CORE kennt bei Aufgaben oft nur den Ordner, bei Post nur die verknüpfte Aufgabe: daraus folgt die Abteilung.
   const all = useMemo(() => {
@@ -78,6 +80,13 @@ export function DemoRoom({ planet, planets, snapshot, onPlanet, onDoc, onMail, o
   const at = trail.findIndex((s) => s.place.id === planet.id);
   const step = trail[at], next = trail[at + 1];
   const [name, sub] = NAMES[mode];
+
+  if (view === 'raum' && hasWorld(title)) return (
+    <World planetId={planet.id} title={title} mode={mode} trail={trail} at={at} tasks={shown(mine)} events={calOk || events.length ? events : null}
+      docs={planet.moons.flatMap((m) => m.files.filter((f) => !notDocs.has(f.id)).map((f) => ({ id: f.id, name: clean(f.name), folder: m.id, shelf: m.title })))}
+      onToggle={toggle} onDoc={onDoc} onAll={onAll} onView={setView} ask={ask} clean={clean}
+      onNext={next && step ? () => { carry(step.mode); onPlanet(next.place.id); } : null} />
+  );
 
   return (
     <div className="droom" data-testid="dept-deck">

@@ -12,7 +12,7 @@ const company = 'demo-morgenrot', scope = { tenant_id: 'tenant-morgenrot', user_
 
 // Aufgebaut wie die echte Demo: Aufgaben kennen nur ihren Ordner, Post nur die verknüpfte Aufgabe.
 const PLACES = ['Küche & Backstube', 'Service & Gastraum', 'Einkauf & Rösterei', 'Buchhaltung & Kasse', 'Events & Catering', 'Team & Schichtplan'];
-const NODES = [['f0', 'Zimtschnecken: Rezept'], ['f0', 'Hygieneplan'], ['f1', 'Tischplan'], ['f2', 'Preisliste Höhenblick'], ['f3', 'Kassenbuch Dezember'], ['f4', 'Menü für 40 Personen'], ['f5', 'Schichtregeln']]
+const NODES = [['f0', 'Zimtschnecken: Rezept'], ['f0', 'Hygieneplan'], ['f0', 'Bestand Mehl und Zucker'], ['f1', 'Tischplan'], ['f2', 'Preisliste Höhenblick'], ['f3', 'Kassenbuch Dezember'], ['f4', 'Menü für 40 Personen'], ['f5', 'Schichtregeln']]
   .map(([folder_id, title], i) => ({ id: `n${i}`, title, type: 'document', folder_id, company_id: company, content: `${title}. Ein Beispieltext aus dem Café Morgenrot.` }));
 const EVENTS = [['d0', 'Backstart', '06:00'], ['d0', 'Übergabe Mittag', '12:30'], ['d0', 'Teig für morgen', '17:00'], ['d1', 'Tisch für zwölf', '12:30'], ['d5', 'Schichtwechsel', '14:00']];
 const MAILS = [
@@ -50,6 +50,7 @@ async function open(page: Page, host: string, opts: { session?: boolean; path?: 
       return reply(task);
     }
     if (path === '/v3/tasks') return reply(tasks);
+    if (path === '/v3/nightwatch/incidents') return reply([{ id: 'nw1', title: 'Kühlung Backstube: Türsensor meldet offen', summary: 'Die Tür zum Kühlraum meldet seit 05:40 Uhr offen.', severity: 'warning', status: 'open', department_id: 'd0' }]);
     if (path === '/v3/calendar/read-model' && opts.calendar === 'aus') return route.fulfill({ status: 502, json: { error: 'core_upstream_unreachable' } });
     if (path === '/v3/calendar/read-model') {
       const q = url.searchParams, start = q.get('start_date')!, end = q.get('end_date')!, stamp = new Date().toISOString();
@@ -132,9 +133,19 @@ test('ein Auftrag läuft durch vier Räume, jeder Haken kommt auf dem Server an'
   // Die Anzeige wechselt mit der Uhrzeit durch das Team, der Hinweistext nennt alle.
   await expect(page.getByTestId('deck-team')).toHaveAttribute('title', /Jonas.*Tarek/);
   await enter(page, 'Events & Catering');
-  for (const [mode, act, id, next] of [['resonanz', /Angebot Studio Nordbahnhof/, 't1', 'Küche'], ['tagesfluss', /40 Portionen/, 'nordbahnhof-kueche', 'Einkauf'], ['versorgung', 'Abhaken', 'nordbahnhof-einkauf', 'Buchhaltung'], ['klarheit', 'Freigeben', 't5', null]] as const) {
+  for (const [mode, act, id, next] of [['resonanz', /Angebot Studio Nordbahnhof/, 't1', 'Küche'], ['tagesfluss', '', 'nordbahnhof-kueche', 'Einkauf'], ['versorgung', 'Abhaken', 'nordbahnhof-einkauf', 'Buchhaltung'], ['klarheit', 'Freigeben', 't5', null]] as const) {
     await expect(room(page)).toHaveAttribute('data-mode', mode);
     await shoot(page, `raum-${mode}`);
+    if (mode === 'tagesfluss') {
+      // Die Küche ist eine eigene Welt: Ort anklicken, erledigen, weitergehen.
+      await page.getByTestId('world-backstube').click();
+      await expect(page.getByTestId('world-sheet')).toContainText('40 Portionen');
+      await page.getByRole('button', { name: 'Erledigt' }).click();
+      await expect.poll(() => tasks.find((t) => t.id === id)!.status).toBe('done');
+      await page.keyboard.press('Escape');
+      await page.getByRole('button', { name: /Weiter: Einkauf/ }).click();
+      continue;
+    }
     const stage = (await room(page).boundingBox())!, dock = (await page.getByTestId('os-dock').boundingBox())!;
     expect(stage.x >= 0 && stage.y >= 40 && stage.x + stage.width <= 1280 && stage.y + stage.height <= 800).toBe(true);
     expect(stage.y + stage.height <= dock.y + 12).toBe(true);
@@ -220,4 +231,33 @@ test('eine echte Firma sieht weder Raum-Modi noch Beispielwerte', async ({ page 
   await expect(page.locator('.ck-planet').first()).toBeAttached({ timeout: 30_000 });
   await expect(page.getByTestId('deck-team')).toHaveCount(0);
   await expect(page.getByTestId('room-mode')).toHaveCount(0);
+});
+
+test('Welt der Küche: Orte sind frei, erreichbar und führen mit einem Klick zur Sache', async ({ page }) => {
+  await open(page, 'demo.saimor.xyz', { demoUser: true });
+  await skipTour(page);
+  await enter(page, 'Küche & Backstube');
+  await page.evaluate(() => document.documentElement.setAttribute('data-phase', 'day'));
+  for (const [w, h] of [[1530, 730], [1280, 800], [1920, 1000], [900, 1000]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(400);
+    await shoot(page, `welt-${w}`);
+    const boxes = await page.locator('.wplace__spot > span, .wplace__foot, .wplace__head, .cdeck__bar, [data-testid="world-planet-close"]').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, name: e.textContent }; }).filter((x) => x.r > x.l));
+    const bad = boxes.flatMap((a, i) => [...(a.l < 0 || a.t < 0 || a.r > w || a.b > h ? [`außerhalb: ${a.name}`] : []), ...boxes.slice(i + 1).filter((b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1).map((b) => `${a.name} / ${b.name}`)]);
+    expect([w, bad]).toEqual([w, []]);
+    for (const spot of ['backstube', 'vorrat', 'kuehlraum']) {
+      await page.getByTestId(`world-${spot}`).click();
+      const sheet = (await page.getByTestId('world-sheet').boundingBox())!, dock = (await page.locator('.cdeck__bar').boundingBox())!;
+      if (w === 1530) await shoot(page, `welt-${w}-${spot}`);
+      expect([w, spot, sheet.x >= 0 && sheet.y >= 0 && sheet.x + sheet.width <= w && sheet.y + sheet.height <= Math.max(dock.y + 1, 0)]).toEqual([w, spot, true]);
+      await page.keyboard.press('Escape');
+      await expect(page.getByTestId(`world-${spot}`)).toBeFocused();
+    }
+  }
+  await page.setViewportSize({ width: 1530, height: 730 });
+  await page.getByTestId('world-planet-close').click();
+  await expect(room(page)).toHaveCount(0);
+  await enter(page, 'Küche & Backstube');
+  await page.evaluate(() => document.documentElement.setAttribute('data-phase', 'night'));
+  await shoot(page, 'welt-nacht');
 });
