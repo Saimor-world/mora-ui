@@ -57,6 +57,8 @@ const INSIDE: Record<Id, { img: string; side: 'left' | 'right'; paper: [number, 
     door: { form: '1256,274 1420,140 1700,132 1862,180 1886,440 1886,900 1735,882 1405,815 1256,830', tag: [1570, 540] },
   },
 };
+/** Die Nische der anderen Räume ist breiter als der Backofen. */
+const NICHE: Shape = { form: '110,360 200,320 430,320 510,440 510,680 420,704 60,752 60,520', tag: [286, 430] };
 const shelfOf = (d: Doc): Id => ([PLACES[2], PLACES[1]].find((p) => p.docs.test(d.name)) ?? [PLACES[2], PLACES[1]].find((p) => p.docs.test(d.shelf)) ?? PLACES[0]).id;
 
 /** Abteilungen, die schon eine eigene Welt haben. */
@@ -141,7 +143,7 @@ export function World({ scene, mails, mailOk, onMail, onLeave, roomOf, onPlace, 
     return n ? (n === 1 ? '1 Unterlage' : `${n} Unterlagen`) : 'alles erledigt';
   };
   const hold = THINGS.find((t) => t.id === thing && t.at === near);
-  const plan = (id: Id) => (scene ? { ...INSIDE.backstube, img: scene.img } : INSIDE[id]);
+  const plan = (id: Id) => (scene ? { ...INSIDE.backstube, img: scene.img, things: { ...INSIDE.backstube.things, ofen: NICHE } } : INSIDE[id]);
   const inside = near ? plan(near) : undefined;
   const paper = inside && !thing && job && near === 'backstube' ? job : null;
   // In den anderen Räumen liegt vorn, was zählt: erst die Meldung, sonst die Unterlage.
@@ -300,7 +302,7 @@ export function World({ scene, mails, mailOk, onMail, onLeave, roomOf, onPlace, 
         ) : null}
 
         <header className="wplace__head">
-          <button type="button" className="wplace__mora" data-testid="planet-mora" onClick={() => ask(`Was braucht mich in ${title}?`)} aria-label={`MÔRA ist hier in ${title} – mit ihr sprechen`}><JadeMora size={58} mood={waiting.length ? 'waiting' : 'idle'} /></button>
+          <button type="button" className="wplace__mora" data-testid="planet-mora" onClick={() => ask(`Was braucht mich in ${title}?`)} aria-label={`MÔRA ist hier in ${title} – mit ihr sprechen`}><JadeMora size={92} mood={waiting.length ? 'waiting' : 'idle'} /></button>
           <div><h2 tabIndex={-1} data-testid="dept-heading">{title}</h2><p data-testid="mora-says">{says}</p></div>
         </header>
 
