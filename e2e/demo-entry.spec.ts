@@ -23,7 +23,7 @@ const MAILS = [
 type DemoTask = { id: string; title: string; status: string; assignee: string; folder_id: string; company_id: string; source?: object };
 let tasks: DemoTask[] = [];
 test.beforeEach(() => {
-  tasks = ([['t1', 'Angebot Studio Nordbahnhof kalkulieren', 'in_progress', 'Jonas W.', 'f4'], ['t2', '40 Portionen & Backplan für Freitag', 'in_progress', 'Tarek B.', 'f0'], ['t3', 'Zimtschnecken vorbereiten', 'backlog', 'Tarek B.', 'f0'],
+  tasks = ([['t1', 'Angebot Studio Nordbahnhof kalkulieren', 'in_progress', 'Jonas W.', 'f4'], ['nordbahnhof-kueche', '40 Portionen & Backplan für Freitag', 'in_progress', 'Tarek B.', 'f0'], ['t3', 'Zimtschnecken vorbereiten', 'backlog', 'Tarek B.', 'f0'],
     ['nordbahnhof-einkauf', '4 Kisten Hafermilch & 3 kg Filterkaffee', 'backlog', 'Mira S.', 'f2'], ['t5', 'Freigabe Angebot Nordbahnhof & 5 % Rabatt', 'backlog', 'Inhaber', 'f3'], ['t6', 'Freigabe Kaffeelieferung Höhenblick', 'backlog', 'Inhaber', 'f2'], ['t7', 'Dienstplan nächste Woche', 'backlog', 'Hannah R.', 'f5']] as const)
     .map(([id, title, status, assignee, folder_id]) => ({ id, title, status, assignee, folder_id, company_id: company, ...(id === 't1' ? { source: { kind: 'mail', mail_id: 'm1' } } : {}) }));
 });
@@ -132,7 +132,7 @@ test('ein Auftrag läuft durch vier Räume, jeder Haken kommt auf dem Server an'
   // Die Anzeige wechselt mit der Uhrzeit durch das Team, der Hinweistext nennt alle.
   await expect(page.getByTestId('deck-team')).toHaveAttribute('title', /Jonas.*Tarek/);
   await enter(page, 'Events & Catering');
-  for (const [mode, act, id, next] of [['resonanz', /Angebot Studio Nordbahnhof/, 't1', 'Küche'], ['tagesfluss', /40 Portionen/, 't2', 'Einkauf'], ['versorgung', 'Abhaken', 'nordbahnhof-einkauf', 'Buchhaltung'], ['klarheit', 'Freigeben', 't5', null]] as const) {
+  for (const [mode, act, id, next] of [['resonanz', /Angebot Studio Nordbahnhof/, 't1', 'Küche'], ['tagesfluss', /40 Portionen/, 'nordbahnhof-kueche', 'Einkauf'], ['versorgung', 'Abhaken', 'nordbahnhof-einkauf', 'Buchhaltung'], ['klarheit', 'Freigeben', 't5', null]] as const) {
     await expect(room(page)).toHaveAttribute('data-mode', mode);
     await shoot(page, `raum-${mode}`);
     const stage = (await room(page).boundingBox())!, dock = (await page.getByTestId('os-dock').boundingBox())!;

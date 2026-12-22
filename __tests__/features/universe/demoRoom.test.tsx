@@ -27,7 +27,7 @@ beforeEach(() => {
   // Wie in der echten Demo: Aufgaben kennen nur ihren Ordner, Post nur die verknüpfte Aufgabe.
   tasks = [
     { id: 'a', title: 'Angebot Studio Nordbahnhof', status: 'in_progress', folder_id: 'fol-catering', assignee: 'Jonas W.', source: { kind: 'mail', mail_id: 'm1' } },
-    { id: 'b', title: '40 Portionen & Backplan', status: 'backlog', folder_id: 'fol-kueche' },
+    { id: 'morgenrot-task-nordbahnhof-kueche', title: '40 Portionen & Backplan', status: 'backlog', folder_id: 'fol-kueche' },
     { id: 'morgenrot-task-nordbahnhof-einkauf', title: '4 Kisten Hafermilch & 3 kg Filterkaffee', status: 'backlog', folder_id: 'fol-einkauf' },
     { id: 'd', title: 'Freigabe Rabatt Nordbahnhof', status: 'backlog', folder_id: 'fol-finanzen' },
     { id: 'e', title: 'Freigabe Kaffeelieferung', status: 'backlog', folder_id: 'fol-einkauf' },
@@ -50,7 +50,7 @@ it('hakt mit einem Klick die echte Aufgabe ab und sagt, wenn das nicht klappt', 
   setDone.mockResolvedValue(false);
   show(1);
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: /40 Portionen/ })); });
-  expect(setDone).toHaveBeenCalledWith(expect.objectContaining({ id: 'b' }), true);
+  expect(setDone).toHaveBeenCalledWith(expect.objectContaining({ id: 'morgenrot-task-nordbahnhof-kueche' }), true);
   expect(screen.getByText('nicht gespeichert')).toBeInTheDocument();
 });
 

@@ -5,7 +5,7 @@ import { ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, Feather, Layout
 import { JadeMora } from '@/components/world/JadeMora';
 import { fetchNodeDetails } from '@/lib/api/orgClient';
 import type { TodayCalendarEvent, TodayMailItem, TodaySnapshot } from '@/lib/api/todayClient';
-import { CASE_NAME, belongsToCase, caseTrail, useCarried } from '@/lib/demo/caseTrail';
+import { CASE_NAME, caseTrail, taskInCase, useCarried } from '@/lib/demo/caseTrail';
 import type { DemoPlanet } from '@/lib/demo/morgenrot/structure';
 import { stripFiktiv } from '@/lib/demo/morgenrot/stripFiktiv';
 import { dayParts, isApproval, partOf, roomModeFor, type RoomMode } from '@/lib/demo/roomMode';
@@ -19,7 +19,7 @@ import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 import './demo-room.css';
 
 type View = 'raum' | 'werkstatt' | 'gedaechtnis';
-type Task = WorldTask & { department_id?: string | null };
+type Task = WorldTask & { in_case?: boolean; department_id?: string | null };
 const clean = (s: string) => (stripFiktiv(s) || s).replace(/(\d) (?=[%€])/g, '$1\u00a0');
 const ask = (text: string) => { const st = useOsShellStore.getState(); st.setMoraDraft(text); st.setMoraOpen(true); };
 const NAMES: Record<RoomMode, [string, string]> = {
@@ -57,7 +57,7 @@ export function DemoRoom({ planet, planets, snapshot, onPlanet, onDoc, onMail, o
     return (world.tasks as Task[]).map((t) => (t.department_id ? t : { ...t, department_id: home.get(t.folder_id ?? '') ?? null }));
   }, [world.tasks, planets]);
   const mine = all.filter((t) => t.department_id === planet.id);
-  const shown = (list: Task[]) => list.filter((t) => t.status !== 'done' || touched.includes(t.id));
+  const shown = (list: Task[]) => list.filter((t) => t.status !== 'done' || touched.includes(t.id)).map((t) => ({ ...t, in_case: taskInCase(t, mails) }));
   const mailOk = ['ok', 'empty'].includes(snapshot?.mail?.status ?? ''), calOk = ['ok', 'empty'].includes(snapshot?.calendar?.status ?? '');
   const mails = mailOk ? snapshot!.mail.items.filter((m) => m.id).map((m) => (m.department_id ? m : { ...m, department_id: all.find((t) => t.source?.mail_id === m.id || t.source?.mail_id?.startsWith(`${m.id}-`))?.department_id ?? null })) : [];
   const today = isoDay(new Date());
@@ -142,7 +142,7 @@ function Pebbles({ tasks, failed, onToggle }: { tasks: Task[] } & Act) {
     <ul className="droom__pebbles" data-testid="room-tasks">
       {tasks.map((t) => {
         const done = t.status === 'done';
-        return <li key={t.id}><button type="button" data-done={done ? 'true' : undefined} data-case={belongsToCase(t.title) ? 'true' : undefined} onClick={() => onToggle(t)} aria-pressed={done} title={done ? 'Wieder öffnen' : 'Abhaken'}>
+        return <li key={t.id}><button type="button" data-done={done ? 'true' : undefined} data-case={t.in_case ? 'true' : undefined} onClick={() => onToggle(t)} aria-pressed={done} title={done ? 'Wieder öffnen' : 'Abhaken'}>
           <i aria-hidden>{done ? <RotateCcw size={12} /> : <Check size={12} />}</i><span>{clean(t.title)}</span>
           <small>{failed === t.id ? 'nicht gespeichert' : done ? 'erledigt' : t.assignee}</small>
         </button></li>;
