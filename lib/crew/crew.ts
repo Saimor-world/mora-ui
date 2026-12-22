@@ -5,7 +5,7 @@
  * Agenten schreiben mit `node scripts/crew.mjs …`, Marius schreibt im OS.
  */
 export type CrewId = string;
-export type CrewMember = { id: CrewId; name: string; role: 'owner' | 'agent' | 'host'; aliases?: string[]; tool?: string; branch?: string; about?: string; left?: boolean };
+export type CrewMember = { id: CrewId; name: string; role: 'owner' | 'agent' | 'host'; aliases?: string[]; tool?: string; branch?: string; about?: string; left?: boolean; seen?: string };
 export type FunkKind = 'note' | 'ask' | 'claim' | 'done' | 'handoff' | 'release' | 'commit';
 export type FunkMsg = { id: string; at: string; from: CrewId; to?: CrewId | 'alle'; kind: FunkKind; text: string; files?: string[]; reply?: string };
 export type Crew = { account: string; members: CrewMember[] };
@@ -40,6 +40,15 @@ export function openAsks(msgs: FunkMsg[], to?: CrewId): FunkMsg[] {
     (!to || (m.from !== to && (!m.to || m.to === to || m.to === 'alle'))));
 }
 
+/**
+ * Fragen, die wirklich auf diese Person warten. Fragen „an alle“ stellen sich meist Agenten
+ * untereinander; auf einen Menschen warten nur die, die an ihn gerichtet sind.
+ */
+export function asksFor(crew: Crew, msgs: FunkMsg[], me: CrewId): FunkMsg[] {
+  const human = crew.members.find((m) => m.id === me)?.role === 'owner';
+  return openAsks(msgs, me).filter((m) => !human || m.to === me);
+}
+
 /** Zwei Übernahmen mit überlappenden Dateien (Präfix-Vergleich, „**“ zählt als Ordner). */
 export function claimConflicts(claims: FunkMsg[]): Array<[FunkMsg, FunkMsg]> {
   const norm = (f: string) => f.replace(/\*\*.*$/, '').replace(/\*.*$/, '');
@@ -56,7 +65,7 @@ export function claimConflicts(claims: FunkMsg[]): Array<[FunkMsg, FunkMsg]> {
 export function moraSummary(crew: Crew, msgs: FunkMsg[], me: CrewId = 'marius'): string {
   const name = (id: CrewId) => crew.members.find((m) => m.id === id)?.name ?? id;
   const claims = openClaims(msgs);
-  const asks = openAsks(msgs, me);
+  const asks = asksFor(crew, msgs, me);
   const conflicts = claimConflicts(claims);
   const parts: string[] = [];
   if (claims.length) parts.push(claims.map((c) => `${name(c.from)} arbeitet an „${c.text}“`).join(', ') + '.');
@@ -97,7 +106,7 @@ export function answerCrew(message: string, crew: Crew, msgs: FunkMsg[], me: Cre
     if (!mine.length) return `Von **${who.name}** ist noch nichts im Funk. Sobald ${who.name} sich meldet oder committet, sage ich es dir.`;
     const claim = openClaims(msgs).find((c) => c.from === who.id);
     const last = mine.slice(-3).reverse().map((m) => `· ${when(m.at)} · ${KIND_LABEL[m.kind]}: ${m.text}`).join('\n');
-    const asks = openAsks(msgs, me).filter((a) => a.from === who.id);
+    const asks = asksFor(crew, msgs, me).filter((a) => a.from === who.id);
     return [
       claim ? `**${who.name}** arbeitet gerade an „${claim.text}“.` : `**${who.name}** hat gerade nichts übernommen.`,
       `Zuletzt:\n${last}`,
@@ -108,7 +117,7 @@ export function answerCrew(message: string, crew: Crew, msgs: FunkMsg[], me: Cre
     const commits = msgs.filter((m) => m.kind === 'commit').slice(-5).reverse();
     return commits.length ? `Letzte Commits:\n${commits.map((m) => `· ${name(m.from)} · ${when(m.at)} · ${m.text}`).join('\n')}` : 'Im Funk ist noch kein Commit gemeldet.';
   }
-  const asks = openAsks(msgs, me);
+  const asks = asksFor(crew, msgs, me);
   return [moraSummary(crew, msgs, me), asks.length ? asks.map((a) => `· ${name(a.from)} fragt: „${a.text}“`).join('\n') : ''].filter(Boolean).join('\n\n');
 }
 

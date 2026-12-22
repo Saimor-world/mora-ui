@@ -2,8 +2,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Radio, Send, X } from 'lucide-react';
 import { getMoraPresence, setMoraPresence } from '@/lib/universe/moraPresence';
-import { KIND_LABEL, moraSummary, openAsks, openClaims, type Crew, type CrewId, type FunkMsg } from '@/lib/crew/crew';
+import { KIND_LABEL, asksFor, moraSummary, openClaims, type Crew, type CrewId, type FunkMsg } from '@/lib/crew/crew';
 import { crewSource, loadCrew, newClientId, sendCrew, type CrewState } from '@/lib/crew/source';
+import { presence } from '@/lib/crew/presence';
 import { useNavStore } from '@/lib/store/navStore';
 
 /**
@@ -12,7 +13,7 @@ import { useNavStore } from '@/lib/store/navStore';
  * Lokal aus der gemeinsamen Datei, online aus dem CORE (lib/crew/source). Wer nicht zur Crew
  * gehört, sieht den Knopf nicht.
  */
-const HUE: Record<string, number> = { marius: 28, claude: 18, astra: 262, mora: 150 };
+const HUE: Record<string, number> = { marius: 28, claude: 18, astra: 262, grok: 205, mora: 150 };
 const hueOf = (id: CrewId) => HUE[id] ?? ([...id].reduce((h, c) => h * 31 + c.charCodeAt(0), 7) % 360);
 
 function useFunk(open: boolean) {
@@ -47,7 +48,7 @@ export function CrewChip({ compact = false }: { compact?: boolean }) {
   const { state, companyId, reload } = useFunk(open);
   const crew = state?.crew, me = state?.me ?? '', msgs = state?.messages ?? NOBODY;
   const seenKey = crewSource() === 'core' ? `${SEEN_KEY}.${companyId}` : SEEN_KEY;
-  const asks = useMemo(() => openAsks(msgs, me).length, [msgs, me]);
+  const asks = useMemo(() => (crew ? asksFor(crew, msgs, me).length : 0), [crew, msgs, me]);
   // Neu ist, was andere seit dem letzten Öffnen geschrieben haben.
   const [seen, setSeen] = useState('');
   useEffect(() => { setSeen(readSeen(seenKey)); }, [seenKey]);
@@ -69,7 +70,7 @@ export function CrewChip({ compact = false }: { compact?: boolean }) {
   return (
     <>
       <button type="button" className="cdeck__chip crew-chip" data-compact={compact ? 'true' : undefined} onClick={() => setOpen((v) => !v)} aria-expanded={open} data-testid="crew-chip" title="Crew-Funk" aria-label={`Crew-Funk${asks ? `, ${asks} Frage${asks > 1 ? 'n' : ''} an dich` : fresh ? `, ${fresh} neu` : ''}`}>
-        <span className="crew-faces" aria-hidden>{agents.map((a) => <i key={a.id} style={{ ['--h' as string]: hueOf(a.id) }}>{a.name[0]}</i>)}</span>
+        <span className="crew-faces" aria-hidden>{agents.map((a) => <i key={a.id} data-here={presence(a.seen, [...msgs].reverse().find((m) => m.from === a.id)?.at).here ? 'true' : undefined} style={{ ['--h' as string]: hueOf(a.id) }}>{a.name[0]}</i>)}</span>
         {compact ? null : 'Crew'}{asks ? <b className="crew-chip__badge">{asks}</b> : fresh ? <b className="crew-chip__badge" data-kind="fresh">{fresh > 99 ? '99+' : fresh}</b> : null}
       </button>
       {open ? <CrewPanel key={companyId ?? 'lokal'} crew={crew} me={me} companyId={companyId} msgs={msgs} onClose={() => setOpen(false)} onSent={reload} /> : null}
@@ -126,12 +127,12 @@ function CrewPanel({ crew, me, companyId, msgs, onClose, onSent }: { crew: Crew;
 
       <ul className="crew__members">
         {crew.members.filter((m) => m.role !== 'host' && !m.left).map((m) => {
-          const seen = lastSeen(m.id);
+          const p = presence(m.seen, lastSeen(m.id));
           return (
-            <li key={m.id} style={{ ['--h' as string]: hueOf(m.id) }} data-live={seen && Date.now() - new Date(seen).getTime() < 15 * 60_000 ? 'true' : undefined}
-              title={`${m.name} · ${m.role === 'owner' ? 'entscheidet' : m.tool ?? 'Agent'}${m.branch ? ` · ${m.branch}` : ''} · ${seen ? `zuletzt ${new Date(seen).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}` : 'noch still'}`}>
+            <li key={m.id} style={{ ['--h' as string]: hueOf(m.id) }} data-live={p.here ? 'true' : undefined} data-testid={`crew-member-${m.id}`}
+              title={`${m.name} · ${m.role === 'owner' ? 'entscheidet' : m.tool ?? 'Agent'}${m.branch ? ` · ${m.branch}` : ''} · ${p.here ? 'gerade da' : p.label}`}>
               <i className="crew__face">{m.name[0]}</i>
-              <span><b>{m.name}</b><small>{m.role === 'owner' ? 'entscheidet' : m.tool ?? 'Agent'}{m.branch ? ` · ${m.branch}` : ''}</small><small>{seen ? `zuletzt ${new Date(seen).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}` : 'noch still'}</small></span>
+              <span><b>{m.name}</b><small>{p.label}</small></span>
             </li>
           );
         })}
@@ -139,7 +140,7 @@ function CrewPanel({ crew, me, companyId, msgs, onClose, onSent }: { crew: Crew;
 
       {claims.length ? (
         <div className="crew__claims">
-          {claims.map((c) => <span key={c.id} style={{ ['--h' as string]: hueOf(c.from) }}><i />{name(c.from)}: {c.text}</span>)}
+          {claims.map((c) => <span key={c.id} title={c.text} style={{ ['--h' as string]: hueOf(c.from) }}><i /><em>{name(c.from)}: {c.text}</em></span>)}
         </div>
       ) : null}
 

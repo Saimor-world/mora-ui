@@ -33,3 +33,9 @@ test('eine Nachricht an alle bleibt ohne Antwort von MÔRA', async () => {
   await say({ text: 'Wo stehen wir?', to: 'alle' });
   expect(lines()).toHaveLength(1);
 });
+
+test('zeigt, wer da ist: das offene OS meldet Marius, ein stiller Abruf niemanden', async () => {
+  const seen = async (query = '') => Object.fromEntries((await (await GET(new Request(`http://localhost/api/crew${query}`))).json()).crew.members.map((m: { id: string; seen?: string }) => [m.id, !!m.seen]));
+  expect(Object.values(await seen())).not.toContain(true);
+  expect(await seen('?present=true')).toMatchObject({ marius: true, grok: false });
+});

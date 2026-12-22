@@ -12,6 +12,7 @@
  *   node scripts/crew.mjs hook <wer>       Git-Hook einrichten: jeder Commit meldet sich im Funk
  *   node scripts/crew.mjs commit <wer>     letzten Commit melden (macht der Hook von selbst)
  *   node scripts/crew.mjs inbox grok [--follow]  direkte Nachrichten und Rundfunk
+ *   node scripts/crew.mjs da <wer>         nur zeigen, dass du da bist (inbox, status und Senden tun das von selbst)
  *   node scripts/crew.mjs log [n]          letzte Nachrichten
  *   node scripts/crew.mjs status [wer]     offene Übernahmen, Fragen an <wer>, Konflikte
  *
@@ -43,7 +44,7 @@ const positional = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && args[
 
 const server = SERVER ? await import('./crew-server.mjs').then(async ({ connect }) => {
   if (['teilen', 'hook'].includes(args[0])) throw new Error('Das gibt es nur für den lokalen Funk.');
-  const link = await connect(flag('als') ?? (args[0] === 'inbox' || args[0] === 'status' || args[0] === 'commit' ? args[1] : args[0]));
+  const link = await connect(flag('als') ?? (args[0] === 'inbox' || args[0] === 'status' || args[0] === 'commit' || args[0] === 'da' ? args[1] : args[0]));
   return { ...link, first: await link.read() };
 }).catch((e) => { console.error(e.message); process.exit(1); }) : null;
 const crew = server ? server.first.crew : JSON.parse(await fs.readFile(path.join(DIR, 'crew.json'), 'utf8'));
@@ -67,6 +68,19 @@ function openClaims(msgs) {
 
 const [first, second, third] = positional;
 if (!first || first === 'help') { console.log((await fs.readFile(fileURLToPath(import.meta.url), 'utf8')).split('*/')[0]); process.exit(0); }
+
+// Anwesenheit: Änderungsdatum von <funk-ordner>/da/<wer>. Auf dem Server macht das der CORE beim Lesen.
+const here = async (id) => {
+  if (server || !members.has(id)) return;
+  await fs.mkdir(path.join(DIR, 'da'), { recursive: true }).then(() => fs.writeFile(path.join(DIR, 'da', id), '')).catch(() => undefined);
+};
+if (first === 'da') {
+  const me = resolveMember(second);
+  if (!members.has(me)) { console.error('Unbekanntes Mitglied'); process.exit(1); }
+  await here(me);
+  console.log(`${name(me)} ist da.`);
+  process.exit(0);
+}
 
 if (first === 'teilen') {
   // node scripts/crew.mjs teilen <ordner>  → diese Kopie nutzt ab jetzt den gemeinsamen Funk
@@ -111,6 +125,7 @@ if (first === 'inbox') {
   if (!members.has(me)) { console.error('Unbekanntes Mitglied'); process.exit(1); }
   const seen = new Set();
   const poll = async initial => {
+    await here(me);
     const incoming = (await readFunk()).filter(m => m.id && !seen.has(m.id) && m.from !== me &&
       (!m.to || m.to === 'alle' || resolveMember(m.to) === me));
     for (const m of incoming) seen.add(m.id);
@@ -131,7 +146,7 @@ if (first === 'log') {
 }
 
 if (first === 'status') {
-  const msgs = await readFunk(); const me = resolveMember(second);
+  const msgs = await readFunk(); const me = resolveMember(second); await here(me);
   const claims = openClaims(msgs);
   console.log('Offene Übernahmen:'); for (const c of claims) console.log(`  · ${name(c.from)}: ${c.text}${c.files ? `  [${c.files.join(', ')}]` : ''}`); if (!claims.length) console.log('  – keine');
   // Each recipient answers broadcasts independently. Never show one's own question.
@@ -149,6 +164,7 @@ if (first === 'status') {
 const who = resolveMember(first), kind = second, text = third;
 if (!members.has(who)) { console.error(`Unbekannt: ${who}. Crew: ${[...members.keys()].join(', ')}`); process.exit(1); }
 if (!KINDS.includes(kind) || !text) { console.error('Aufruf: node scripts/crew.mjs <wer> <note|ask|claim|done|release|handoff> "Text" [--an wer] [--dateien a,b] [--antwort id]'); process.exit(1); }
+await here(who);
 const to = resolveMember(flag('an') ?? 'alle');
 if (to !== 'alle' && !members.has(to)) { console.error('Unbekannter Empf�nger'); process.exit(1); }
 const files = flag('dateien')?.split(',').map((s) => s.trim()).filter(Boolean);

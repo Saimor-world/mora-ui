@@ -31,7 +31,7 @@ export async function connect(who, dir = process.env.CREW_ACCESS_DIR || join(hom
 
   return {
     async read() {
-      const data = await call('');
+      const data = await call('?present=true');
       if (data.me !== who) throw new Error(`Der Schlüssel gehört ${data.me}, nicht ${who}`);
       const crew = { account: data.company.name, members: [
         ...data.members.map((m) => ({ id: m.handle, name: m.name, role: m.kind === 'agent' ? 'agent' : 'owner', about: m.about })),

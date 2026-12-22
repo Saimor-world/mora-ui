@@ -19,7 +19,7 @@ export function crewSource(): CrewSource {
 
 const MORA = { id: 'mora', name: 'MÔRA', role: 'host' as const, about: 'Fasst zusammen, erinnert, vermittelt.' };
 
-type CoreMember = { handle: string; name: string; kind: 'human' | 'agent'; about?: string; active?: boolean };
+type CoreMember = { handle: string; name: string; kind: 'human' | 'agent'; about?: string; active?: boolean; last_seen_at?: string | null };
 type CoreCrew = { company?: { name?: string }; me?: string | null; members?: CoreMember[]; messages?: FunkMsg[] };
 
 export function readCoreCrew(raw: unknown): CrewState | null {
@@ -29,21 +29,24 @@ export function readCoreCrew(raw: unknown): CrewState | null {
     account: data.company?.name ?? '',
     members: [
       // Auch Ehemalige bleiben benannt, damit alte Nachrichten lesbar sind.
-      ...data.members.map((m) => ({ id: m.handle, name: m.name, role: m.kind === 'agent' ? 'agent' as const : 'owner' as const, about: m.about, ...(m.active === false ? { left: true } : {}) })),
+      ...data.members.map((m) => ({ id: m.handle, name: m.name, role: m.kind === 'agent' ? 'agent' as const : 'owner' as const, about: m.about, ...(m.last_seen_at ? { seen: m.last_seen_at } : {}), ...(m.active === false ? { left: true } : {}) })),
       MORA,
     ],
   };
   return { crew, me: data.me, messages: withMoraReplies(crew, Array.isArray(data.messages) ? data.messages : []) };
 }
 
+/** Da ist nur, wer das OS wirklich vor sich hat, nicht ein vergessener Tab im Hintergrund. */
+const present = () => typeof document !== 'undefined' && document.visibilityState === 'visible';
+
 export async function loadCrew(companyId: string | null): Promise<CrewState | null> {
   if (crewSource() === 'core') {
     if (!companyId) return null;
-    return readCoreCrew(await coreGet(`/v3/crew?company_id=${encodeURIComponent(companyId)}`, { isOptional: true }));
+    return readCoreCrew(await coreGet(`/v3/crew?company_id=${encodeURIComponent(companyId)}${present() ? '&present=true' : ''}`, { isOptional: true }));
   }
   if (typeof fetch !== 'function') return null;
   try {
-    const r = await fetch('/api/crew', { cache: 'no-store' });
+    const r = await fetch(`/api/crew${present() ? '?present=true' : ''}`, { cache: 'no-store' });
     if (!r.ok) return null;
     // Nur eine echte Crew-Antwort annehmen: Eine fremde Antwort darf die Leiste nie zum Absturz bringen.
     const j = (await r.json()) as { crew?: Crew | null; messages?: unknown } | null;

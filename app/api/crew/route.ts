@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { promises as fs } from 'fs';
 import path from 'path';
 import { withModel, modelQuestion } from '@/lib/crew/model';
-import { crewExchange, newId, parseFunk, type FunkKind, type FunkMsg } from '@/lib/crew/crew';
+import { crewExchange, newId, parseFunk, type Crew, type FunkKind, type FunkMsg } from '@/lib/crew/crew';
 
 /**
  * Crew-Funk: liest crew/crew.json und crew/funk.jsonl aus dem Arbeitsordner und
@@ -20,7 +20,16 @@ async function crewDir(): Promise<string> {
 const allowed = () => process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_OS_PREVIEW === 'local';
 const KINDS: FunkKind[] = ['note', 'ask', 'claim', 'done', 'handoff', 'release'];
 
-export async function GET() {
+/** Je Mitglied eine Datei <ordner>/da/<wer>; ihr Änderungsdatum sagt, wann es zuletzt hineingeschaut hat. */
+async function readPresence(dir: string, ids: string[]): Promise<Record<string, string>> {
+  const seen = await Promise.all(ids.filter((id) => /^[a-z0-9-]+$/.test(id)).map(async (id) => {
+    const stat = await fs.stat(path.join(dir, 'da', id)).catch(() => null);
+    return stat ? [[id, stat.mtime.toISOString()] as const] : [];
+  }));
+  return Object.fromEntries(seen.flat());
+}
+
+export async function GET(req?: Request) {
   if (!allowed()) return NextResponse.json({ error: 'not found' }, { status: 404 });
   const DIR = await crewDir();
   try {
@@ -28,7 +37,12 @@ export async function GET() {
       fs.readFile(path.join(DIR, 'crew.json'), 'utf8'),
       fs.readFile(path.join(DIR, 'funk.jsonl'), 'utf8').catch(() => ''),
     ]);
-    return NextResponse.json({ crew: JSON.parse(crew), messages: parseFunk(funk).slice(-200) });
+    if (req && new URL(req.url).searchParams.get('present') === 'true') {
+      await fs.mkdir(path.join(DIR, 'da'), { recursive: true }).then(() => fs.writeFile(path.join(DIR, 'da', 'marius'), '')).catch(() => undefined);
+    }
+    const who = JSON.parse(crew) as Crew;
+    const seen = await readPresence(DIR, who.members.map((m) => m.id));
+    return NextResponse.json({ crew: { ...who, members: who.members.map((m) => (seen[m.id] ? { ...m, seen: seen[m.id] } : m)) }, messages: parseFunk(funk).slice(-200) });
   } catch {
     return NextResponse.json({ crew: null, messages: [] });
   }

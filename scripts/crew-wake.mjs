@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { watch } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -47,6 +47,8 @@ async function main() {
       let messages;
       if (link) messages = (await link.read()).messages;
       else {
+        // Wer lauscht, ist da: Das zeigt das OS im Funk an.
+        await mkdir(join(dir,'da'),{recursive:true}).then(() => writeFile(join(dir,'da',me),'')).catch(() => undefined);
         const raw = await readFile(join(dir,'funk.jsonl'),'utf8');
         // Ignore a partially appended final line until the writer finishes.
         messages = raw.split('\n').slice(0,-1).filter(s => s.trim()).map(s => JSON.parse(s));
