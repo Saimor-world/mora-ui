@@ -233,7 +233,7 @@ export function World({ scene, mails, mailOk, onMail, onLeave, roomOf, onPlace, 
               {near === 'kuehlraum' && alarm ? <img src="/nightwatch/eule.png" alt="Die Nachtwache" /> : null}
               <h3 ref={heading} tabIndex={-1}>{memo.title}</h3>
               {memo.text ? <p>{memo.text}</p> : null}{blind}
-              <div className="wplace__acts"><button type="button" className="wplace__go" onClick={(e) => memo.run(e.currentTarget)}>{memo.go}</button></div>
+              <div className="wplace__acts"><button type="button" className="wplace__go" onClick={(e) => memo.run(e.currentTarget)}>{memo.go}</button>{near === 'backstube' && cards.length > 1 ? <button type="button" data-testid="paper-more" onClick={() => touch(THINGS.find((t) => t.id === 'tisch'))}>An den Tisch ({cards.length})</button> : null}</div>
             </article>
           ) : null}
         </> : null}

@@ -178,8 +178,10 @@ test('niedriger Laptop: Pult und Räume passen, Absender sind lesbar, der nächs
   expect(await spots()).toEqual(before);
   await shoot(page, 'laptop-zurueck');
   expect(await needs.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
-  for (const [name, shot] of [['Events & Catering', 'laptop-catering'], ['Küche & Backstube', 'laptop-kueche'], ['Einkauf & Rösterei', 'laptop-einkauf'], ['Buchhaltung & Kasse', 'laptop-kasse']]) {
+  for (const [name, shot] of [['Events & Catering', 'laptop-catering'], ['Küche & Backstube', 'laptop-kueche'], ['Einkauf & Rösterei', 'laptop-einkauf'], ['Buchhaltung & Kasse', 'laptop-kasse'], ['Service & Gastraum', 'laptop-service'], ['Team & Schichtplan', 'laptop-team']]) {
     await enter(page, name);
+    await page.evaluate(() => document.documentElement.setAttribute('data-phase', 'day'));
+    await page.waitForTimeout(900);
     await shoot(page, shot);
     expect(await room(page).evaluate((e) => Math.max(e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth))).toBeLessThanOrEqual(1);
     await page.getByTestId('os-dock').getByRole('button', { name: 'Universe' }).click();

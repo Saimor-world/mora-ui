@@ -26,7 +26,7 @@
 @keyframes wplace-alarm { 0%, 100% { opacity: .25; } 50% { opacity: .95; } }
 /* Zeigen heißt: warmes Licht nur auf dem Ding selbst. */
 .wplace__view svg { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; mix-blend-mode: soft-light; } .wplace__view g { cursor: pointer; } .wplace__view polygon { fill: transparent; }
-.wplace__view polygon:first-of-type { fill: #ffe2ad; opacity: 0; transition: opacity .3s; } .wplace__view g:hover polygon:first-of-type { opacity: 1; } .wplace__view g[data-on] polygon:first-of-type { opacity: .55; }
+.wplace__view polygon:first-of-type { fill: #ffe2ad; opacity: 0; transition: opacity .3s; } .wplace__view g:hover polygon:first-of-type { opacity: .5; } .wplace__view g[data-on] polygon:first-of-type { opacity: .35; } .wplace__view g[data-thing='raus']:hover polygon:first-of-type { opacity: .2; }
 .wplace__tag { position: absolute; z-index: 2; left: clamp(70px, calc(50cqw + (var(--x) - .5) * var(--sw)), calc(100cqw - 76px)); top: calc(50cqh + (var(--y) - .5) * var(--sh)); display: grid; min-height: 44px; padding: 6px 16px 7px; border: 0; border-radius: 18px 15px 20px 16px; text-align: center; translate: -50% -50%; background: var(--paper); box-shadow: 0 12px 26px -12px rgba(30, 12, 10, .8); animation: wplace-in .4s .7s ease both; }
 .wplace .wplace__tag b { font: italic 500 17px/1.2 var(--sa-font-display, serif); white-space: nowrap; } .wplace__tag small { font-size: 12.5px; font-weight: 500; color: var(--mute); white-space: nowrap; }
 html .ws-world .wplace .wplace__tag[aria-pressed='true'] { color: #fff; background: var(--go); } .wplace__tag[aria-pressed='true'] small { color: #ffeadd; }
@@ -57,7 +57,8 @@ html .ws-world .wplace .wplace__tag[aria-pressed='true'] time { color: #fff; }
 /* Wärmeres Licht dort, wo etwas dran ist. */
 .wplace__view i { position: absolute; z-index: 1; inset: 0; opacity: 0; background: radial-gradient(ellipse 26% 46% at 17% 48%, rgba(255, 196, 110, .55), transparent 75%); mix-blend-mode: soft-light; transition: opacity 1s; pointer-events: none; }
 .wplace__view i[data-on] { opacity: 1; }
-html:is([data-phase='lounge'], [data-phase='night']) .wplace__view::after { opacity: .68; }
+html:is([data-phase='lounge'], [data-phase='night']) .wplace__view::after { opacity: .58; }
+html:is([data-phase='lounge'], [data-phase='night']) .wplace__view g:hover polygon:first-of-type { opacity: .22; } html:is([data-phase='lounge'], [data-phase='night']) .wplace__view g[data-on] polygon:first-of-type { opacity: .16; }
 html:is([data-phase='lounge'], [data-phase='night']) .wplace__view i { background: radial-gradient(ellipse 24% 46% at 15% 46%, rgba(255, 176, 84, .8), transparent 78%); mix-blend-mode: screen; opacity: .28; }
 html:is([data-phase='lounge'], [data-phase='night']) .wplace__view i[data-on] { opacity: .5; }
 
