@@ -58,7 +58,9 @@ export function owlHeadline(s: OwlLike): string {
   const imp = importantMails(s);
   const bills = imp.filter((m) => m.kind === 'bill').length;
   const other = imp.length - bills;
-  const first = inc ? `${n(inc)} offene${inc === 1 ? 'r' : ''} Vorfall${inc === 1 ? '' : 'e'}.` : down ? `${n(down)} Dienst${down === 1 ? ' ist' : 'e sind'} nicht erreichbar.` : 'Alles ruhig.';
+  // „Ruhig“ nur, wenn wirklich nichts anschlägt: weder ein Chip noch die Gesamtlage aus CORE.
+  const quiet = s.crowdsec?.available && !s.crowdsec.running ? 'Die Abwehr ist aus.' : /^crit/i.test(s.hetzner?.overall ?? '') ? 'Der Server meldet ein Problem.' : s.level === 'critical' ? 'Etwas Kritisches ist gemeldet, Einzelheiten fehlen noch.' : s.level === 'warning' ? 'Etwas braucht einen Blick.' : 'Alles ruhig.';
+  const first = inc ? `${n(inc)} offene${inc === 1 ? 'r' : ''} Vorfall${inc === 1 ? '' : 'e'}.` : down ? `${n(down)} Dienst${down === 1 ? ' ist' : 'e sind'} nicht erreichbar.` : quiet;
   const rest: string[] = [];
   if (inc && down) rest.push(`${n(down)} Dienst${down === 1 ? ' ist' : 'e sind'} nicht erreichbar.`);
   if (bills) rest.push(bills === 1 ? 'Eine Rechnung ist offen.' : `${n(bills)} Rechnungen sind offen.`);

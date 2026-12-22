@@ -18,4 +18,11 @@ describe('owlModel', () => {
     expect(owlChips(s).length).toBeGreaterThan(0);
     expect(importantMails(s)).toEqual([]);
   });
+  it('sagt nur „Alles ruhig“, wenn wirklich nichts anschlägt', () => {
+    const calm = { level: 'ok' as const, open_incidents: [], crowdsec: { available: true, running: true } };
+    expect(owlHeadline(calm)).toBe('Alles ruhig.');
+    expect(owlHeadline({ ...calm, crowdsec: { available: true, running: false } })).toBe('Die Abwehr ist aus.');
+    expect(owlHeadline({ ...calm, hetzner: { overall: 'CRIT' } })).toContain('Server');
+    expect(owlHeadline({ ...calm, level: 'critical' })).toContain('Kritisches');
+  });
 });

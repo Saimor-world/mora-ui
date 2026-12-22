@@ -35,18 +35,19 @@ export interface NightPoint { tone: 'crit' | 'warn' | 'ok'; text: string }
  * the report is derived from /v3/nightwatch/incidents?include_resolved=true). Nothing invented:
  * with no data the report says so.
  */
-export function nightReport(incidents: NightwatchIncidentItem[] | null, now: Date, healthScore?: number | null): NightPoint[] {
-  if (!incidents) return [{ tone: 'warn', text: 'CORE hat mir heute Nacht keinen Stand geliefert. Ruhe heißt das nicht.' }];
+export function nightReport(raw: (NightwatchIncidentItem | null)[] | null, now: Date, healthScore?: number | null): NightPoint[] {
+  if (!Array.isArray(raw)) return [{ tone: 'warn', text: 'CORE hat mir heute Nacht keinen Stand geliefert. Ruhe heißt das nicht.' }];
+  const incidents = raw.filter((i): i is NightwatchIncidentItem => Boolean(i));
   const since = now.getTime() - 16 * 3_600_000;
   const t = (i: NightwatchIncidentItem) => Date.parse(i.updated_at || i.detected_at || '') || 0;
   const open = incidents.filter(isOpen);
   const crit = open.filter(isCritical);
-  const resolvedNight = incidents.filter((i) => !isOpen(i) && t(i) >= since);
+  const resolvedNight = incidents.filter((i) => !isOpen(i) && t(i) >= since && t(i) <= now.getTime() + 5 * 60_000);
   const name = (i: NightwatchIncidentItem) => i.title || i.host || 'Vorfall';
   const points: NightPoint[] = [];
   if (crit.length) points.push({ tone: 'crit', text: `${crit.length === 1 ? 'Kritisch' : `${crit.length} kritisch`}: ${crit.slice(0, 2).map(name).join(', ')}.` });
   if (open.length - crit.length > 0) points.push({ tone: 'warn', text: `${open.length - crit.length} offene${open.length - crit.length === 1 ? 'r Vorfall' : ' Vorfälle'}: ${open.filter((i) => !isCritical(i)).slice(0, 2).map(name).join(', ')}.` });
-  if (!open.length) points.push({ tone: 'ok', text: 'Keine offenen Vorfälle. Die Nacht war ruhig.' });
+  if (!open.length) points.push({ tone: 'ok', text: resolvedNight.length ? 'Gerade ist nichts mehr offen.' : 'Keine offenen Vorfälle. Die Nacht war ruhig.' });
   points.push(resolvedNight.length
     ? { tone: 'ok', text: `${resolvedNight.length} ${resolvedNight.length === 1 ? 'Vorfall' : 'Vorfälle'} über Nacht gelöst: ${resolvedNight.slice(0, 2).map(name).join(', ')}.` }
     : { tone: 'ok', text: 'Über Nacht musste nichts gelöst werden.' });

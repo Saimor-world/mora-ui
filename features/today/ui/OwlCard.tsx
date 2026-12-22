@@ -91,6 +91,7 @@ function OwlContent({ s, navigate }: { s: OwlState; navigate?: (id: string) => v
         </div>
       </div>
       <div className="os-owl-chips">{owlChips(s).map((c) => <StatusChip key={c.key} c={c} />)}</div>
+      {s.kassensturz?.text ? <p className="os-owl-cash" data-testid="owl-cash"><b>Kassensturz{Number.isFinite(Date.parse(s.kassensturz.date ?? '')) ? ` vom ${new Date(s.kassensturz.date!).toLocaleDateString('de-DE')}` : ''}:</b> {s.kassensturz.text}</p> : null}
       <NeedsYou mails={importantMails(s)} onOpen={open} onAll={navigate ? () => navigate('post') : undefined} />
     </>
   );

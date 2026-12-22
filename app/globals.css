@@ -2066,6 +2066,7 @@
 .os-owl-avatar { width: 44px; height: 44px; border-radius: 14px; object-fit: cover; image-rendering: pixelated; background: rgba(255, 236, 214, 0.06); flex: none; }
 .os-owl-eyebrow { display: block; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255, 236, 214, 0.55); }
 .os-owl-headline { margin: 2px 0 0; font-size: 19px; line-height: 1.35; font-weight: 500; letter-spacing: -0.01em; }
+.os-owl-cash { margin: 14px 0 0; font-size: 14.5px; line-height: 1.45; overflow-wrap: anywhere; }
 .os-owl-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px; margin-top: 18px; }
 .os-owl-chip { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: rgba(255, 240, 225, 0.05); border: 1px solid rgba(255, 236, 214, 0.07); min-width: 0; }
 .os-owl-chip__icon { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 9px; flex: none; color: rgba(255, 236, 214, 0.75); background: rgba(255, 236, 214, 0.07); }
