@@ -23,3 +23,22 @@ test('escalate the fourth round, never replay missing history',()=>{
   assert.throws(()=>wakeBatch(rows,'astra','absent'));
   assert.equal(wakeBatch(rows,'astra','4').events.length,0);
 });
+
+test('CLI status and wake filter agree on a partially answered broadcast', async () => {
+  const {mkdtemp, writeFile, rm} = await import('node:fs/promises');
+  const {tmpdir} = await import('node:os');
+  const {join} = await import('node:path');
+  const {execFileSync} = await import('node:child_process');
+  const dir = await mkdtemp(join(tmpdir(), 'crew-status-'));
+  try {
+    const members = ['marius','grok','astra'].map(id=>({id,name:id,role:id==='marius'?'owner':'agent'}));
+    await writeFile(join(dir,'crew.json'),JSON.stringify({members}));
+    const rows = [m('start','note'),m('question','ask','marius'),m('response','note','grok','marius','question')];
+    await writeFile(join(dir,'funk.jsonl'),rows.map(row=>JSON.stringify(row)).join('\n')+'\n');
+    for (const id of ['astra','grok','marius']) {
+      const status = execFileSync(process.execPath,['scripts/crew.mjs','status',id],
+        {env:{...process.env,CREW_DIR:dir},encoding:'utf8'});
+      assert.equal(status.includes('(question)'), wakeBatch(rows,id,'start').events.length === 1);
+    }
+  } finally { await rm(dir,{recursive:true,force:true}); }
+});

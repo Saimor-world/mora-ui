@@ -121,8 +121,10 @@ if (first === 'status') {
   const msgs = await readFunk(); const me = resolveMember(second);
   const claims = openClaims(msgs);
   console.log('Offene Übernahmen:'); for (const c of claims) console.log(`  · ${name(c.from)}: ${c.text}${c.files ? `  [${c.files.join(', ')}]` : ''}`); if (!claims.length) console.log('  – keine');
-  const answered = new Set(msgs.filter((m) => m.reply).map((m) => m.reply));
-  const asks = msgs.filter((m) => m.kind === 'ask' && !answered.has(m.id) && (!me || m.to === me || m.to === 'alle'));
+  // Each recipient answers broadcasts independently. Never show one's own question.
+  const answered = new Set(msgs.filter(m => m.reply && (!me || m.from === me)).map(m => m.reply));
+  const asks = msgs.filter(m => m.kind === 'ask' && !answered.has(m.id) &&
+    (!me || (m.from !== me && (!m.to || m.to === me || m.to === 'alle'))));
   console.log(me ? `Offene Fragen an ${name(me)}:` : 'Offene Fragen:'); for (const a of asks) console.log(`  · ${name(a.from)}: ${a.text}   (${a.id})`); if (!asks.length) console.log('  – keine');
   for (let i = 0; i < claims.length; i++) for (let j = i + 1; j < claims.length; j++) {
     const a = claims[i], b = claims[j]; if (a.from === b.from) continue;

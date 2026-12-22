@@ -77,3 +77,13 @@ test('MÔRA antwortet nur auf direkte Fragen und startet keine Schleife', () => 
   }
   expect(crewExchange(team,history,{...question,kind:'note',text:'Wo stehen wir?'})).toHaveLength(2);
 });
+
+test('eine Antwort schließt eine Rundfrage nur für ihren Absender', () => {
+  const question = m('q', 'marius', 'ask', 'Stand?', {to:'alle'});
+  const log = [question, m('r', 'grok', 'note', 'Geprüft', {reply:'q'})];
+  expect(openAsks(log,'grok')).toEqual([]);
+  expect(openAsks(log,'marius')).toEqual([]);
+  expect(openAsks(log,'astra')).toEqual([question]);
+  expect(openAsks([...log,m('a','astra','note','Fertig',{reply:'q'})],'astra')).toEqual([]);
+  expect(openAsks([{...question,to:'astra'},log[1]],'astra')).toHaveLength(1);
+});

@@ -34,8 +34,10 @@ const norm = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').repl
 
 /** Fragen an jemanden, auf die noch keine Antwort (reply) kam. */
 export function openAsks(msgs: FunkMsg[], to?: CrewId): FunkMsg[] {
-  const answered = new Set(msgs.filter((m) => m.reply).map((m) => m.reply!));
-  return msgs.filter((m) => m.kind === 'ask' && !answered.has(m.id) && (!to || m.to === to || m.to === 'alle'));
+  // Each recipient answers broadcasts independently. Never show one's own question.
+  const answered = new Set(msgs.filter(m => m.reply && (!to || m.from === to)).map(m => m.reply));
+  return msgs.filter(m => m.kind === 'ask' && !answered.has(m.id) &&
+    (!to || (m.from !== to && (!m.to || m.to === to || m.to === 'alle'))));
 }
 
 /** Zwei Übernahmen mit überlappenden Dateien (Präfix-Vergleich, „**“ zählt als Ordner). */
