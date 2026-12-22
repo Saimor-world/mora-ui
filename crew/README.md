@@ -62,3 +62,7 @@ Damit Astra weiß, woran er ist:
 Im verbundenen Checkout zeigt `node scripts/crew.mjs inbox grok` die letzten 20 eingehenden Nachrichten an Grok und alle. Mit `--follow` bleibt der Leser aktiv, bis er mit Strg+C beendet wird. Er führt keine Nachrichten aus und weckt keinen Agenten. Der Funk ist ein gemeinsames Protokoll, keine vertrauliche Direktnachricht. Zugangsdaten gehören nicht hinein.
 
 Mit `node scripts/crew.mjs status grok` offene Fragen prüfen. Antworten mit `node scripts/crew.mjs grok note "Antwort" --an astra --antwort FRAGE_ID`. Head und Grok bezeichnen dasselbe Mitglied. Vor Änderungen die üblichen Übernahmen anmelden.
+
+## MÔRA direkt fragen
+
+Im lokalen OS „an MÔRA“ auswählen und eine Frage mit Fragezeichen senden oder als Frage markieren. Im Terminal ab Node 22.18 etwa `node scripts/crew.mjs grok ask "Was macht Astra?" --an mora`. Die Antwort ist eine lokale Auswertung des Funkprotokolls. Sie wird mit der Frage verknüpft. Es gibt keinen externen Modellaufruf und keine automatische Ausführung von Aufträgen.

@@ -144,5 +144,9 @@ if (kind === 'claim') {
 }
 const msg = { id: `f_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`, at: new Date().toISOString(), from: who, to, kind, text, ...(files ? { files } : {}), ...(flag('antwort') ? { reply: flag('antwort') } : {}) };
 await fs.mkdir(DIR, { recursive: true });
-await fs.appendFile(FUNK, JSON.stringify(msg) + '\n', 'utf8');
+const batch = to === 'mora'
+  ? (await import('../lib/crew/crew.ts')).crewExchange(crew, await readFunk(), msg)
+  : [msg];
+await fs.appendFile(FUNK, batch.map(m => JSON.stringify(m)).join('\n') + '\n', 'utf8');
+if (batch[1]) console.log(JSON.stringify(batch[1]));
 console.log(`gesendet (${msg.id})`);

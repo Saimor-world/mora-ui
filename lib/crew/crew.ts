@@ -109,3 +109,18 @@ export function answerCrew(message: string, crew: Crew, msgs: FunkMsg[], me: Cre
   const asks = openAsks(msgs, me);
   return [moraSummary(crew, msgs, me), asks.length ? asks.map((a) => `· ${name(a.from)} fragt: „${a.text}“`).join('\n') : ''].filter(Boolean).join('\n\n');
 }
+
+/** One local reply to an explicit direct question. No model or external transport. */
+export function crewExchange(crew: Crew, history: FunkMsg[], request: FunkMsg): FunkMsg[] {
+  if (request.to !== 'mora' || request.from === 'mora' ||
+      !crew.members.some(m => m.id === 'mora' && m.role === 'host') ||
+      !crew.members.some(m => m.id === request.from) ||
+      !(request.kind === 'ask' || (request.kind === 'note' && request.text.trim().endsWith('?')))) return [request];
+  const facts = history.filter(m => m.from !== 'mora' && m.to !== 'mora');
+  const question = fold(request.text);
+  const known = isCrewQuestion(question, crew) || /\b(stand|status|fragen|neuigkeiten|konflikte|stehen wir)\b/.test(question);
+  const answer = known ? answerCrew(request.text, crew, facts, request.from)
+    : 'Ich kann hier den Crew-Stand, offene Fragen und gemeldete Commits nachschlagen. Frag mich zum Beispiel „Was macht Grok?“';
+  return [request, { id:newId(), at:new Date().toISOString(), from:'mora', to:request.from, kind:'note',
+    reply:request.id, text:('Aus dem lokalen Funk · ' + answer.replace(/\*\*/g, '')).slice(0,2000) }];
+}
