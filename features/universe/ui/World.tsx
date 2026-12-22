@@ -22,6 +22,17 @@ const PLACES: { id: Id; name: string; x: number; y: number; docs: RegExp }[] = [
   { id: 'vorrat', name: 'Vorratskammer', x: 0.53, y: 0.46, docs: /bestand|vorrat|lager|inventur|liefer/i },
   { id: 'kuehlraum', name: 'Kühlraum', x: 0.78, y: 0.42, docs: /hygiene|k[üu]e?hl|temperatur|haccp/i },
 ];
+type Thing = 'tisch' | 'ofen' | 'brot' | 'regal' | 'tuer';
+/** Die Dinge im Bild sind die Bedienung. Umriss in Bildpunkten der Vorlage (1672 × 941), tag = wo das Schild hängt. */
+const THINGS: { id: Thing; at: Id; name: string; form: string; tag: [number, number] }[] = [
+  { id: 'ofen', at: 'backstube', name: 'Ofen', form: '122,284 246,292 278,430 290,545 290,570 94,570 100,410', tag: [188, 405] },
+  { id: 'brot', at: 'backstube', name: 'Brotregal', form: '292,400 384,372 384,322 498,314 498,492 292,490', tag: [408, 352] },
+  { id: 'tisch', at: 'backstube', name: 'Arbeitstisch', form: '14,625 192,598 310,570 398,588 545,598 542,628 518,642 520,795 290,846 290,936 206,936 216,795 150,745 14,738', tag: [330, 672] },
+  { id: 'regal', at: 'vorrat', name: 'Vorratsregal', form: '715,326 1052,384 1052,650 786,686 715,650', tag: [890, 505] },
+  { id: 'tuer', at: 'kuehlraum', name: 'Kühltür', form: '1134,392 1170,380 1398,384 1414,410 1414,560 1318,590 1318,636 1134,636', tag: [1322, 475] },
+];
+/** Wohin die Kamera fährt (Prozent): so, dass alle Dinge des Ortes im Bild bleiben. */
+const CAMERA: Record<Id, [number, number]> = { backstube: [12, 61], vorrat: [53, 54], kuehlraum: [80, 50] };
 const shelfOf = (d: Doc): Id => ([PLACES[2], PLACES[1]].find((p) => p.docs.test(d.name)) ?? [PLACES[2], PLACES[1]].find((p) => p.docs.test(d.shelf)) ?? PLACES[0]).id;
 
 /** Abteilungen, die schon eine eigene Welt haben. */
@@ -64,14 +75,18 @@ export function World({ planetId, title, mode, trail, at, tasks, events, docs, o
   const lit: Id | 'weiter' = alarms.some((i) => /^crit/i.test(i.severity ?? '')) ? 'kuehlraum' : waiting.length ? 'backstube' : alarms.length ? 'kuehlraum' : 'weiter';
 
   const [near, setNear] = useState<Id | null>(null);
+  const [thing, setThing] = useState<Thing | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [busy, setBusy] = useState(false), [failed, setFailed] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null), root = useRef<HTMLDivElement>(null), left = useRef<Id | null>(null);
   const rest = waiting.length;
-  useEffect(() => { if (near) heading.current?.focus({ preventScroll: true }); }, [near, picked, rest]);
+  useEffect(() => { if (near) heading.current?.focus({ preventScroll: true }); }, [near, thing, picked, rest]);
   // Beim Weggehen landet der Fokus wieder auf dem Ort, von dem man kommt.
   useEffect(() => { if (!near && left.current) root.current?.querySelector<HTMLElement>(`[data-testid='world-${left.current}']`)?.focus({ preventScroll: true }); left.current = near; }, [near]);
-  const go = (id: Id) => { setPicked(null); setFailed(false); setNear(id); };
+  // Anfassen lässt sich nur, wo wirklich etwas liegt.
+  const usable = THINGS.filter((t) => places.some((p) => p.id === t.at) && (t.id === 'tisch' ? jobs.length : t.id === 'ofen' ? !events || events.length : t.id === 'brot' ? docsAt('backstube').length : true));
+  const touch = (t: { id: Thing; at: Id } | undefined) => { if (!t) return; setPicked(null); setFailed(false); setThing(t.id); setNear(t.at); };
+  const go = (id: Id) => { const mine = usable.filter((t) => t.at === id); touch(mine.find((t) => t.id === 'tisch') ?? mine[0]); };
   // Am Fenster, nicht am Raum: Nach dem Abhaken liegt der Fokus kurz auf keinem Element.
   useEffect(() => {
     if (!near) return;
@@ -90,15 +105,26 @@ export function World({ planetId, title, mode, trail, at, tasks, events, docs, o
     const n = docsAt(id).length;
     return n ? (n === 1 ? '1 Unterlage' : `${n} Unterlagen`) : 'alles erledigt';
   };
-  const papers = near ? docsAt(near) : [];
+  const hold = THINGS.find((t) => t.id === thing && t.at === near);
+  const papers = near && thing !== 'tisch' && thing !== 'ofen' ? docsAt(near) : [];
+  const tagNote = (t: Thing) => t === 'tisch' ? (waiting.length ? `${waiting.length} offen` : 'erledigt') : t === 'ofen' ? (events ? `Heute ${events.length}` : 'nicht lesbar') : t === 'brot' ? `${docsAt('backstube').length} Unterlagen`.replace(/^1 .*/, '1 Unterlage') : '';
 
   return (
     <div className="droom" data-testid="dept-deck" style={{ padding: 0, pointerEvents: 'auto' }}>
-      <div ref={root} className="wplace" data-testid="room-mode" data-mode={mode} data-view="welt" data-light={lit} data-near={near ?? undefined}>
-        <div className="wplace__frame" aria-hidden><div className="wplace__view" style={{ ['--ox' as string]: `${(here?.x ?? 0.4) * 100}%`, ['--oy' as string]: `${(here?.y ?? 0.5) * 100}%` } as React.CSSProperties}>
+      <div ref={root} className="wplace" data-testid="room-mode" data-mode={mode} data-view="welt" data-light={lit} data-near={near ?? undefined} data-alarm={alarms.length ? 'true' : undefined}>
+        <div className="wplace__frame"><div className="wplace__view" style={{ ['--ox' as string]: `${near ? CAMERA[near][0] : 40}%`, ['--oy' as string]: `${near ? CAMERA[near][1] : 50}%` } as React.CSSProperties}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/universe/worlds/kueche.webp" alt="" draggable={false} />
           <i data-on={lit === 'backstube' ? 'true' : undefined} />
+          <em className="wplace__fire" /><em className="wplace__steam" /><em className="wplace__cold" />
+          {/* Fürs Zeigen und Klicken mit der Maus. Mit der Tastatur geht dasselbe über die Schilder. */}
+          <svg viewBox="0 0 1672 941" preserveAspectRatio="none" aria-hidden>
+            <defs><filter id="wthing-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9" /></filter></defs>
+            {usable.map((t) => <g key={t.id} data-thing={t.id} data-on={t.id === hold?.id ? 'true' : undefined} onClick={() => touch(t)}><title>{t.name}</title><polygon points={t.form} filter="url(#wthing-soft)" /><polygon points={t.form} /></g>)}
+          </svg>
+          {near ? usable.filter((t) => t.at === near && usable.filter((o) => o.at === near).length > 1).map((t) => (
+            <button key={t.id} type="button" className="wplace__tag" data-testid={`thing-${t.id}`} aria-pressed={t.id === hold?.id} style={{ left: `${t.tag[0] / 16.72}%`, top: `${t.tag[1] / 9.41}%` }} onClick={() => touch(t)}><b>{t.name}</b><small>{tagNote(t.id)}</small></button>
+          )) : null}
         </div></div>
 
         {!near ? places.map((p) => (
@@ -112,9 +138,9 @@ export function World({ planetId, title, mode, trail, at, tasks, events, docs, o
 
         {near && here ? (
           <section className="wplace__sheet" data-side={here.x > 0.6 ? 'left' : 'right'} data-testid="world-sheet" aria-label={here.name}>
-            <header><span>{here.name}</span><button type="button" aria-label={`Zurück in ${title}`} onClick={back}><X size={18} /></button></header>
+            <header><span>{near === 'backstube' && hold ? `${here.name} · ${hold.name}` : here.name}</span><button type="button" aria-label={`Zurück in ${title}`} onClick={back}><X size={18} /></button></header>
 
-            {near === 'backstube' && job ? <>
+            {thing === 'tisch' && job ? <>
               <h3 ref={heading} tabIndex={-1}>{clean(job.title)}</h3>
               <p>{[open(job) ? null : 'Erledigt', job.assignee, open(job) ? when(job) : null, job.in_case ? `Auftrag ${CASE_NAME}` : null].filter(Boolean).join(' · ')}</p>
               <div className="wplace__acts">
@@ -130,11 +156,11 @@ export function World({ planetId, title, mode, trail, at, tasks, events, docs, o
               <div className="wplace__owl"><img src="/nightwatch/eule.png" alt="Die Nachtwache" /><div><h3 ref={heading} tabIndex={-1}>{clean(alarm.title || 'Offene Meldung')}</h3><p>{clean(alarm.summary ?? '')}</p></div></div>
               <div className="wplace__acts"><button type="button" className="wplace__go" onClick={() => ask(`Die Nachtwache meldet „${clean(alarm.title ?? '')}“. Was soll ich zuerst prüfen?`)}>Was soll ich prüfen?</button></div>
               {alarms.length > 1 ? <ul>{alarms.slice(1, 4).map((i) => <li key={i.id}><div><span>{clean(i.title ?? '')}</span></div></li>)}</ul> : null}
-            </> : <h3 ref={heading} tabIndex={-1}>{near === 'vorrat' ? 'Was wir über den Vorrat wissen' : near === 'kuehlraum' ? 'Regeln für den Kühlraum' : 'Hier ist nichts offen'}</h3>}
+            </> : <h3 ref={heading} tabIndex={-1}>{near === 'vorrat' ? 'Was wir über den Vorrat wissen' : near === 'kuehlraum' ? 'Regeln für den Kühlraum' : thing === 'ofen' ? 'Heute in der Backstube' : thing === 'brot' ? 'Was hier zum Nachlesen liegt' : 'Hier ist nichts offen'}</h3>}
 
             {near === 'kuehlraum' && !watch.isLoading && !watch.data ? <p>Meldungen der Nachtwache gerade nicht lesbar.</p> : null}
-            {near === 'backstube' && events?.length ? <><h4>Heute</h4><ul>{events.slice(0, 3).map((e) => <li key={e.id}><div><span>{clean(e.title)}</span><small>{e.time}</small></div></li>)}</ul></> : null}
-            {near === 'backstube' && !events ? <p>Kalender gerade nicht lesbar.</p> : null}
+            {thing === 'ofen' && events?.length ? <><ul>{events.slice(0, 6).map((e) => <li key={e.id}><div><span>{clean(e.title)}</span><small>{e.time}</small></div></li>)}</ul></> : null}
+            {thing === 'ofen' && !events ? <p>Kalender gerade nicht lesbar.</p> : null}
             {papers.length ? <><h4>Unterlagen</h4><ul>{papers.slice(0, 4).map((d) => <li key={d.id}><button type="button" onClick={(e) => onDoc(d.folder, d.id, e.currentTarget)}><span>{d.name}</span><small>Öffnen</small></button></li>)}</ul></> : null}
           </section>
         ) : null}

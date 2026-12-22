@@ -255,6 +255,23 @@ test('Welt der Küche: Orte sind frei, erreichbar und führen mit einem Klick zu
     }
   }
   await page.setViewportSize({ width: 1530, height: 730 });
+  // Die Dinge im Bild selbst sind anfassbar: Ofen, Vorratsregal, Kühltür.
+  for (const [thing, x, y, says] of [['ofen', 180, 500, 'Ofen'], ['regal', 900, 600, 'Vorratskammer'], ['tuer', 1200, 480, 'Kühlraum']] as const) {
+    await page.waitForTimeout(1200);
+    const view = (await page.locator('.wplace__view').boundingBox())!;
+    await page.mouse.move(view.x + (x / 1672) * view.width, view.y + (y / 941) * view.height);
+    if (thing === 'ofen') { await page.waitForTimeout(400); await shoot(page, 'welt-zeigen'); }
+    await page.mouse.down(); await page.mouse.up();
+    await expect(page.getByTestId('world-sheet').locator('header')).toContainText(says);
+    if (thing === 'ofen') {
+      await page.waitForTimeout(1200); await shoot(page, 'welt-ofen');
+      const tags = await page.locator('.wplace__tag, .wplace__sheet, .wplace__head, .wplace__foot, .cdeck__bar').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, name: (e.textContent ?? '').slice(0, 24) }; }));
+      expect(tags.flatMap((a, i) => tags.slice(i + 1).filter((b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1).map((b) => `${a.name} / ${b.name}`))).toEqual([]);
+      await page.getByTestId('thing-tisch').click();
+      await expect(page.getByTestId('world-sheet').locator('header')).toContainText('Arbeitstisch');
+    }
+    await page.keyboard.press('Escape');
+  }
   await page.getByTestId('world-planet-close').click();
   await expect(room(page)).toHaveCount(0);
   await enter(page, 'Küche & Backstube');
