@@ -1,4 +1,4 @@
-import { answerCrew, isCrewQuestion, claimConflicts, moraSummary, openAsks, openClaims, parseFunk, type Crew, type FunkMsg } from '@/lib/crew/crew';
+import { crewExchange, answerCrew, isCrewQuestion, claimConflicts, moraSummary, openAsks, openClaims, parseFunk, type Crew, type FunkMsg } from '@/lib/crew/crew';
 
 const crew: Crew = { account: 'Test', members: [
   { id: 'marius', name: 'Marius', role: 'owner' }, { id: 'claude', name: 'Claude', role: 'agent' }, { id: 'astra', name: 'Astra', role: 'agent' },
@@ -51,4 +51,29 @@ describe('Crew-Funk', () => {
     expect(answerCrew('Was macht Claude?', crew, log)).toContain('noch nichts im Funk');
     expect(answerCrew('Welche Commits gab es?', crew, log)).toContain('abc123');
   });
+});
+
+test('Head und Grok bezeichnen dieselbe Quelle, ohne aktive Verbindung zu behaupten', () => {
+  const team: Crew = { ...crew, members: [...crew.members, {id:'grok', name:'Grok', role:'agent', aliases:['Head']}] };
+  expect(isCrewQuestion('Was macht Head?', team)).toBe(true);
+  expect(isCrewQuestion('Header ändern', team)).toBe(false);
+  expect(answerCrew('Head?', team, [])).toContain('noch nichts im Funk');
+  const log = [m('g1', 'grok', 'note', 'Testmeldung')];
+  expect(answerCrew('Head?', team, log)).toEqual(answerCrew('Grok?', team, log));
+  expect(answerCrew('Head?', team, log)).toContain('Testmeldung');
+});
+
+test('MÔRA antwortet nur auf direkte Fragen und startet keine Schleife', () => {
+  const team: Crew = { ...crew, members: [...crew.members, {id:'mora',name:'MÔRA',role:'host'}] };
+  const question = m('q','astra','ask','Was macht Claude?',{to:'mora'});
+  const history = [m('n','claude','note','Teststand')];
+  const messages = crewExchange(team,history,question);
+  expect(messages).toHaveLength(2);
+  expect(messages[1]).toMatchObject({from:'mora',to:'astra',reply:'q',kind:'note'});
+  expect(messages[1].text).toContain('Teststand');
+  expect(openAsks(messages,'mora')).toEqual([]);
+  for (const extra of [{from:'mora'}, {to:'alle'}, {kind:'commit' as const}, {from:'unbekannt'}]) {
+    expect(crewExchange(team,history,{...question,...extra})).toHaveLength(1);
+  }
+  expect(crewExchange(team,history,{...question,kind:'note',text:'Wo stehen wir?'})).toHaveLength(2);
 });

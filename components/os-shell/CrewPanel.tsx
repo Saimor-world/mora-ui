@@ -146,7 +146,7 @@ function CrewPanel({ crew, msgs, onClose, onSent }: { crew: Crew; msgs: FunkMsg[
         {replyTo ? <span className="crew__replying">Antwort an {name(replyTo.from)} <button type="button" onClick={() => setReplyTo(null)} aria-label="Antwort verwerfen"><X size={11} /></button></span> : (
           <select value={to} onChange={(e) => setTo(e.target.value)} aria-label="An wen">
             <option value="alle">an alle</option>
-            {crew.members.filter((m) => m.role === 'agent').map((m) => <option key={m.id} value={m.id}>an {m.name}</option>)}
+            {crew.members.filter((m) => m.role === 'agent' || m.id === 'mora').map((m) => <option key={m.id} value={m.id}>an {m.name}</option>)}
           </select>
         )}
         <textarea ref={field} rows={1} value={text} autoFocus

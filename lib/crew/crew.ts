@@ -5,7 +5,7 @@
  * Agenten schreiben mit `node scripts/crew.mjs …`, Marius schreibt im OS.
  */
 export type CrewId = string;
-export type CrewMember = { id: CrewId; name: string; role: 'owner' | 'agent' | 'host'; tool?: string; branch?: string; about?: string };
+export type CrewMember = { id: CrewId; name: string; role: 'owner' | 'agent' | 'host'; aliases?: string[]; tool?: string; branch?: string; about?: string };
 export type FunkKind = 'note' | 'ask' | 'claim' | 'done' | 'handoff' | 'release' | 'commit';
 export type FunkMsg = { id: string; at: string; from: CrewId; to?: CrewId | 'alle'; kind: FunkKind; text: string; files?: string[]; reply?: string };
 export type Crew = { account: string; members: CrewMember[] };
@@ -72,11 +72,16 @@ export function newId(): string { return `f_${Date.now().toString(36)}_${Math.ra
 
 const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
+function mentionsAgent(member: CrewMember, text: string) {
+  const tokens = text.split(/[^a-z0-9]+/);
+  return member.role === 'agent' && [member.name, ...(member.aliases ?? [])].some(name => tokens.includes(fold(name)));
+}
+
 /** Fragt jemand nach der Crew (oder nach einem Crew-Mitglied, das kein Mensch ist)? */
 export function isCrewQuestion(message: string, crew?: Crew | null): boolean {
   const t = fold(message);
   if (/\b(crew|funk|commits?|wer arbeitet|woran arbeit)/.test(t)) return true;
-  return !!crew?.members.some((m) => m.role === 'agent' && new RegExp(`\\b${fold(m.name)}\\b`).test(t));
+  return !!crew?.members.some((m) => mentionsAgent(m, t));
 }
 
 /** MÔRAs Antwort auf eine Crew-Frage, nur aus dem Funk – nichts erfunden. */
@@ -84,7 +89,7 @@ export function answerCrew(message: string, crew: Crew, msgs: FunkMsg[], me: Cre
   const t = fold(message);
   const name = (id?: CrewId) => crew.members.find((m) => m.id === id)?.name ?? id ?? '';
   const when = (iso: string) => new Date(iso).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', weekday: 'short', hour: '2-digit', minute: '2-digit' });
-  const who = crew.members.find((m) => m.role === 'agent' && new RegExp(`\\b${fold(m.name)}\\b`).test(t));
+  const who = crew.members.find((m) => mentionsAgent(m, t));
   if (who) {
     const mine = msgs.filter((m) => m.from === who.id);
     if (!mine.length) return `Von **${who.name}** ist noch nichts im Funk. Sobald ${who.name} sich meldet oder committet, sage ich es dir.`;
@@ -103,4 +108,19 @@ export function answerCrew(message: string, crew: Crew, msgs: FunkMsg[], me: Cre
   }
   const asks = openAsks(msgs, me);
   return [moraSummary(crew, msgs, me), asks.length ? asks.map((a) => `· ${name(a.from)} fragt: „${a.text}“`).join('\n') : ''].filter(Boolean).join('\n\n');
+}
+
+/** One local reply to an explicit direct question. No model or external transport. */
+export function crewExchange(crew: Crew, history: FunkMsg[], request: FunkMsg): FunkMsg[] {
+  if (request.to !== 'mora' || request.from === 'mora' ||
+      !crew.members.some(m => m.id === 'mora' && m.role === 'host') ||
+      !crew.members.some(m => m.id === request.from) ||
+      !(request.kind === 'ask' || (request.kind === 'note' && request.text.trim().endsWith('?')))) return [request];
+  const facts = history.filter(m => m.from !== 'mora' && m.to !== 'mora');
+  const question = fold(request.text);
+  const known = isCrewQuestion(question, crew) || /\b(stand|status|fragen|neuigkeiten|konflikte|stehen wir)\b/.test(question);
+  const answer = known ? answerCrew(request.text, crew, facts, request.from)
+    : 'Ich kann hier den Crew-Stand, offene Fragen und gemeldete Commits nachschlagen. Frag mich zum Beispiel „Was macht Grok?“';
+  return [request, { id:newId(), at:new Date().toISOString(), from:'mora', to:request.from, kind:'note',
+    reply:request.id, text:('Aus dem lokalen Funk · ' + answer.replace(/\*\*/g, '')).slice(0,2000) }];
 }

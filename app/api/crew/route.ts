@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { promises as fs } from 'fs';
 import path from 'path';
-import { newId, parseFunk, type FunkKind, type FunkMsg } from '@/lib/crew/crew';
+import { crewExchange, newId, parseFunk, type FunkKind, type FunkMsg } from '@/lib/crew/crew';
 
 /**
  * Crew-Funk: liest crew/crew.json und crew/funk.jsonl aus dem Arbeitsordner und
@@ -47,6 +47,11 @@ export async function POST(req: Request) {
     text, ...(typeof body?.reply === 'string' ? { reply: body.reply.slice(0, 60) } : {}),
   };
   await fs.mkdir(DIR, { recursive: true });
-  await fs.appendFile(path.join(DIR, 'funk.jsonl'), JSON.stringify(msg) + '\n', 'utf8');
+  const log = path.join(DIR, 'funk.jsonl');
+  const batch = msg.to === 'mora' ? crewExchange(
+    JSON.parse(await fs.readFile(path.join(DIR, 'crew.json'), 'utf8')),
+    parseFunk(await fs.readFile(log, 'utf8').catch(() => '')), msg
+  ) : [msg];
+  await fs.appendFile(log, batch.map(m => JSON.stringify(m)).join('\n') + '\n', 'utf8');
   return NextResponse.json({ ok: true, message: msg });
 }
