@@ -103,6 +103,16 @@ it('legt den Eintrag mit source.mail_id an und behält assignee nach dem Speiche
   expect(await screen.findByText('Zuständig: Marius')).toBeVisible();
 });
 
+it.each([[null, true], ['company-b', false]])('benennt eine automatisch entstandene Aufgabe um (Firma laut CORE: %s)', async (company_id, saved) => {
+  jest.mocked(corePost).mockResolvedValue({ id: 'task-auto', title: 'Angebot Weber', status: 'backlog', company_id, source: { kind: 'mail', mail_id: 'mail-a' } });
+  render(<MailClient items={twins} live relatedTasks={[{ id: 'task-auto', title: 'Bitte ein Angebot', status: 'backlog', source: { kind: 'mail', mail_id: 'mail-a' } }]} />);
+  fireEvent.click(screen.getAllByTestId('post-mail-row')[0]);
+  fireEvent.change(await screen.findByTestId('post-linked-task-title'), { target: { value: 'Angebot Weber' } });
+  await act(async () => { fireEvent.click(screen.getByTestId('post-linked-task-save')); });
+  expect(corePost).toHaveBeenCalledWith('/v3/tasks/task-auto', { title: 'Angebot Weber' }, expect.anything());
+  expect(Boolean(screen.queryByTestId('post-linked-task-error'))).toBe(!saved);
+});
+
 it('refreshes Today links only after workspace targets are ready', async () => {
   const client = new QueryClient();
   let release!: () => void;

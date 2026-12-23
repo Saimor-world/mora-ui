@@ -66,7 +66,9 @@ export function MailLinkedTask({
           source: { kind: 'mail', mail_id: mailId },
         }, { throwAuthErrors: true });
       if (!current()) return;
-      if (!data?.id || data.company_id !== company || data.title !== next || (!existing && destination && (data.folder_id !== destination.id || (data.department_id && data.department_id !== destination.department))) || !sourceOf(data, mailId)) {
+      // Der Mail-Abgleich legt Aufgaben ohne Firma an; beim Umbenennen ist das kein Widerspruch.
+      const sameCompany = data?.company_id === company || Boolean(existing && !data?.company_id);
+      if (!data?.id || !sameCompany || data.title !== next || (!existing && destination && (data.folder_id !== destination.id || (data.department_id && data.department_id !== destination.department))) || !sourceOf(data, mailId)) {
         throw new Error('unconfirmed');
       }
       if (existing && data.id !== existing.id) throw new Error('unconfirmed');
