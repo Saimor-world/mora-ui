@@ -288,7 +288,7 @@ export function OsShell({ preview }: { preview: boolean }) {
       </JournalPreview>
 
       {controlOpen ? <ControlCenter onWorld={() => setWorkOpen(true)} onClose={() => useOsShellStore.getState().setControlOpen(false)} navigate={navigate} online={online} org={org} demo={demoMode || activeDemo} /> : null}
-      <NightwatchVisit enabled={Boolean(internal) && !preview} />
+      <NightwatchVisit enabled={hasSession || preview} visits={Boolean(internal) && !preview} navigate={navigate} />
       {shortcutsOpen ? <ShortcutsOverlay items={dockItems} onClose={() => setShortcutsOpen(false)} /> : null}
       <CommandPalette
         open={paletteOpen}

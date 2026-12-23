@@ -14,7 +14,7 @@ export interface Scene {
 const at = (name: string) => `/universe/worlds/ort-${name}.webp`;
 const SCENES: [RegExp, Scene][] = [
   [/catering|event/i, {
-    img: at('catering'), today: 'Lieferwagen', shelf: 'Kisten', table: 'Kaffeewagen', side: 'right', paper: [1590, 850],
+    img: at('catering'), today: 'Lieferwagen', shelf: 'Kisten', table: 'Kaffeewagen', side: 'right', paper: [1130, 895],
     things: {
       ofen: { form: '440,590 480,500 610,360 730,250 990,220 1000,740 960,840 830,840 780,730 560,770 460,700', tag: [560, 400] },
       brot: { form: '1080,440 1290,440 1310,690 1080,700', tag: [1010, 400] },
@@ -32,7 +32,7 @@ const SCENES: [RegExp, Scene][] = [
     door: { form: '980,700 980,470 1060,410 1130,440 1130,700', tag: [1120, 395] },
   }],
   [/finanz|buchhaltung|kasse/i, {
-    img: at('kasse'), today: 'Tagesblick', shelf: 'Ordnerregal', table: 'Schreibtisch', side: 'right', paper: [1120, 830],
+    img: at('kasse'), today: 'Tagesblick', shelf: 'Ordnerregal', table: 'Schreibtisch', side: 'right', paper: [1560, 880],
     things: {
       ofen: { form: '970,90 1280,90 1280,640 970,640', tag: [1020, 380] },
       brot: { form: '0,0 520,0 795,170 795,740 360,1080 0,1080', tag: [420, 480] },

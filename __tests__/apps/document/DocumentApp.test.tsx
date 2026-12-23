@@ -20,6 +20,8 @@ jest.mock('@/lib/api/filesClient', () => ({
   getCompanyFileUrl: jest.fn().mockReturnValue(null),
 }));
 
+jest.mock('@/features/board/RelatedHere', () => ({ RelatedHere: ({ thingKey }: { thingKey: string }) => <i data-testid="related-here">{thingKey}</i> }));
+
 jest.mock('@/lib/toast', () => ({
   toast: { success: jest.fn(), error: jest.fn(), info: jest.fn() },
 }));

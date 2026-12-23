@@ -4,9 +4,11 @@ import React, { useMemo } from 'react';
 import { CalendarDays, Inbox } from 'lucide-react';
 import { mailTaskFolders } from './MailLinkedTask';
 import { MailClient } from './MailClient';
+import { RelatedHere } from '@/features/board/RelatedHere';
 import { linkedWork } from './data/linkedWork';
 import { linkedTaskTarget } from './data/linkedTaskTarget';
 import { useWorld } from '@/lib/lea/useWorld';
+import { useMindContext } from '@/lib/mora/useMindContext';
 import { universeNavigationScope, useUniverseFocus } from '@/lib/lea/universeFocus';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 import type { TodayTask } from '@/lib/api/todayClient';
@@ -44,6 +46,8 @@ function QueryBody<T>({ q, empty, render, subject, allowEmpty = false }: { q: { 
 }
 
 
+const relatedTo = (mailId: string) => <RelatedHere key={mailId} thingKey={`mail:${mailId}`} />;
+
 export default function PostSurface({ preview, navigate, windowed }: FeatureSurfaceProps & { windowed?: boolean }) {
   const sessionCompany = useSessionStore(s => s.user?.active_company_id);
   const navigationCompany = useNavStore(s => s.activeCompanyId);
@@ -55,6 +59,8 @@ export default function PostSurface({ preview, navigate, windowed }: FeatureSurf
   const live = hasSession && !demo && !localFallback && !sample;
   const rolePreview = useOsShellStore(s => s.rolePreview);
   const world = useWorld();
+  const { links } = useMindContext();
+  const isRelated = (mailId: string, taskId: string) => Boolean(links?.related(`mail:${mailId}`).some(({ thing }) => thing.key === `task:${taskId}`));
   const navigationScope = universeNavigationScope();
   const canCreate = useSessionStore(s => s.permissions?.canCreate && !s.user?.is_demo);
   const worldReady = live && rolePreview === 'owner' && !!activeCompanyId &&
@@ -138,7 +144,7 @@ export default function PostSurface({ preview, navigate, windowed }: FeatureSurf
         <Button size="sm" data-calendar-open="1" onClick={() => openLegacyApp('calendar')}>Kalender öffnen</Button>
         <Button size="sm" variant="ghost" onClick={() => openLegacyApp('mail')}>Im Postfach öffnen</Button>
       </Stack>
-      <QueryBody allowEmpty q={inbox} subject="/v3/mail/messages" empty="Posteingang leer" render={(items) => <MailClient items={items} live={live} taskFolders={taskFolders} taskReady={!!taskFolders} relatedTasks={relatedTasks} onOpenRelatedTask={openRelatedTask} />} />
+      <QueryBody allowEmpty q={inbox} subject="/v3/mail/messages" empty="Posteingang leer" render={(items) => <MailClient related={relatedTo} isRelated={isRelated} items={items} live={live} taskFolders={taskFolders} taskReady={!!taskFolders} relatedTasks={relatedTasks} onOpenRelatedTask={openRelatedTask} />} />
     </div>
   );
 
@@ -153,7 +159,7 @@ export default function PostSurface({ preview, navigate, windowed }: FeatureSurf
       </header>
       <div className="os-post-grid">
         <Column icon={<Inbox size={16} />} title="Posteingang" action={<Button size="sm" variant="ghost" onClick={() => openLegacyApp('mail')}>Im Postfach öffnen</Button>}>
-          <QueryBody allowEmpty q={inbox} subject="/v3/mail/messages" empty="Posteingang leer" render={(items) => <MailClient items={items} live={live} taskFolders={taskFolders} taskReady={!!taskFolders} relatedTasks={relatedTasks} onOpenRelatedTask={openRelatedTask} />} />
+          <QueryBody allowEmpty q={inbox} subject="/v3/mail/messages" empty="Posteingang leer" render={(items) => <MailClient related={relatedTo} isRelated={isRelated} items={items} live={live} taskFolders={taskFolders} taskReady={!!taskFolders} relatedTasks={relatedTasks} onOpenRelatedTask={openRelatedTask} />} />
         </Column>
         <Column icon={<CalendarDays size={16} />} title="Termine" action={<Button size="sm" data-calendar-open="1" onClick={() => openLegacyApp('calendar')}>Kalender öffnen</Button>}>
           <QueryBody q={calendar} subject="/v3/calendar/events" empty="Keine anstehenden Termine im Kalender." render={(items) => (

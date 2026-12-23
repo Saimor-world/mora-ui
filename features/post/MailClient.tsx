@@ -48,7 +48,7 @@ export function MailClient(props: Parameters<typeof Reader>[0]) {
   return <Reader key={scope} {...props} />;
 }
 
-function Reader({ items, live, relatedTasks = [], taskFolders, taskReady = true, onOpenRelatedTask }: { items: PostMessage[]; live: boolean; taskReady?: boolean; taskFolders?: ReturnType<typeof mailTaskFolders>; relatedTasks?: TodayTask[]; onOpenRelatedTask?: (task: TodayTask, mailId: string) => boolean }) {
+function Reader({ items, live, relatedTasks = [], taskFolders, taskReady = true, onOpenRelatedTask, related, isRelated }: { related?: (mailId: string) => React.ReactNode; /** Steht die Aufgabe schon unter „Gehört dazu“? */ isRelated?: (mailId: string, taskId: string) => boolean; items: PostMessage[]; live: boolean; taskReady?: boolean; taskFolders?: ReturnType<typeof mailTaskFolders>; relatedTasks?: TodayTask[]; onOpenRelatedTask?: (task: TodayTask, mailId: string) => boolean }) {
   const [filter, setFilter] = useState<MailFilter>('all');
   const [navigationIssue, setNavigationIssue] = useState<{ mailId: string; taskId: string } | null>(null);
   const requestedId = useOsShellStore(s => s.postOpenId);
@@ -117,6 +117,7 @@ function Reader({ items, live, relatedTasks = [], taskFolders, taskReady = true,
   const problem = live && originalId === openId && original.isError ? originalProblem(original.error) : null;
   const linked = live && open && !problem ? relatedTasks.filter(t => t.source?.kind === 'mail' && t.source.mail_id === open.id && (!t.company_id || !companyId || t.company_id === companyId)) : [];
   const fromDesktop = !back?.focus && (back?.featureId === 'universe' || back?.featureId === 'home');
+  const rest = linked.filter((t) => !open || !isRelated?.(open.id, t.id));
   const backToEntry = back ? (
     <button type="button" className="os-mail__back os-mail__back--entry" onClick={() => returnFromOriginalMail(back)} aria-label={fromDesktop ? 'Zurück zur Brücke' : 'Zurück zum Eintrag'} data-testid="post-back-entry"><ArrowLeft size={14} aria-hidden /> {fromDesktop ? 'Zur Brücke' : 'Eintrag'}</button>
   ) : null;
@@ -176,19 +177,20 @@ function Reader({ items, live, relatedTasks = [], taskFolders, taskReady = true,
             {!open.body_text && open.snippet ? <Text variant="meta">Vorschau</Text> : null}
             <p className="os-mail__pane-body">{plainText(open.body_text) || plainText(open.snippet) || 'Kein Nachrichtentext verfügbar.'}</p>
             {problemNote}
-            {linked.length > 0 ? (
+            {rest.length > 0 ? (
               <section className="mt-3 mb-3" aria-label="Verknüpfte offene Arbeit" data-testid="post-linked-work">
                 <Text variant="meta">Verknüpfte offene Arbeit · aktueller Überblick</Text>
                 <ul className="mt-2 space-y-1">
-                  {linked.slice(0, 3).map(task => <li key={task.id} className="flex flex-wrap items-baseline gap-x-2">
+                  {rest.slice(0, 3).map(task => <li key={task.id} className="flex flex-wrap items-baseline gap-x-2">
                     {onOpenRelatedTask ? <button type="button" className="text-left underline underline-offset-2" onClick={() => { const opened = onOpenRelatedTask(task, open.id); setNavigationIssue(opened ? null : { mailId: open.id, taskId: task.id }); }}>{task.title}</button> : <Text tone="default">{task.title}</Text>}
                     <Text variant="meta">{task.status === 'in_progress' ? 'In Arbeit' : 'Offen'}</Text>
                   </li>)}
                 </ul>
-                {navigationIssue?.mailId === open.id && linked.some(t => t.id === navigationIssue.taskId) ? <p role="status" className="mt-2 text-sm">Der Arbeitsort ist derzeit nicht eindeutig verfügbar. Die Nachricht bleibt geöffnet.</p> : null}
-                {linked.length > 3 ? <Text variant="meta">Weitere {linked.length - 3} im aktuellen Überblick.</Text> : null}
+                {navigationIssue?.mailId === open.id && rest.some(t => t.id === navigationIssue.taskId) ? <p role="status" className="mt-2 text-sm">Der Arbeitsort ist derzeit nicht eindeutig verfügbar. Die Nachricht bleibt geöffnet.</p> : null}
+                {rest.length > 3 ? <Text variant="meta">Weitere {rest.length - 3} im aktuellen Überblick.</Text> : null}
               </section>
             ) : null}
+            {related?.(open.id)}
             {live && taskReady && loadedMail && companyId && (
               <MailLinkedTask folders={taskFolders} refreshing={original.isFetching}
                 key={mailSurfaceKey('task', companyId, loadedMail.id)}

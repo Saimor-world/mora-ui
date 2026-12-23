@@ -116,3 +116,17 @@
   .board__places button { white-space: nowrap; }
 }
 @media (prefers-reduced-motion: reduce) { .thing-sheet { animation: none; } }
+
+/* „Gehört dazu“ beim Lesen: nimmt die Schriftfarbe der Seite an, auf der es steht. */
+.related-here { flex: none; padding-top: 10px; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); font-family: var(--sa-font-body); }
+.related-here h4 { margin: 0 0 6px; font: 600 14px/1.3 var(--sa-font-body); color: inherit; }
+.related-here ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.related-here li { min-width: 0; max-width: 100%; }
+.related-here button { display: flex; align-items: flex-start; gap: 9px; min-height: 44px; max-width: 340px; padding: 8px 14px 8px 11px; border: 0; border-radius: 14px; background: color-mix(in srgb, currentColor 8%, transparent); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.related-here button:hover { background: color-mix(in srgb, currentColor 15%, transparent); }
+.related-here button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.related-here svg { flex: none; margin-top: 2px; }
+.related-here span { display: grid; min-width: 0; }
+.related-here b { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.related-here small { font-size: 13px; opacity: .82; }
+@media (max-width: 767px) { .related-here ul { flex-wrap: nowrap; overflow-x: auto; } .related-here li { flex: none; max-width: 78%; } }

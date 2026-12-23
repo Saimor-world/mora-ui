@@ -172,6 +172,7 @@ export function CommandDeck({ items, activeId, onNavigate, onMora, onAsk, onMore
     const keys = [...nudges.map((n) => signalKey(n.id)), ...(next ? [`event:${next.id}`] : [])].filter((k): k is string => Boolean(k));
     return { hotDepts: [aimedPlanet], threads: keys.filter((k) => placesOf(k).includes(aimedPlanet)).map((k) => ({ id: k, place: aimedPlanet, from: spot(k), to: planet(aimedPlanet) })) };
   }, [hot, sheetKey, aimedPlanet, nudges, next, links]);
+  const watching = links?.things.filter((t) => t.kind === 'incident').length ?? 0;
   const openSheet = useThingSheet((s) => s.open);
   const openThing = (key: string) => openSheet(key, links?.get(key)?.places[0]);
   const [wave, setWave] = useState(0);
@@ -218,6 +219,8 @@ export function CommandDeck({ items, activeId, onNavigate, onMora, onAsk, onMore
     </div>
   );
 
+  // Die Karte einer Sache geht überall auf, nicht nur auf der Brücke; ein Seitenwechsel schließt sie.
+  const sheet = links ? <ThingSheet key={activeId} links={links} navigate={onNavigate} night={night} /> : null;
   usePlanetPulse(compact ? EMPTY : pulse, compact ? NONE : hotDepts);
 
   if (compact) {
@@ -232,6 +235,7 @@ export function CommandDeck({ items, activeId, onNavigate, onMora, onAsk, onMore
           {/* Der Funk ist überall erreichbar, auch aus einem Raum heraus. */}
           <CrewChip compact />
         </div>
+        {sheet}
       </nav>
     );
   }
@@ -241,7 +245,7 @@ export function CommandDeck({ items, activeId, onNavigate, onMora, onAsk, onMore
       <CockpitFrame wave={wave} day={!night} />
       <DataSky ctx={ctx} onPoint={setHot} />
       <AttentionThreads links={threads} />
-      {links ? <ThingSheet links={links} navigate={onNavigate} night={night} /> : null}
+      {sheet}
       <PlanetPreview ctx={ctx} pulse={pulse} onNavigate={onNavigate} night={night} />
       <div className="cdeck__deck" data-testid="deck" data-stage={moraOpen ? 'true' : undefined}>
         <section className="cdeck__zone cdeck__now" aria-label="Jetzt">
@@ -308,9 +312,9 @@ export function CommandDeck({ items, activeId, onNavigate, onMora, onAsk, onMore
           </button>
         ) : null}
         <CrewChip />
-        <button type="button" className="cdeck__chip cdeck__owl" onClick={() => useOsShellStore.getState().setNightwatchOpen(true)} aria-label="Nachtwache öffnen" title="Nachtwache">
+        <button type="button" className="cdeck__chip cdeck__owl" onClick={() => useOsShellStore.getState().setNightwatchOpen(true)} aria-label={watching ? `Nachtwache öffnen, ${watching === 1 ? '1 Meldung' : `${watching} Meldungen`}` : 'Nachtwache öffnen'} title="Nachtwache" data-testid="deck-owl">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/nightwatch/eule.png" alt="" width={13} height={16} />
+          <img src="/nightwatch/eule.png" alt="" width={24} height={30} />{watching ? <b>{watching}</b> : null}
         </button>
         <button type="button" className="cdeck__chip" onClick={() => useOsShellStore.getState().setShortcutsOpen(true)} aria-label="Tastenkürzel" title="Tastenkürzel (?)"><Keyboard size={14} aria-hidden /></button>
         {showLegacy ? <Link href="/home?classic=1" className="cdeck__chip" data-testid="legacy-shell-link">Klassisch</Link> : null}

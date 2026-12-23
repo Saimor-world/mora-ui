@@ -29,7 +29,7 @@ test.beforeEach(() => {
     .map(([id, title, status, assignee, folder_id]) => ({ id, title, status, assignee, folder_id, company_id: company, ...(id === 't1' ? { due_date: `${dayOf(0)}T07:00`, source: { kind: 'mail', mail_id: 'm1' } } : id === 't7' ? { due_date: dayOf(-1) } : {}) }));
 });
 
-async function open(page: Page, host: string, opts: { session?: boolean; path?: string; calendar?: 'ok' | 'aus'; demoUser?: boolean } = {}) {
+async function open(page: Page, host: string, opts: { session?: boolean; path?: string; calendar?: 'ok' | 'aus'; demoUser?: boolean; alarm?: boolean } = {}) {
   expect(['localhost', '127.0.0.1']).toContain(base.hostname);
   const origin = `http://${host}:${base.port}`;
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -50,6 +50,9 @@ async function open(page: Page, host: string, opts: { session?: boolean; path?: 
       task.status = (route.request().postDataJSON() as { status: string }).status;
       return reply(task);
     }
+    const letters = MAILS.map((m) => ({ ...m, company_id: company, read: false, date: new Date().toISOString(), body_text: m.snippet }));
+    if (path === '/v3/mail/messages') return reply(letters);
+    if (path.startsWith('/v3/mail/messages/')) return reply(letters.find((m) => path.endsWith(`/${m.id}`)) ?? null);
     if (path === '/v3/tasks') return reply(tasks);
     if (path === '/v3/nightwatch/incidents') return reply([{ id: 'nw1', title: 'Kühlung Backstube: Türsensor meldet offen', summary: 'Die Tür zum Kühlraum meldet seit 05:40 Uhr offen.', severity: 'warning', status: 'open', department_id: 'd0' }]);
     if (path === '/v3/calendar/read-model' && opts.calendar === 'aus') return route.fulfill({ status: 502, json: { error: 'core_upstream_unreachable' } });
@@ -64,7 +67,7 @@ async function open(page: Page, host: string, opts: { session?: boolean; path?: 
       const meta = { scope: { ...scope, level: 'company' }, complete: true, connection: 'local', status: 'ok', source: 'fixture', as_of: now, stale_after_seconds: 300 };
       const cal = opts.calendar === 'aus' ? { ...meta, status: 'unavailable', complete: false, events: [], next_event: null, count: null, date } : { ...meta, events: EVENTS.map((e, i) => ({ id: `e${i}`, title: e[1], date, time: e[2], department_id: e[0] })), next_event: null, count: EVENTS.length, date };
       return reply({ status: opts.calendar === 'aus' ? 'partial' : 'ok', generated_at: now, date, timezone: 'Europe/Berlin', requested_scope: scope,
-        mail: { ...meta, items: MAILS.map((m) => ({ ...m, read: false })), understanding: { waiting: 1, counts: { needs_you: 1, fyi: 0, automated: 0 }, headline: '', items: [{ id: 'm1', subject: '', summary: '', category: 'needs_you', action_items: [] }] }, inbox_loaded: 1, sample_limit: 2 }, calendar: cal, nightwatch: { ...meta, open_incidents: 0, health_score: 100, incidents: [] },
+        mail: { ...meta, items: MAILS.map((m) => ({ ...m, read: false })), understanding: { waiting: 1, counts: { needs_you: 1, fyi: 0, automated: 0 }, headline: '', items: [{ id: 'm1', subject: '', summary: '', category: 'needs_you', action_items: [] }] }, inbox_loaded: 1, sample_limit: 2 }, calendar: cal, nightwatch: { ...meta, open_incidents: opts.alarm ? 1 : 0, health_score: opts.alarm ? 90 : 100, incidents: opts.alarm ? [{ id: 'nw1', title: 'Kühlung Backstube: Türsensor meldet offen', severity: 'warning', status: 'open', department_id: 'd0' }] : [] },
         tasks: { ...meta, items: [], due_today: [], overdue: [], counts: { open: 1, due_today: 0, overdue: 0, in_progress: 0 } } });
     }
     return reply([]);
@@ -437,4 +440,49 @@ test('Heute: jede Sache einmal, Zahlen stimmen, Haken kommt an; Abteilung nutzt 
   await shoot(page, 'abteilung');
   await page.evaluate(() => { document.documentElement.setAttribute('data-phase', 'day'); document.querySelector('.os-root')!.setAttribute('data-phase', 'day'); });
   await shoot(page, 'abteilung-tag');
+});
+
+test('Nachtwache antwortet aus den Daten, und die Karte öffnet sich, wo man gerade ist', async ({ page }) => {
+  await page.setViewportSize({ width: 1530, height: 800 });
+  await open(page, 'demo.saimor.xyz', { demoUser: true, alarm: true });
+  await skipTour(page);
+  const night = page.getByTestId('nightwatch-visit'), says = page.getByTestId('nightwatch-says'), sheet = page.getByTestId('thing-sheet');
+  const phase = (p: string) => page.evaluate((x) => { document.documentElement.setAttribute('data-phase', x); document.querySelector('.os-root')!.setAttribute('data-phase', x); }, p);
+  await expect(night).toHaveCount(0);
+  await page.getByTestId('deck-owl').click();
+  await expect(says).toContainText('Kühlung Backstube');
+  await shoot(page, 'nachtwache-nacht-frage');
+  await night.getByRole('button', { name: 'Was liegt noch?' }).click();
+  await expect(says).toContainText('liegen noch');
+  await expect(says.getByRole('listitem').first()).toBeVisible();
+  for (const p of ['day', 'night']) {
+    await phase(p);
+    for (const [w, h] of [[1530, 800], [1280, 720], [900, 1000]]) {
+      await page.setViewportSize({ width: w, height: h });
+      const box = (await night.boundingBox())!;
+      expect([w, box.x >= 0, box.y >= 50, box.x + box.width <= w, box.y + box.height <= h]).toEqual([w, true, true, true, true]);
+      await shoot(page, `nachtwache-${p}-${w}`);
+    }
+  }
+  await page.setViewportSize({ width: 1530, height: 800 });
+  await night.getByRole('button', { name: 'Letzte Nacht' }).click();
+  await says.getByRole('button', { name: /Kühlung Backstube/ }).click();
+  await expect(night).toHaveCount(0);
+  await expect(sheet).toContainText('Kühlung Backstube');
+  await page.keyboard.press('Escape');
+
+  // Post: die Aufgabe zur Mail liegt daneben, die Mail bleibt offen.
+  await page.goto(`${new URL(page.url()).origin}/os#post`);
+  await page.reload();
+  const mail = page.getByTestId('post-mail-pane');
+  await page.getByTestId('post-mail-row').filter({ hasText: 'Catering für 40' }).click();
+  await mail.getByTestId('related-here').getByRole('button', { name: /Angebot Studio Nordbahnhof/ }).click();
+  await expect(sheet).toContainText('Daraus ist diese Aufgabe entstanden');
+  await expect(mail).toContainText('Catering für 40 Personen');
+  await expect(mail.getByTestId('post-linked-work')).toHaveCount(0); // nicht zweimal dasselbe
+  const [a, b] = [(await sheet.boundingBox())!, (await mail.boundingBox())!];
+  expect(a.x + a.width <= b.x + 24 || b.x + b.width <= a.x + 24).toBe(true);
+  await shoot(page, 'post-gehoert-dazu');
+  await page.getByTestId('os-dock').getByRole('button', { name: 'Heute' }).click();
+  await expect(sheet).toHaveCount(0);
 });

@@ -111,7 +111,8 @@
   -webkit-backdrop-filter: var(--sa-blur); backdrop-filter: var(--sa-blur);
 }
 .cdeck .cdeck__chip[data-on] { background: var(--sa-accent-soft); color: var(--sa-ink); border-color: var(--sa-accent); }
-.cdeck .cdeck__owl { padding: 5px 10px; }
+.cdeck .cdeck__owl { padding: 1px 11px; }
+.cdeck .cdeck__owl b { font-size: 13px; color: var(--sa-ink); }
 .cdeck .cdeck__owl img { image-rendering: pixelated; }
 .cdeck .cdeck__stand { font-family: var(--sa-font-mono); font-size: 11px; letter-spacing: .04em; }
 

@@ -23,6 +23,7 @@ import { extractHeadings, renderMarkdown } from '@/lib/docs/markdown';
 import { shortDate } from '@/lib/lea/world';
 import { DueDate } from './DueDate';
 import { DemoRoom } from './DemoRoom';
+import { RelatedHere } from '@/features/board/RelatedHere';
 import { DeptBoard } from './DeptBoard';
 import type { DeptWork, MoonWork, WorkTask } from '@/lib/universe/deptWork';
 import { getDepartmentRoomContext } from '@/lib/universe/shipDepartments';
@@ -576,7 +577,7 @@ export function WorkSurface({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
-      if (document.querySelector('[data-ws-pop], [data-pane-id]:not([hidden]), .bridge-windows__list') || useOsShellStore.getState().moraOpen) return; // offener Datumswähler schließt zuerst sich selbst
+      if (document.querySelector('[data-ws-pop], [data-pane-id]:not([hidden]), .bridge-windows__list, .thing-sheet, .nwatch') || useOsShellStore.getState().moraOpen) return; // offener Datumswähler schließt zuerst sich selbst
       const t = e.target as HTMLElement | null;
       if (t && t.tagName === 'INPUT' && (t as HTMLInputElement).value && t.dataset.clearOnEsc) return;
       e.preventDefault();
@@ -1142,6 +1143,7 @@ function DocDesk({ id, moon, name, folio, onBack, onFolio, flushRef, backLabel, 
           )}
         </div>
       </div>
+      {editing ? null : <RelatedHere thingKey={`doc:${id}`} />}
     </>
   );
 }
