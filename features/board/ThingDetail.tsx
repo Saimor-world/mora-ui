@@ -26,17 +26,23 @@ export const whenOf = (t: Thing): string => {
 };
 export function KindIcon({ kind, size = 16 }: { kind: ThingKind; size?: number }) { const I = KIND[kind].icon; return <I size={size} strokeWidth={1.7} aria-hidden />; }
 
+/** Wer schon Aufgaben hat, wird beim Zuweisen vorgeschlagen; jeder andere Name geht auch. */
+export function People({ tasks }: { tasks: WorldTask[] }) {
+  const names = [...new Set(tasks.map((x) => x.assignee?.trim()).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, 'de'));
+  return <datalist id="board-people">{names.map((n) => <option key={n} value={n} />)}</datalist>;
+}
+
 /** Eine Sache ganz: was sie ist, was man tun kann und was nachweislich dazugehört. */
 export function ThingDetail({ thingKey, links, tasks, companyId, onSelect, onOpenPlace, navigate, onDoc, onClose, onBack }: {
   thingKey: string; links: Links; tasks: WorldTask[]; companyId: string | null; onSelect: (key: string) => void;
   onOpenPlace: (id: string) => void; navigate: (id: string) => void; onDoc?: (folder: string, id: string) => void; onClose?: () => void; onBack?: () => void;
 }) {
   const t = links.get(thingKey), related = links.related(thingKey);
-  const { setDone } = useDayActions(companyId);
+  const { setDone, update } = useDayActions(companyId);
   const phases = useDayStore((s) => s.phases), phaseBusy = useDayStore((s) => s.pending);
-  const [busy, setBusy] = useState(false), [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false), [note, setNote] = useState(''), [draft, setDraft] = useState<{ title: string; due: string; who: string } | null>(null);
   const head = useRef<HTMLHeadingElement>(null), shownKey = useRef(thingKey);
-  useEffect(() => { setNote(''); if (shownKey.current !== thingKey) { shownKey.current = thingKey; head.current?.closest('.board__detail, .thing-sheet')?.scrollTo?.({ top: 0 }); } }, [thingKey]);
+  useEffect(() => { setNote(''); setDraft(null); if (shownKey.current !== thingKey) { shownKey.current = thingKey; head.current?.closest('.board__detail, .thing-sheet')?.scrollTo?.({ top: 0 }); } }, [thingKey]);
   const doc = useQuery({ queryKey: ['work-node', universeNavigationScope(), t?.kind === 'doc' ? t.id : null], queryFn: () => fetchNodeDetails(t!.id), enabled: t?.kind === 'doc', staleTime: 30_000, retry: false });
   if (!t) return <p className="board__calm">Diese Sache ist nicht mehr da.</p>;
 
@@ -56,7 +62,15 @@ export function ThingDetail({ thingKey, links, tasks, companyId, onSelect, onOpe
     if (!place) return;
     useUniverseFocus.getState().show({ planetId: place, moonId: t.folder, docId: t.id, from: 'today', scopeKey: universeNavigationScope() }); navigate('universe');
   };
-  const edit = () => { if (!place) return; useUniverseFocus.getState().show({ planetId: place, taskId: t.id, from: 'today', scopeKey: universeNavigationScope() }); navigate('universe'); };
+  const due = task?.due_date?.slice(0, 10) ?? '', who = task?.assignee ?? '';
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault(); if (!task || !draft || busy || !draft.title.trim()) return;
+    // Nur schicken, was sich geändert hat: Uhrzeit und Herkunft der Aufgabe bleiben unberührt.
+    const change = { ...(draft.title.trim() !== t.title ? { title: draft.title.trim() } : {}), ...(draft.due && draft.due !== due ? { due_date: draft.due } : {}), ...(draft.who.trim() !== who ? { assignee: draft.who.trim() } : {}) };
+    if (!Object.keys(change).length) return setDraft(null);
+    setBusy(true); const ok = await update(task, change); setBusy(false);
+    setNote(ok ? '' : 'Nicht gespeichert. Deine Änderung steht noch hier.'); if (ok) setDraft(null);
+  };
   const ask = () => {
     const st = useOsShellStore.getState();
     st.setMoraDraft(`${KIND[t.kind].label} „${t.title}“${related.length ? `, dazu gehören: ${related.slice(0, 4).map((r) => r.thing.title).join('; ')}` : ''}. Was ist hier der nächste Schritt?`); st.setMoraOpen(true);
@@ -68,17 +82,23 @@ export function ThingDetail({ thingKey, links, tasks, companyId, onSelect, onOpe
         <span className="thing__kind"><KindIcon kind={t.kind} />{KIND[t.kind].label}</span>
         {onClose ? <button type="button" className="board__icon" onClick={onClose} aria-label="Schließen"><X size={17} aria-hidden /></button> : null}
       </header>
-      <h3 ref={head}>{t.title}</h3>
-      <dl>
+      {task && draft ? <form className="thing__edit" onSubmit={(e) => void save(e)} aria-label="Aufgabe bearbeiten">
+        <label>Aufgabe<input autoFocus required value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></label>
+        <label>Fällig<input type="date" required={Boolean(due)} value={draft.due} onChange={(e) => setDraft({ ...draft, due: e.target.value })} /></label>
+        <label>Zuständig<input list="board-people" value={draft.who} placeholder="Niemand" onChange={(e) => setDraft({ ...draft, who: e.target.value })} /></label>
+        <People tasks={tasks} />
+        <div><button className="board__go" disabled={busy || !draft.title.trim()}>{busy ? 'Speichert …' : 'Speichern'}</button><button type="button" onClick={() => { setDraft(null); setNote(''); }}>Abbrechen</button></div>
+      </form> : <h3 ref={head}>{t.title}</h3>}
+      {draft ? null : <dl>
         {t.places.length ? <div><dt>Abteilung</dt><dd>{t.places.map((p) => <button key={p} type="button" className="thing__place" onClick={() => onOpenPlace(p)}>{links.placeName(p)}</button>)}</dd></div> : null}
         {t.person ? <div><dt>{t.kind === 'mail' ? 'Von' : 'Zuständig'}</dt><dd>{t.person}</dd></div> : null}
         {t.date ? <div><dt>{t.kind === 'task' ? 'Fällig' : 'Wann'}</dt><dd data-late={t.kind === 'task' && !t.done && t.date < isoDay(new Date()) ? 'true' : undefined}>{whenOf(t)}{t.duration ? `, ${t.duration} Min.` : ''}</dd></div> : null}
         {t.folder ? <div><dt>Ordner</dt><dd>{links.folderName(t.folder)}</dd></div> : null}
-      </dl>
+      </dl>}
       {text ? <p className="thing__text">{text}</p> : null}
-      <div className="thing__acts">
+      {draft ? null : <div className="thing__acts">
         {task ? <button type="button" className="board__go" disabled={busy} onClick={() => void toggle()}>{t.done ? <><RotateCcw size={15} aria-hidden /> Wieder öffnen</> : <><Check size={15} aria-hidden /> Erledigt</>}</button> : null}
-        {task && place ? <button type="button" onClick={edit}>Bearbeiten</button> : null}
+        {task ? <button type="button" onClick={() => setDraft({ title: task.title, due, who })}>Bearbeiten</button> : null}
         {t.kind === 'mail' ? <button type="button" className="board__go" onClick={() => openOriginalMail(t.id, place ? { planetId: place, scopeKey: universeNavigationScope() } : null)}><Mail size={15} aria-hidden /> Öffnen und antworten</button> : null}
         {t.kind === 'doc' && t.folder ? <button type="button" className="board__go" onClick={openDoc}><FileText size={15} aria-hidden /> Öffnen</button> : null}
         {t.kind === 'event' && t.date === isoDay(new Date()) ? phase === 'erledigt'
@@ -86,7 +106,7 @@ export function ThingDetail({ thingKey, links, tasks, companyId, onSelect, onOpe
           : <button type="button" className="board__go" disabled={Boolean(phaseBusy[t.id])} onClick={() => void move(phase === 'laeuft' ? 'erledigt' : 'laeuft')}>{phase === 'laeuft' ? 'Termin abschließen' : 'Termin beginnt'}</button> : null}
         {t.kind === 'incident' ? <button type="button" className="board__go" onClick={() => navigate('labs')}>Ansehen</button> : null}
         <button type="button" onClick={ask}><MessageCircle size={15} aria-hidden /> MÔRA fragen</button>
-      </div>
+      </div>}
       {note ? <p role="alert" className="thing__note">{note}</p> : null}
       <section aria-label="Gehört dazu" data-testid="thing-related">
         <h4>Gehört dazu{related.length ? <small>{related.length}</small> : null}</h4>

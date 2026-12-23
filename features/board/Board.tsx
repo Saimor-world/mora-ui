@@ -9,7 +9,7 @@ import type { useWorld } from '@/lib/lea/useWorld';
 import type { Links, Thing } from '@/lib/links/links';
 import { isoDay, mailsNeedingYou, type MindContext } from '@/lib/mora/localMind';
 import { boardLine, boardView, isPast } from './groups';
-import { KindIcon, ThingDetail, whenOf } from './ThingDetail';
+import { KindIcon, People, ThingDetail, whenOf } from './ThingDetail';
 import './board.css';
 
 type World = ReturnType<typeof useWorld>;
@@ -47,11 +47,12 @@ export function Board({ world, snapshot, links, mind, place = null, navigate, on
   const [only, setOnly] = useState<string | null>(null), [search, setSearch] = useState('');
   const at = place ?? only;
   const { view: all, past, time } = useBoardView({ world, links, mind, place: at });
-  const { setDone, addTask } = useDayActions(world.companyId ?? null);
+  const { setDone, addTask, addEvent, canAddEvent } = useDayActions(world.companyId ?? null);
   const spot = `${world.companyId ?? ''}:${place ?? ''}`;
   const [trail, setTrail] = useState<string[]>(() => (phone ? [] : left.get(spot) ?? [])), [hover, setHover] = useState<string | null>(null), [more, setMore] = useState<string[]>([]);
   const [note, setNote] = useState(''), [busy, setBusy] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false), [draft, setDraft] = useState({ title: '', folder: '', due: '' });
+  const [adding, setAdding] = useState(false), [draft, setDraft] = useState({ title: '', folder: '', due: '', who: '' });
+  const [planning, setPlanning] = useState<{ title: string; date: string; time: string; duration: number } | null>(null), [saved, setSaved] = useState('');
 
   useEffect(() => { left.set(spot, trail); }, [spot, trail]);
 
@@ -72,9 +73,16 @@ export function Board({ world, snapshot, links, mind, place = null, navigate, on
   };
   const add = async (e: React.FormEvent) => {
     e.preventDefault(); if (busy || !draft.title.trim() || !draft.folder) return;
-    setBusy('neu'); const ok = await addTask(draft.title.trim(), draft.folder, draft.due || null); setBusy(null);
+    setBusy('neu'); const ok = await addTask(draft.title.trim(), draft.folder, draft.due || null, null, draft.who.trim() || null); setBusy(null);
     if (!ok) return setNote('Aufgabe nicht gespeichert. Dein Entwurf ist noch hier.');
-    setDraft({ title: '', folder: '', due: '' }); setAdding(false); setNote('');
+    setDraft({ title: '', folder: '', due: '', who: '' }); setAdding(false); setNote('');
+  };
+  const plan = async (e: React.FormEvent) => {
+    e.preventDefault(); if (busy || !planning?.title.trim() || !planning.date) return;
+    setBusy('termin'); setSaved('');
+    const r = await addEvent({ title: planning.title.trim(), date: planning.date, duration: planning.duration, ...(planning.time ? { time: planning.time } : {}) }); setBusy(null);
+    if (r !== 'ok') return setNote('Der Termin wurde nicht bestätigt. Schau kurz im Kalender nach, bevor du ihn noch einmal anlegst.');
+    setSaved(`Gespeichert: ${planning.title.trim()}, ${whenOf({ kind: 'event', date: planning.date, time: planning.time || null } as Thing)}.`); setPlanning(null); setNote('');
   };
   const row = (t: Thing, sub: string, right?: React.ReactNode) => (
     <li key={t.key} data-kind={t.kind} data-on={t.key === chosen ? 'true' : undefined} data-near={near.has(t.key) ? 'true' : undefined} data-done={t.done ? 'true' : undefined}
@@ -114,12 +122,22 @@ export function Board({ world, snapshot, links, mind, place = null, navigate, on
           {places.map((p) => <button key={p.id} type="button" aria-pressed={only === p.id} onClick={() => setOnly(only === p.id ? null : p.id)}>{links.placeName(p.id)}</button>)}
         </div> : null}
         <label className="board__search"><Search size={15} aria-hidden /><input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Suchen" aria-label="In dieser Ansicht suchen" /></label>
-        {folders.length ? <button type="button" className="board__go" aria-expanded={adding} onClick={() => setAdding(!adding)}><Plus size={15} aria-hidden /> Neue Aufgabe</button> : null}
+        {folders.length ? <button type="button" className="board__go" aria-expanded={adding} onClick={() => { setAdding(!adding); setPlanning(null); }}><Plus size={15} aria-hidden /> Neue Aufgabe</button> : null}
+        {canAddEvent && !place && !calendarState ? <button type="button" className="board__new" aria-expanded={Boolean(planning)} onClick={() => { setAdding(false); setSaved(''); setPlanning(planning ? null : { title: '', date: isoDay(new Date()), time: '', duration: 60 }); }}><Plus size={15} aria-hidden /> Neuer Termin</button> : null}
       </div>
+      {planning ? <form className="board__add" onSubmit={(e) => void plan(e)} aria-label="Neuer Termin">
+        <input required autoFocus value={planning.title} onChange={(e) => setPlanning({ ...planning, title: e.target.value })} placeholder="Was steht an?" aria-label="Neuer Termin" />
+        <input required type="date" value={planning.date} onChange={(e) => setPlanning({ ...planning, date: e.target.value })} aria-label="Tag" />
+        <input required type="time" value={planning.time} onChange={(e) => setPlanning({ ...planning, time: e.target.value })} aria-label="Uhrzeit" />
+        <select value={planning.duration} onChange={(e) => setPlanning({ ...planning, duration: Number(e.target.value) })} aria-label="Dauer">{[15, 30, 45, 60, 90, 120, 180, 240].map((n) => <option key={n} value={n}>{n < 60 ? `${n} Min.` : `${String(n / 60).replace('.', ',')} Std.`}</option>)}</select>
+        <button className="board__go" disabled={busy === 'termin' || !planning.title.trim()}>{busy === 'termin' ? 'Speichert …' : 'Eintragen'}</button>
+      </form> : null}
+      {saved ? <p role="status" className="board__saved">{saved}</p> : null}
       {adding ? <form className="board__add" onSubmit={(e) => void add(e)}>
         <input required value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder="Was ist zu tun?" aria-label="Neue Aufgabe" />
         <select required value={draft.folder} onChange={(e) => setDraft({ ...draft, folder: e.target.value })} aria-label="Zielordner"><option value="">Ordner wählen</option>{folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select>
         <input type="date" value={draft.due} onChange={(e) => setDraft({ ...draft, due: e.target.value })} aria-label="Fällig am" />
+        <input list="board-people" value={draft.who} onChange={(e) => setDraft({ ...draft, who: e.target.value })} placeholder="Wer macht es?" aria-label="Zuständig" /><People tasks={world.tasks} />
         <button className="board__go" disabled={busy === 'neu' || !draft.title.trim() || !draft.folder}>{busy === 'neu' ? 'Speichert …' : 'Anlegen'}</button>
       </form> : null}
       {note ? <p role="alert" className="board__note">{note}</p> : null}

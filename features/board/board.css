@@ -24,6 +24,13 @@
 .board__add :is(input, select) { min-width: 0; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--sa-line); background: transparent; color: inherit; font: inherit; }
 .board__add input:first-child { flex: 1 1 220px; }
 .board__add option { color: #3b2630; background: #fff; }
+.board__new { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 7px 15px !important; border-radius: 99px; background: var(--board-paper) !important; font-weight: 600 !important; }
+.board__new:hover { box-shadow: inset 0 0 0 1.5px var(--sa-accent); }
+.board > :is(.board__saved, .board__note) { align-self: flex-start; padding: 8px 15px; border-radius: 14px; background: var(--board-paper); font-weight: 600; }
+.thing__edit { display: grid; gap: 10px; }
+.thing__edit label { display: grid; gap: 4px; color: var(--sa-ink-soft); font-size: 13px; }
+.thing__edit input { width: 100%; min-width: 0; height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--sa-ink-faint); background: transparent; color: var(--sa-ink); font: inherit; font-size: 15px; }
+.thing__edit > div { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 2px; }
 .board__note, .thing__note { color: var(--board-late); font-weight: 600; }
 .board, .thing-sheet { --board-late: #a92c1c; }
 
@@ -97,7 +104,7 @@
 .os-root:is([data-phase='lounge'], [data-phase='night']) .thing-sheet { background: rgba(36, 20, 42, .97); }
 .os-root:is([data-phase='lounge'], [data-phase='night']) :is(.board, .thing-sheet) .board__go { background: var(--sa-peach); color: var(--sa-plum-deep); }
 .os-root:is([data-phase='lounge'], [data-phase='night']) .board__places button[aria-pressed='true'] { background: var(--sa-cream); color: var(--sa-plum-deep); }
-.os-root:is([data-phase='lounge'], [data-phase='night']) .board__add input[type='date'] { color-scheme: dark; }
+.os-root:is([data-phase='lounge'], [data-phase='night']) :is(.board__add, .thing__edit) input:is([type='date'], [type='time']) { color-scheme: dark; }
 
 @media (max-width: 1080px) {
   .board__cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }

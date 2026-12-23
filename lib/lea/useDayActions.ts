@@ -169,7 +169,7 @@ export function useDayActions(companyId: string | null) {
       const confirmed = (res?.data ?? res) as WorldTask | null;
       if (scope !== universeNavigationScope() || confirmed?.id !== task.id ||
           (confirmed.company_id && confirmed.company_id !== companyId) ||
-          Object.entries(change).some(([field, value]) => confirmed[field as keyof WorldTask] !== value) ||
+          Object.entries(change).some(([field, value]) => (confirmed[field as keyof WorldTask] ?? '') !== value) ||
           (task.source?.kind === 'mail' && (confirmed.source?.kind !== 'mail' || confirmed.source.mail_id !== task.source.mail_id)) ||
           (task.assignee && change.assignee === undefined && confirmed.assignee !== task.assignee)) return false;
       void qc.invalidateQueries({ queryKey: ['tasks'] });
@@ -180,5 +180,16 @@ export function useDayActions(companyId: string | null) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [qc, companyId, key, scope]);
 
-  return { setDone, addForTomorrow, addTask, assignFolder, update };
+  /** Termin anlegen – POST /v3/calendar/events. 'unsicher' heißt: CORE hat nicht bestätigt, er kann trotzdem angekommen sein. */
+  const addEvent = useCallback(async (event: { title: string; date: string; time?: string; duration: number }): Promise<'ok' | 'unsicher'> => {
+    if (!companyId || scope !== universeNavigationScope()) return 'unsicher';
+    const saved = await corePost('/v3/calendar/events', event).catch(() => null);
+    const created = (saved && (saved.data ?? saved)) as { id?: string; date?: string } | null;
+    if (!created?.id || (created.date && created.date !== event.date)) return 'unsicher';
+    void qc.invalidateQueries({ queryKey: ['lea-world', 'calendar-read'] });
+    invalidateToday();
+    return 'ok';
+  }, [qc, companyId, scope]);
+
+  return { setDone, addForTomorrow, addTask, assignFolder, update, addEvent, canAddEvent: Boolean(companyId) && !isDemoOrLocalCompany(companyId) };
 }

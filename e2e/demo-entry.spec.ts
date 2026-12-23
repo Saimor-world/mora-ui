@@ -24,12 +24,14 @@ type DemoTask = { due_date?: string; id: string; title: string; status: string; 
 let tasks: DemoTask[] = [];
 const dayOf = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 test.beforeEach(() => {
+  neueTermine = [];
   tasks = ([['t1', 'Angebot Studio Nordbahnhof kalkulieren', 'in_progress', 'Jonas W.', 'f4'], ['nordbahnhof-kueche', '40 Portionen & Backplan für Freitag', 'in_progress', 'Tarek B.', 'f0'], ['t3', 'Zimtschnecken vorbereiten', 'backlog', 'Tarek B.', 'f0'],
     ['nordbahnhof-einkauf', '4 Kisten Hafermilch & 3 kg Filterkaffee', 'backlog', 'Mira S.', 'f2'], ['t5', 'Freigabe Angebot Nordbahnhof & 5 % Rabatt', 'backlog', 'Inhaber', 'f3'], ['t6', 'Freigabe Kaffeelieferung Höhenblick', 'backlog', 'Inhaber', 'f2'], ['t7', 'Dienstplan nächste Woche', 'backlog', 'Hannah R.', 'f5']] as const)
     .map(([id, title, status, assignee, folder_id]) => ({ id, title, status, assignee, folder_id, company_id: company, ...(id === 't1' ? { due_date: `${dayOf(0)}T07:00`, source: { kind: 'mail', mail_id: 'm1' } } : id === 't7' ? { due_date: dayOf(-1) } : {}) }));
 });
 
-async function open(page: Page, host: string, opts: { session?: boolean; path?: string; calendar?: 'ok' | 'aus'; demoUser?: boolean; alarm?: boolean } = {}) {
+let neueTermine: { id: string; title: string; date: string; time: string; duration: number }[] = [];
+async function open(page: Page, host: string, opts: { session?: boolean; path?: string; calendar?: 'ok' | 'aus'; demoUser?: boolean; alarm?: boolean; termineAus?: boolean } = {}) {
   expect(['localhost', '127.0.0.1']).toContain(base.hostname);
   const origin = `http://${host}:${base.port}`;
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -47,20 +49,29 @@ async function open(page: Page, host: string, opts: { session?: boolean; path?: 
     if (/^\/v3\/nodes\/n\d$/.test(path)) return reply(NODES.find((n) => path.endsWith(n.id)));
     if (/^\/v3\/tasks\/./.test(path) && route.request().method() === 'POST') {
       const task = tasks.find((t) => path.endsWith(`/${t.id}`))!;
-      task.status = (route.request().postDataJSON() as { status: string }).status;
+      Object.assign(task, route.request().postDataJSON());
       return reply(task);
     }
     const letters = MAILS.map((m) => ({ ...m, company_id: company, read: false, date: new Date().toISOString(), body_text: m.snippet }));
     if (path === '/v3/mail/messages') return reply(letters);
     if (path.startsWith('/v3/mail/messages/')) return reply(letters.find((m) => path.endsWith(`/${m.id}`)) ?? null);
+    if (path === '/v3/tasks' && route.request().method() === 'POST') {
+      const task = { id: `neu${tasks.length}`, status: 'backlog', ...(route.request().postDataJSON() as { title: string; folder_id: string; due_date: string }) };
+      tasks.push(task as (typeof tasks)[number]); return reply(task);
+    }
     if (path === '/v3/tasks') return reply(tasks);
+    if (path === '/v3/calendar/events' && route.request().method() === 'POST') {
+      if (opts.termineAus) return route.fulfill({ status: 502, json: { detail: 'aus' } });
+      const event = { id: `neu${neueTermine.length}`, ...(route.request().postDataJSON() as { title: string; date: string; time: string; duration: number }) };
+      neueTermine.push(event); return reply({ ...event, status: 'created' });
+    }
     if (path === '/v3/nightwatch/incidents') return reply([{ id: 'nw1', title: 'Kühlung Backstube: Türsensor meldet offen', summary: 'Die Tür zum Kühlraum meldet seit 05:40 Uhr offen.', severity: 'warning', status: 'open', department_id: 'd0' }]);
     if (path === '/v3/calendar/read-model' && opts.calendar === 'aus') return route.fulfill({ status: 502, json: { error: 'core_upstream_unreachable' } });
     if (path === '/v3/calendar/read-model') {
       const q = url.searchParams, start = q.get('start_date')!, end = q.get('end_date')!, stamp = new Date().toISOString();
-      return reply({ requested_scope: scope, scope: { ...scope, level: 'company' }, source: 'core_calendar', status: 'ok', complete: true, truncated: false, limit: 500, count: 1, as_of: stamp, last_synced_at: null, stale_after_seconds: 300,
+      return reply({ requested_scope: scope, scope: { ...scope, level: 'company' }, source: 'core_calendar', status: 'ok', complete: true, truncated: false, limit: 500, count: 1 + neueTermine.length, as_of: stamp, last_synced_at: null, stale_after_seconds: 300,
         window: { start_date: start, end_date: end, timezone: 'Europe/Berlin', selection: 'start_date' }, coverage: { start_date: start, end_date: end },
-        events: [{ id: 'spaeter', title: 'Verkostung Nordbahnhof', date: end, time: '10:00', duration: 60, location: null }] });
+        events: [{ id: 'spaeter', title: 'Verkostung Nordbahnhof', date: end, time: '10:00', duration: 60, location: null }, ...neueTermine.map((e) => ({ ...e, location: null }))] });
     }
     if (path === '/v3/today') {
       const now = new Date().toISOString(), date = now.slice(0, 10);
@@ -485,4 +496,63 @@ test('Nachtwache antwortet aus den Daten, und die Karte öffnet sich, wo man ger
   await shoot(page, 'post-gehoert-dazu');
   await page.getByTestId('os-dock').getByRole('button', { name: 'Heute' }).click();
   await expect(sheet).toHaveCount(0);
+});
+
+test('Arbeitstag: Aufgabe anlegen, zuweisen und verschieben, Termin eintragen – alles auf einer Fläche und nach dem Neuladen noch da', async ({ page }) => {
+  neueTermine = [];
+  await page.setViewportSize({ width: 1530, height: 800 });
+  await open(page, 'demo.saimor.xyz', { demoUser: true });
+  await skipTour(page);
+  const today = () => page.getByTestId('os-dock').getByRole('button', { name: 'Heute' }).click();
+  await today();
+  const board = page.getByTestId('board'), detail = page.getByTestId('thing-detail');
+  const morgen = await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
+
+  await board.getByRole('button', { name: 'Neue Aufgabe' }).click();
+  await board.getByRole('textbox', { name: 'Neue Aufgabe' }).fill('Menükarten drucken');
+  await board.getByLabel('Zielordner').selectOption('f4');
+  await board.getByLabel('Zuständig').fill('Jonas');
+  await shoot(page, 'arbeitstag-aufgabe');
+  await board.getByRole('button', { name: 'Anlegen' }).click();
+  await board.getByRole('button', { name: /^Menükarten drucken/ }).click();
+  await expect(detail).toContainText('Jonas');
+
+  await detail.getByRole('button', { name: 'Bearbeiten' }).click();
+  await detail.getByLabel('Aufgabe', { exact: true }).fill('Menükarten drucken und falten');
+  await detail.getByLabel('Fällig').fill(morgen);
+  await detail.getByLabel('Zuständig').fill('');
+  await shoot(page, 'arbeitstag-bearbeiten');
+  await detail.getByRole('button', { name: 'Speichern' }).click();
+  await expect(detail.getByRole('heading', { name: 'Menükarten drucken und falten' })).toBeVisible();
+  await expect(detail).toContainText('morgen');
+  await expect(detail).not.toContainText('Jonas');
+
+  await board.getByRole('button', { name: 'Neuer Termin' }).click();
+  await board.getByRole('textbox', { name: 'Neuer Termin' }).fill('Abholung Druckerei');
+  await board.getByLabel('Uhrzeit').fill('23:30');
+  await shoot(page, 'arbeitstag-termin');
+  await board.getByRole('button', { name: 'Eintragen' }).click();
+  await expect(board.getByRole('status')).toContainText('Gespeichert: Abholung Druckerei, heute, 23:30 Uhr');
+  await expect(board.getByRole('region', { name: 'Der Tag' })).toContainText('Abholung Druckerei');
+  await shoot(page, 'arbeitstag-fertig');
+
+  await page.reload();
+  await today();
+  await expect(board).toContainText('Menükarten drucken und falten');
+  await expect(board.getByRole('region', { name: 'Der Tag' })).toContainText('Abholung Druckerei');
+});
+
+test('ein nicht bestätigter Termin wird nicht als gespeichert gemeldet, der Entwurf bleibt stehen', async ({ page }) => {
+  neueTermine = [];
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, 'demo.saimor.xyz', { demoUser: true, termineAus: true });
+  await skipTour(page);
+  await page.getByTestId('os-dock').getByRole('button', { name: 'Heute' }).click();
+  const board = page.getByTestId('board');
+  await board.getByRole('button', { name: 'Neuer Termin' }).click();
+  await board.getByRole('textbox', { name: 'Neuer Termin' }).fill('Abholung');
+  await board.getByLabel('Uhrzeit').fill('12:00');
+  await board.getByRole('button', { name: 'Eintragen' }).click();
+  await expect(board.getByText('Der Termin wurde nicht bestätigt.', { exact: false })).toBeVisible();
+  await expect(board.getByRole('textbox', { name: 'Neuer Termin' })).toHaveValue('Abholung');
 });
