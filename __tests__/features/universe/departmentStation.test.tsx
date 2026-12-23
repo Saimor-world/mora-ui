@@ -9,6 +9,8 @@ jest.mock('@/lib/mora/useMindContext', () => ({ useLocalMindEnabled: () => false
 jest.mock('@/lib/mora/useMindActions', () => ({ useMindActions: () => async () => ({ ok: true, note: '' }) }));
 jest.mock('@/features/home/cockpit/Scene', () => ({ planetColor: () => ({}) }));
 jest.mock('@/components/world/GlassOrb', () => ({GlassOrb:()=>null,glassVariantFor:()=>1,glassMaterialFor:()=>null}));
+// Hier geht es um die Ansicht „Ordner & Team“; die Arbeitsfläche davor hat eigene Tests.
+jest.mock('@/features/universe/ui/DeptBoard', () => ({ DeptBoard: ({ onDeck }: { onDeck: () => void }) => <button onClick={onDeck}>Ordner und Team</button> }));
 jest.mock('@/lib/hooks/useIsSaimorInternal', () => ({useWorkScope:()=>null}));
 
 const planet = {id:'design',title:'Design',jobRoles:[],glass:'sage',moons:[{id:'p',title:'Planung',files:[
@@ -27,6 +29,7 @@ it('hält die Abteilung frei von persönlichen und fremden Einträgen und öffne
   const onMoon=jest.fn(),onTask=jest.fn(),onEvent=jest.fn();
   const props={planet,work,activeMoon:null,onMoon,onTask,onEvent};
   const {rerender}=render(<StationPlanet {...props} snapshot={snapshot}/>);
+  fireEvent.click(screen.getByText('Ordner und Team'));
   expect(screen.queryByText(/Privat|Fremder Termin|Ohne Zuordnung/)).toBeNull();
   fireEvent.click(screen.getByText('Druck prüfen'));
   expect(onTask).toHaveBeenCalledWith('task',expect.anything());

@@ -23,6 +23,9 @@ export interface BoardProps {
 }
 const clock = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
+/** Wer kurz woanders war, findet dieselbe Sache wieder offen. */
+const left = new Map<string, string[]>();
+
 export function useBoardView({ world, links, mind, place, calendarKnown = true }: { world: World; links: Links; mind: MindContext; place?: string | null; calendarKnown?: boolean }) {
   const phases = useDayStore((s) => s.phases);
   const [now, setNow] = useState(() => new Date());
@@ -45,9 +48,12 @@ export function Board({ world, snapshot, links, mind, place = null, navigate, on
   const at = place ?? only;
   const { view: all, past, time } = useBoardView({ world, links, mind, place: at });
   const { setDone, addTask } = useDayActions(world.companyId ?? null);
-  const [trail, setTrail] = useState<string[]>([]), [hover, setHover] = useState<string | null>(null), [more, setMore] = useState<string[]>([]);
+  const spot = `${world.companyId ?? ''}:${place ?? ''}`;
+  const [trail, setTrail] = useState<string[]>(() => (phone ? [] : left.get(spot) ?? [])), [hover, setHover] = useState<string | null>(null), [more, setMore] = useState<string[]>([]);
   const [note, setNote] = useState(''), [busy, setBusy] = useState<string | null>(null);
   const [adding, setAdding] = useState(false), [draft, setDraft] = useState({ title: '', folder: '', due: '' });
+
+  useEffect(() => { left.set(spot, trail); }, [spot, trail]);
 
   const q = search.trim().toLocaleLowerCase('de');
   const hit = (list: Thing[]) => (q ? list.filter((t) => `${t.title} ${t.person ?? ''} ${links.folderName(t.folder)} ${t.places.map(links.placeName).join(' ')}`.toLocaleLowerCase('de').includes(q)) : list);

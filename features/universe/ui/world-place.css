@@ -103,6 +103,6 @@ html:has(.wplace) :is(.ck-window, .os-brand) { display: none; }
 html:has(.wplace) .ck-top { z-index: 40; pointer-events: none; } html:has(.wplace) .ck-top :is(button, a) { pointer-events: auto; }
 html:has(.wplace) .ck-top .fiktiv-badge { color: #35252b !important; background: rgba(255, 250, 243, .95) !important; border-color: transparent !important; }
 
-@container (max-width: 1100px) { .wplace__tag[data-lines] { width: auto; } .wplace__tag > span { display: none; } .wplace__desk { bottom: 150px; } .wplace__foot { bottom: 84px; } .wplace__sheet { bottom: 150px; max-height: calc(100cqh - 254px); } }
+@container (max-width: 1100px) { .wplace:has(.wplace__sheet) .wplace__tag { display: none; } .wplace__tag[data-lines] { width: auto; } .wplace__tag > span { display: none; } .wplace__desk { bottom: 150px; } .wplace__foot { bottom: 84px; } .wplace__sheet { bottom: 150px; max-height: calc(100cqh - 254px); } }
 @media (prefers-reduced-motion: reduce) { .wplace, .wplace__sheet, .wplace__view em, .wplace__tag, .wplace__note, .wplace__card, .wplace__cards button { animation: none !important; } .wplace__view, .wplace__view :is(img, i), .wplace__spot > span { transition: none; } }
 html[data-dock]:has(.wplace) .os-shell:is(*)::before, html[data-dock]:has(.wplace) .os-shell:is(*)::after { display: none; }

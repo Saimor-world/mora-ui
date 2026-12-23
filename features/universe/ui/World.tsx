@@ -7,7 +7,7 @@ import { coreGet } from '@/lib/api/http';
 import type { TodayCalendarEvent, TodayMailItem } from '@/lib/api/todayClient';
 import { CASE_NAME, type TrailStep } from '@/lib/demo/caseTrail';
 import { isApproval, type RoomMode } from '@/lib/demo/roomMode';
-import type { Scene } from '@/lib/demo/scenes';
+import type { Scene, Shape } from '@/lib/demo/scenes';
 import { universeNavigationScope } from '@/lib/lea/universeFocus';
 import { isoDay } from '@/lib/mora/localMind';
 import { isOpen } from '@/lib/nightwatch/visit';
@@ -35,8 +35,8 @@ const THINGS: { id: Thing; at: Id; name: string; form: string; tag: [number, num
 /** Wohin die Kamera fährt (Prozent): so, dass alle Dinge des Ortes im Bild bleiben. */
 const CAMERA: Record<Id, [number, number]> = { backstube: [12, 61], vorrat: [53, 54], kuehlraum: [80, 50] };
 /** Orte, die man wirklich betritt: eigenes Innenbild (1920 × 1080), darin dieselben Dinge, ein Platz fürs Aufgabenblatt und die Tür hinaus. */
-interface Shape { form: string; tag: [number, number] }
-const INSIDE: Record<Id, { img: string; side: 'left' | 'right'; paper: [number, number]; things: Partial<Record<Thing, Shape>>; door: Shape }> = {
+interface Inside { img: string; side: 'left' | 'right'; paper: [number, number]; things: Partial<Record<Thing, Shape>>; door: Shape }
+const INSIDE: Record<Id, Inside> = {
   vorrat: {
     img: '/universe/worlds/kueche-vorrat.webp', side: 'left', paper: [800, 785],
     things: { regal: { form: '818,150 1030,165 1920,0 1920,860 1620,815 1240,740 1000,695 818,672', tag: [1395, 335] } },
@@ -57,8 +57,6 @@ const INSIDE: Record<Id, { img: string; side: 'left' | 'right'; paper: [number, 
     door: { form: '1256,274 1420,140 1700,132 1862,180 1886,440 1886,900 1735,882 1405,815 1256,830', tag: [1570, 540] },
   },
 };
-/** Die Nische der anderen Räume ist breiter als der Backofen. */
-const NICHE: Shape = { form: '110,360 200,320 430,320 510,440 510,680 420,704 60,752 60,520', tag: [286, 430] };
 const shelfOf = (d: Doc): Id => ([PLACES[2], PLACES[1]].find((p) => p.docs.test(d.name)) ?? [PLACES[2], PLACES[1]].find((p) => p.docs.test(d.shelf)) ?? PLACES[0]).id;
 
 /** Abteilungen, die schon eine eigene Welt haben. */
@@ -70,7 +68,7 @@ const count = (n: number) => ['', 'eine', 'zwei', 'drei', 'vier', 'fünf', 'sech
 const things = (n: number) => (n === 1 ? 'Eine Sache wartet' : `${count(n)[0].toUpperCase()}${count(n).slice(1)} Sachen warten`);
 
 interface Props {
-  /** Ohne Szene: die Küche mit ihrer Terrasse und drei Räumen. Mit Szene: ein Raum nach dem gemeinsamen Plan. */
+  /** Ohne Szene: die Küche mit ihrer Terrasse und drei Räumen. Mit Szene: der eigene Ort der Abteilung. */
   scene?: Scene; mails: (TodayMailItem & { lost?: boolean })[]; mailOk: boolean; onMail: (id: string) => void; onLeave: () => void; roomOf: (t: Task) => string; onPlace: (id: string) => void;
   planetId: string; title: string; mode: RoomMode; trail: TrailStep[]; at: number;
   /** Aufgaben dieser Abteilung, samt der gerade abgehakten. */
@@ -136,7 +134,7 @@ export function World({ scene, mails, mailOk, onMail, onLeave, roomOf, onPlace, 
   const stepBack = () => { if (thing) { setPicked(null); setFailed(false); setThing(null); } else back(); };
   const toggle = async (t: Task) => { setBusy(true); const ok = await onToggle(t); setBusy(false); setFailed(!ok); if (ok) setPicked(open(t) ? null : t.id); };
 
-  const here = PLACES.find((p) => p.id === near), job = jobs.find((t) => t.id === picked) ?? jobs[0];
+  const here = places.find((p) => p.id === near), job = jobs.find((t) => t.id === picked) ?? jobs[0];
   const step = trail[at], next = trail[at + 1], alarm = alarms[0];
   const note = (id: Id) => {
     if (id === 'backstube' && waiting.length) return `${waiting.length} offen${when(waiting[0]) ? ` · ${when(waiting[0])}` : ''}`;
@@ -145,7 +143,7 @@ export function World({ scene, mails, mailOk, onMail, onLeave, roomOf, onPlace, 
     return n ? (n === 1 ? '1 Unterlage' : `${n} Unterlagen`) : 'alles erledigt';
   };
   const hold = THINGS.find((t) => t.id === thing && t.at === near);
-  const plan = (id: Id) => (scene ? { ...INSIDE.backstube, img: scene.img, things: { ...INSIDE.backstube.things, ofen: NICHE } } : INSIDE[id]);
+  const plan = (id: Id): Inside => scene ?? INSIDE[id];
   const inside = near ? plan(near) : undefined;
   const paper = inside && !thing && job && near === 'backstube' ? job : null;
   // In den anderen Räumen liegt vorn, was zählt: erst die Meldung, sonst die Unterlage.
@@ -204,7 +202,7 @@ export function World({ scene, mails, mailOk, onMail, onLeave, roomOf, onPlace, 
             <img src={r.img} alt="" draggable={false} />{p.id === 'backstube' ? (scene ? null : <em className="wplace__fire" />) : p.id === 'kuehlraum' && alarms.length ? <em className="wplace__cold" /> : null}
             <svg viewBox="0 0 1920 1080" preserveAspectRatio="none">
               {usable.filter((t) => r.things[t.id]).map((t) => <g key={t.id} data-thing={t.id} data-on={t.id === thing ? 'true' : undefined} onClick={() => touch(t)}><title>{nameOf(t)}</title><polygon points={r.things[t.id]!.form} filter="url(#wthing-soft)" /><polygon points={r.things[t.id]!.form} /></g>)}
-              <g data-thing="raus" onClick={back}><title>Hinaus auf die Terrasse</title><polygon points={r.door.form} filter="url(#wthing-soft)" /><polygon points={r.door.form} /></g>
+              <g data-thing="raus" onClick={back}><title>{scene ? 'Zurück ins Universe' : 'Hinaus auf die Terrasse'}</title><polygon points={r.door.form} filter="url(#wthing-soft)" /><polygon points={r.door.form} /></g>
             </svg>
           </div></div>
         ); })}
@@ -214,7 +212,7 @@ export function World({ scene, mails, mailOk, onMail, onLeave, roomOf, onPlace, 
           <img src={`/universe/worlds/${scene ? 'raum' : 'kueche'}-tisch.webp`} alt="" draggable={false} />
         </div></div>
         {near && inside ? <>
-          {usable.filter((t) => t.at === near && inside.things[t.id] && !desk && !((paper || memo) && t.id === 'tisch')).map((t) => { const lines = near === 'backstube' ? glance(t.id) : []; return (
+          {usable.filter((t) => t.at === near && inside.things[t.id] && !desk && !((paper || memo || (scene && thing)) && t.id === 'tisch')).map((t) => { const lines = near === 'backstube' ? glance(t.id) : []; return (
             <button key={t.id} type="button" className="wplace__tag" data-lines={lines.length ? 'true' : undefined} data-testid={`thing-${t.id}`} aria-pressed={t.id === thing} style={at2(inside.things[t.id]!.tag)} onClick={() => touch(t)}><b>{nameOf(t)}</b><small>{tagNote(t.id)}</small>{lines.map(([time, text], i) => <span key={i}>{time ? <time>{time}</time> : null}{text}</span>)}</button>
           ); })}
           {!thing ? <button type="button" className="wplace__tag" data-testid="thing-raus" style={at2(inside.door.tag)} onClick={back}><b>Hinaus</b><small>{near === 'backstube' && !scene && alarms.length ? `Kühlraum: ${alarms.length === 1 ? '1 Meldung' : `${alarms.length} Meldungen`}` : scene ? 'ins Universe' : 'auf die Terrasse'}</small></button> : null}

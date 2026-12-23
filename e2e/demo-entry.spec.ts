@@ -237,6 +237,27 @@ test('eine echte Firma sieht weder Raum-Modi noch Beispielwerte', async ({ page 
   await expect(page.locator('.ck-planet').first()).toBeAttached({ timeout: 30_000 });
   await expect(page.getByTestId('deck-team')).toHaveCount(0);
   await expect(page.getByTestId('room-mode')).toHaveCount(0);
+  // Auch ihre Abteilungen öffnen mit der Arbeitsfläche; Ordner, Team und Raum bleiben erreichbar.
+  await page.getByTestId('onboarding-skip').click();
+  await enterWork(page, 'Events & Catering');
+  const dept = page.getByTestId('dept-board');
+  await expect(dept.getByTestId('dept-line')).toContainText('1 heute fällig');
+  await expect(dept.getByTestId('thing-task:t1')).toBeVisible();
+  await expect(dept.getByTestId('thing-task:t7')).toHaveCount(0);
+  await dept.getByTestId('thing-task:t1').click();
+  await expect(dept.getByTestId('thing-related')).toContainText('Catering für 40 Personen');
+  for (const [w, h] of [[1530, 730], [1280, 800], [900, 1000]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(400);
+    await shoot(page, `firma-${w}`);
+    expect([w, await dept.evaluate((e) => e.scrollWidth - e.clientWidth)]).toEqual([w, 0]);
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await dept.getByTestId('dept-open-deck').click();
+  await expect(page.getByRole('region', { name: 'Dokumente' })).toContainText('Menü für 40 Personen');
+  await shoot(page, 'firma-ordner');
+  await page.getByRole('button', { name: 'Zurück zur Arbeit' }).click();
+  await expect(dept).toBeVisible();
 });
 
 /** Was sich im Raum gegenseitig verdeckt. */
@@ -322,6 +343,39 @@ test('Welt der Küche: Orte sind frei, erreichbar und führen mit einem Klick zu
   await page.getByTestId('world-backstube').click();
   await page.waitForTimeout(1500);
   await shoot(page, 'welt-nacht-innen');
+});
+
+test('Jede Abteilung hat ihren eigenen Raum, und nichts verdeckt sich', async ({ page }) => {
+  test.setTimeout(180_000);
+  await open(page, 'demo.saimor.xyz', { demoUser: true });
+  await skipTour(page);
+  const seen = new Set<string | null>();
+  for (const [name, shot] of [['Service & Gastraum', 'service'], ['Einkauf & Rösterei', 'einkauf'], ['Events & Catering', 'catering'], ['Buchhaltung & Kasse', 'kasse'], ['Team & Schichtplan', 'team']]) {
+    await page.setViewportSize({ width: 1530, height: 730 });
+    await enter(page, name);
+    await page.evaluate(() => document.documentElement.setAttribute('data-phase', 'day'));
+    const img = page.getByTestId('inside-backstube').locator('img');
+    seen.add(await img.getAttribute('src'));
+    await expect.poll(() => img.evaluate((e: HTMLImageElement) => e.naturalWidth)).toBeGreaterThan(0);
+    for (const [w, h] of [[1530, 730], [1280, 800], [1920, 1000], [900, 1000]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForTimeout(500);
+      await shoot(page, `ort-${shot}-${w}`);
+      expect.soft([shot, w, await clashes(page)]).toEqual([shot, w, []]);
+      expect.soft([shot, w, await bare(page)]).toEqual([shot, w, []]);
+      for (const thing of ['ofen', 'brot']) {
+        await page.getByTestId(`thing-${thing}`).click();
+        await expect(page.getByTestId('world-sheet').locator('header')).toContainText(name);
+        await page.waitForTimeout(250);
+        expect.soft([shot, w, thing, await clashes(page)]).toEqual([shot, w, thing, []]);
+        if (w === 1280 && thing === 'ofen') await shoot(page, `ort-${shot}-blatt`);
+        await page.keyboard.press('Escape');
+      }
+    }
+    await page.getByTestId('world-planet-close').click();
+    await expect(room(page)).toHaveCount(0);
+  }
+  expect(seen.size).toBe(5);
 });
 
 test('Universe: Zeigen verbindet Sache und Planet in beide Richtungen, ein Klick öffnet sie mit allem, was dazugehört', async ({ page }) => {

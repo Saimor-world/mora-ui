@@ -23,6 +23,7 @@ import { extractHeadings, renderMarkdown } from '@/lib/docs/markdown';
 import { shortDate } from '@/lib/lea/world';
 import { DueDate } from './DueDate';
 import { DemoRoom } from './DemoRoom';
+import { DeptBoard } from './DeptBoard';
 import type { DeptWork, MoonWork, WorkTask } from '@/lib/universe/deptWork';
 import { getDepartmentRoomContext } from '@/lib/universe/shipDepartments';
 import { useMoraPresence } from '@/lib/mora/moraPresence';
@@ -113,7 +114,7 @@ export function StationPlanet({
   onEnter?: () => void;
   /** Gezielt einen Raum der Abteilung betreten (Werkstatt, Studio, Bar). */
   onEnterRoom?: (kind: RoomKind) => void;
-  /** Demo: Der Planet öffnet als Raum mit einem Thema (Tagesfluss, Resonanz, Versorgung, Klarheit); „Alles“ zeigt die volle Abteilung. */
+  /** Demo: Der Planet öffnet als Raum mit einem Thema (Tagesfluss, Resonanz, Versorgung, Klarheit); Sonst öffnet er mit der Arbeitsfläche. */
   roomMode?: boolean;
   planets?: DemoPlanet[];
   onPlanet?: (id: string) => void;
@@ -196,7 +197,7 @@ export function StationPlanet({
           <span className="ck-opal__spec" aria-hidden />
         </GlassOrb>
       </div>
-      {(onEnter || onEnterRoom) ? <button type="button" className="ws-enter" onClick={() => enterRoom(roomCtx.primaryRoom)} aria-label={`${title}: ${roomCtx.roomName} betreten`} data-testid="planet-enter" style={{ width: ORB, height: ORB }} /> : null}
+      {everything && (onEnter || onEnterRoom) ? <button type="button" className="ws-enter" onClick={() => enterRoom(roomCtx.primaryRoom)} aria-label={`${title}: ${roomCtx.roomName} betreten`} data-testid="planet-enter" style={{ width: ORB, height: ORB }} /> : null}
       <div className="ws-shell" aria-hidden>
         {/* Die Innenwand dieses Planeten: eigenes Gestein in seiner Glasfarbe, mit Lichtadern (public/universe/inside). */}
         <span className="ws-shell__skin" style={{ ['--skin-day' as string]: `url(/universe/inside/${variant}-day.webp)`, ['--skin-night' as string]: `url(/universe/inside/${variant}-night.webp)` } as React.CSSProperties} />
@@ -207,6 +208,8 @@ export function StationPlanet({
       {roomMode && !everything ? <DemoRoom planet={planet} planets={planets} snapshot={snapshot} onLeave={onLeave}
         onPlanet={(id) => onPlanet?.(id)} onDoc={(folder, doc, el) => onMoon(folder, originOf(el), doc)}
         onMail={(id) => openOriginalMail(id, { planetId: planet.id, scopeKey: universeNavigationScope() })} /> :
+      !everything ? <DeptBoard planet={planet} snapshot={snapshot} crew={crew} watch={watch} activeMoon={activeMoon} roomName={roomCtx.roomName}
+        onRoom={onEnter || onEnterRoom ? () => enterRoom(roomCtx.primaryRoom) : undefined} onDetails={onOpenDept} onDeck={() => setEverything(true)} onMoon={onMoon} onPlace={onPlanet} /> :
       <div className="ws-deck ws-deck--core" data-testid="dept-deck">
         {/* Im Inneren des Planeten: die Wand wölbt sich rundum, die Abteilung liegt in Schichten.
             Kruste oben (Ordner als Lichtknoten), Kern in der Mitte (Name, was hier braucht),
@@ -226,7 +229,7 @@ export function StationPlanet({
               </nav>
             ) : null}
             <div className="ws-deck__tools">
-              {roomMode ? <button type="button" className="ws-back-room" onClick={() => { setEverything(false); requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid=dept-heading]')?.focus({ preventScroll: true })); }}>Zurück in den Raum</button> : null}
+              {<button type="button" className="ws-back-room" onClick={() => { setEverything(false); requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid=dept-heading]')?.focus({ preventScroll: true })); }}>{roomMode ? 'Zurück in den Raum' : 'Zurück zur Arbeit'}</button>}
               {planet.moons.length > 0 ? <button type="button" aria-expanded={sectionsOpen} aria-controls="dept-folder-map" onClick={() => setSectionsOpen((v) => !v)}>{sectionsOpen ? 'Ordner ausblenden' : 'Ordner anzeigen'}</button> : null}
               {onOpenDept ? <button type="button" onClick={onOpenDept}>Abteilungsdetails</button> : null}
             </div>

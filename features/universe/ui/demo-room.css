@@ -205,3 +205,5 @@
 .droom__stage[data-view='arbeit'] .droom__tabs { color: #fff9ea; }
 .droom__stage[data-view='arbeit'] .droom__body { flex: 1; min-height: 0; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
 @media (max-width: 1080px) { .droom__stage[data-view='arbeit'] { overflow: auto; } .droom__stage[data-view='arbeit'] .droom__body { flex: none; } }
+/* In der Abteilung sitzt dort der Weg zurück ins Universe. */
+html:has(.droom) .os-brand { display: none; }

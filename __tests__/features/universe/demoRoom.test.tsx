@@ -94,13 +94,13 @@ it('legt oben auf den Tisch, was heute fällig ist, erst danach den laufenden Au
   expect(screen.getByTestId('mora-says')).toHaveTextContent('Zwei Sachen warten, eine für heute.');
 });
 
-it('hat in jeder Abteilung denselben Raumplan, auch in einer fremden Firma', () => {
+it('hat auch für eine unbekannte Abteilung einen Raum mit denselben vier Dingen', () => {
   tasks = [{ id: 'x', title: 'Entwurf schicken', status: 'backlog', folder_id: 'fol-design' }];
   const studio = place('design', 'Gestaltung');
   const onLeave = jest.fn();
   render(<QueryClientProvider client={new QueryClient()}><DemoRoom planet={studio} planets={[studio]} snapshot={snap()} onPlanet={onPlanet} onDoc={jest.fn()} onMail={onMail} onLeave={onLeave} /></QueryClientProvider>);
   expect(screen.getByTestId('world-paper')).toHaveTextContent('Entwurf schicken');
-  expect(screen.getByTestId('inside-backstube').querySelector('img')).toHaveAttribute('src', expect.stringContaining('raum-buero'));
+  expect(screen.getByTestId('inside-backstube').querySelector('img')).toHaveAttribute('src', expect.stringContaining('ort-team'));
   expect(screen.getByTestId('mora-says')).toHaveTextContent('Eine Sache wartet.');
   fireEvent.click(screen.getByTestId('thing-raus'));
   expect(onLeave).toHaveBeenCalled();
