@@ -1,5 +1,7 @@
 import { buildLinks, type LinkInput } from '@/lib/links/links';
+import { repliedLine } from '@/lib/links/mailSource';
 import { signalKey } from '@/lib/links/signalKey';
+import { mailsNeedingYou, type MindContext } from '@/lib/mora/localMind';
 import { boardLine, boardView, isPast } from '@/features/board/groups';
 import { taskLineOf } from '@/lib/lea/live';
 
@@ -68,5 +70,24 @@ describe('Arbeitsfläche', () => {
   it('nennt einen Termin erst nach seinem Ende vorbei', () => {
     const e = links.get('event:e1')!;
     expect([isPast(e, '2026-12-22', '10:30'), isPast(e, '2026-12-22', '11:01'), isPast(e, '2026-12-22', '11:01', 'laeuft'), isPast(e, '2026-12-22', '09:00', 'erledigt')]).toEqual([false, true, false, true]);
+  });
+});
+
+describe('eigene Antwort im Gespräch', () => {
+  const answered = (replied_at?: string) => { const i = input(); i.tasks[0].source = { mail_id: 'm1', mail_ids: ['m1', 'm2'], replied_at }; return buildLinks(i); };
+  const waiting = (l: ReturnType<typeof buildLinks>) => mailsNeedingYou({ links: l, tasks: [], events: [], docs: [], departments: [],
+    mails: ['m1', 'm2'].map((id) => ({ id, subject: 'x', from: 'y', body: 'Geht das?', needsYou: true })) } as unknown as MindContext).map((m) => m.id);
+  it('gilt für die Aufgabe und jede Mail des Gesprächs', () => {
+    const at = '2026-12-22T08:12:00+00:00', l = answered(at);
+    expect(['task:t1', 'mail:m1', 'mail:m2', 'task:t2'].map((k) => l.get(k)!.repliedAt ?? null)).toEqual([at, at, at, null]);
+  });
+  it('nimmt beantwortete Mails aus „wartet auf Antwort“, und nur diese', () => {
+    expect(waiting(answered())).toEqual(['m1', 'm2']);
+    expect(waiting(answered('2026-12-22T08:12:00+00:00'))).toEqual([]);
+  });
+  it('sagt den Tag so, wie man ihn sagt', () => {
+    const now = new Date(2026, 11, 28, 18, 0), at = (day: number, h: number, m: number) => repliedLine(new Date(2026, 11, day, h, m).toISOString(), now);
+    expect([at(28, 9, 5), at(27, 23, 59), at(3, 7, 0)]).toEqual(['Du hast heute um 09:05 Uhr geantwortet.', 'Du hast gestern um 23:59 Uhr geantwortet.', 'Du hast am 3.12. um 07:00 Uhr geantwortet.']);
+    expect([repliedLine(null), repliedLine('kaputt')]).toEqual(['', 'Du hast geantwortet.']);
   });
 });

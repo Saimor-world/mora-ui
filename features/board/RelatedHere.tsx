@@ -1,5 +1,7 @@
 'use client';
 import React, { useRef } from 'react';
+import { Check } from 'lucide-react';
+import { repliedLine } from '@/lib/links/mailSource';
 import { useMindContext } from '@/lib/mora/useMindContext';
 import { KindIcon, whenOf } from './ThingDetail';
 import { useThingSheet } from './ThingSheet';
@@ -17,8 +19,10 @@ export function RelatedHere({ thingKey }: { thingKey: string }) {
   const open = useThingSheet((s) => s.open);
   const all = links?.related(thingKey) ?? [];
   if (!all.length) return null;
+  const replied = repliedLine(links?.get(thingKey)?.repliedAt);
   return (
     <section ref={ref} className="related-here" aria-label="Gehört dazu" data-testid="related-here">
+      {replied ? <p className="thing__replied" data-testid="related-replied"><Check size={15} aria-hidden /> {replied}</p> : null}
       <h4>Gehört dazu</h4>
       <ul>
         {all.slice(0, SHOWN).map(({ thing, reason }) => (

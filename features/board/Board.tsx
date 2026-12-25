@@ -95,7 +95,7 @@ export function Board({ world, snapshot, links, mind, place = null, navigate, on
     </li>
   );
   const where = (t: Thing) => (at ? links.folderName(t.folder) : t.places.map(links.placeName).join(', '));
-  const work = (t: Thing) => row(t, [...new Set([where(t), ...(t.person ?? '').split(' · '), t.kind === 'mail' ? 'wartet auf Antwort' : ''])].filter(Boolean).join(' · '),
+  const work = (t: Thing) => row(t, [...new Set([where(t), ...(t.person ?? '').split(' · '), t.kind === 'mail' ? 'wartet auf Antwort' : t.repliedAt && !t.done ? 'beantwortet' : ''])].filter(Boolean).join(' · '),
     t.kind === 'task' && t.date ? <time data-late={!t.done && t.date < isoDay(new Date()) ? 'true' : undefined}>{whenOf(t)}</time> : null);
   const group = (id: string, title: string, items: Thing[], opts: { fold?: boolean; empty?: string } = {}) => {
     const list = hit(items), open = more.includes(id) || Boolean(q), cap = opts.fold && !open ? 0 : open || list.length < 11 ? list.length : 8;
