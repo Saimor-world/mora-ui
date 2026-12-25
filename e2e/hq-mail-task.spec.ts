@@ -14,7 +14,7 @@ const messages = ['a', 'b'].map(id => ({
   snippet: 'Bitte prüfen', read: id === 'b',
 }));
 type Task = { id: string; company_id: string; department_id: string; folder_id: string; status: string;
-  source: { kind: string; mail_id: string }; title: string };
+  source: { kind: string; mail_id: string; replied_at?: string }; title: string };
 
 async function setup(page: Page, baseURL: string, wrongSource = false) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -163,4 +163,27 @@ test('rejects a response linked to A and never transfers B’s input to A', asyn
   await expect(page.getByTestId('post-linked-task-title')).toHaveValue('Termin am Dienstag');
   await expect(page.getByRole('button', {name:/Lab anfordern/})).toHaveCount(0);
   expect(api.writes).toEqual(['POST /v3/tasks']);
+});
+
+test('eigene Antwort aus dem Mailprogramm: Mail wartet nicht mehr, die Aufgabe bleibt offen', async ({ page }, info) => {
+  const { tasks, writes, errors } = await setup(page, String(info.project.use.baseURL));
+  const line = page.getByTestId('today-line'), today = () => page.getByRole('toolbar', { name: 'Apps' }).getByRole('button', { name: /^Heute/ }).click();
+  await today();
+  await expect(line).toContainText('2 Mails warten auf Antwort');
+
+  tasks.push({ id: 'task-b', company_id: company, department_id: 'service', folder_id: folder, status: 'backlog', title: 'Rückruf planen',
+    source: { kind: 'mail', mail_id: 'b', replied_at: new Date().toISOString() } });
+  await page.reload();
+  await today();
+  await expect(line).toContainText('1 Mail wartet auf Antwort');
+  await expect(page.getByTestId('thing-task:task-b')).toContainText('beantwortet');
+  await page.getByTestId('thing-task:task-b').click();
+  await expect(page.getByTestId('thing-replied')).toContainText('Du hast heute um');
+  await page.screenshot({ path: info.outputPath('antwort-heute.png') });
+
+  await page.getByRole('toolbar', { name: 'Apps' }).getByRole('button', { name: /^Post/ }).click();
+  await page.getByTestId('post-mail-row').nth(1).click();
+  await expect(page.getByTestId('related-replied')).toContainText('geantwortet');
+  await page.screenshot({ path: info.outputPath('antwort-post.png') });
+  expect({ writes, errors, status: tasks[0].status }).toEqual({ writes: [], errors: [], status: 'backlog' });
 });

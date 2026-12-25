@@ -138,7 +138,8 @@ function nextEvent(ctx: MindContext) {
 /** Mails, die eine Antwort brauchen: eine Frage oder Bitte im Text. */
 export function mailsNeedingYou(ctx: MindContext): MindMail[] {
   // CORE ordnet ein → das gilt. Nur ohne Einordnung schätzen wir an der Mail selbst.
-  return ctx.mails.filter((m) => m.needsYou ?? /\?|bitte|kannst du|könnt ihr|konnt ihr|gib mir/i.test(m.body));
+  // Hat der Inhaber im Gespräch zuletzt geschrieben, wartet dort niemand mehr auf ihn.
+  return ctx.mails.filter((m) => !ctx.links?.get(`mail:${m.id}`)?.repliedAt).filter((m) => m.needsYou ?? /\?|bitte|kannst du|könnt ihr|konnt ihr|gib mir/i.test(m.body));
 }
 
 const nav = (target: string, title: string): MindAction => ({ id: `nav-${target}`, kind: 'navigate', label: `${title} öffnen`, explanation: 'Wechselt nur die Ansicht.', effect: 'ansicht', target });

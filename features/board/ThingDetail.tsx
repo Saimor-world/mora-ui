@@ -12,6 +12,7 @@ import { useDayActions } from '@/lib/lea/useDayActions';
 import { useDayStore, type EventPhase } from '@/lib/lea/dayStore';
 import type { Links, Thing, ThingKind } from '@/lib/links/links';
 import type { WorldTask } from '@/lib/lea/world';
+import { repliedLine } from '@/lib/links/mailSource';
 import './board.css';
 
 export const KIND: Record<ThingKind, { label: string; icon: typeof Mail }> = {
@@ -95,11 +96,12 @@ export function ThingDetail({ thingKey, links, tasks, companyId, onSelect, onOpe
         {t.date ? <div><dt>{t.kind === 'task' ? 'Fällig' : 'Wann'}</dt><dd data-late={t.kind === 'task' && !t.done && t.date < isoDay(new Date()) ? 'true' : undefined}>{whenOf(t)}{t.duration ? `, ${t.duration} Min.` : ''}</dd></div> : null}
         {t.folder ? <div><dt>Ordner</dt><dd>{links.folderName(t.folder)}</dd></div> : null}
       </dl>}
+      {t.repliedAt && !draft ? <p className="thing__replied" data-testid="thing-replied"><Check size={15} aria-hidden /> {repliedLine(t.repliedAt)}</p> : null}
       {text ? <p className="thing__text">{text}</p> : null}
       {draft ? null : <div className="thing__acts">
         {task ? <button type="button" className="board__go" disabled={busy} onClick={() => void toggle()}>{t.done ? <><RotateCcw size={15} aria-hidden /> Wieder öffnen</> : <><Check size={15} aria-hidden /> Erledigt</>}</button> : null}
         {task ? <button type="button" onClick={() => setDraft({ title: task.title, due, who })}>Bearbeiten</button> : null}
-        {t.kind === 'mail' ? <button type="button" className="board__go" onClick={() => openOriginalMail(t.id, place ? { planetId: place, scopeKey: universeNavigationScope() } : null)}><Mail size={15} aria-hidden /> Öffnen und antworten</button> : null}
+        {t.kind === 'mail' ? <button type="button" className="board__go" onClick={() => openOriginalMail(t.id, place ? { planetId: place, scopeKey: universeNavigationScope() } : null)}><Mail size={15} aria-hidden /> {t.repliedAt ? 'Öffnen' : 'Öffnen und antworten'}</button> : null}
         {t.kind === 'doc' && t.folder ? <button type="button" className="board__go" onClick={openDoc}><FileText size={15} aria-hidden /> Öffnen</button> : null}
         {t.kind === 'event' && t.date === isoDay(new Date()) ? phase === 'erledigt'
           ? <button type="button" disabled={Boolean(phaseBusy[t.id])} onClick={() => void move('geplant')}>Wieder öffnen</button>
