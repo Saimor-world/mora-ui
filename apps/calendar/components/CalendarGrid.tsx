@@ -47,6 +47,7 @@ export function CalendarGrid({ currentDate, selectedDate, events, onNavigate, on
         </span>
         <div className="flex items-center gap-1">
           <button
+            aria-label="Vorheriger Monat"
             onClick={() => onNavigate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1))}
             className="p-1.5 rounded-lg hover:bg-white/5 text-white/60 transition-colors"
           >
@@ -59,6 +60,7 @@ export function CalendarGrid({ currentDate, selectedDate, events, onNavigate, on
             Heute
           </button>
           <button
+            aria-label="Nächster Monat"
             onClick={() => onNavigate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1))}
             className="p-1.5 rounded-lg hover:bg-white/5 text-white/60 transition-colors"
           >
@@ -77,7 +79,9 @@ export function CalendarGrid({ currentDate, selectedDate, events, onNavigate, on
       {/* Days */}
       <div className="grid grid-cols-7 gap-1">
         {generateDays(currentDate).map((date, i) => (
-          <motion.div
+          <motion.button
+            type="button" disabled={!date} aria-hidden={!date} aria-pressed={Boolean(date && isSelected(date))}
+            aria-label={date?.toLocaleDateString('de-DE', { dateStyle: 'long' })}
             key={i}
             whileHover={{ scale: date && !v2 ? 1.05 : 1 }}
             onClick={() => date && onSelectDate(date)}
@@ -101,7 +105,7 @@ export function CalendarGrid({ currentDate, selectedDate, events, onNavigate, on
                 </div>
               </>
             )}
-          </motion.div>
+          </motion.button>
         ))}
       </div>
     </div>

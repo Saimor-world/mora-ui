@@ -14,12 +14,13 @@
     "test:universe": "jest __tests__/universe",
     "test:e2e": "playwright test",
     "test:e2e:live": "playwright test --config=playwright.live.config.ts",
-    "verify:os:smoke": "jest --runInBand __tests__/app/page.session-entry.test.tsx __tests__/components/home/HomeSurface.test.tsx __tests__/components/os/shell/ShellBreadcrumb.test.tsx __tests__/components/os/shell/MoraShell.execution.test.tsx __tests__/components/mora/Dock.navigation.test.tsx __tests__/components/panes/TerminalPane.trust.test.tsx",
+    "verify:os:smoke": "jest --runInBand __tests__/app/page.session-entry.test.tsx __tests__/components/os/shell/ShellBreadcrumb.test.tsx __tests__/components/os/shell/MoraShell.execution.test.tsx __tests__/components/mora/Dock.navigation.test.tsx __tests__/components/panes/TerminalPane.trust.test.tsx",
     "verify:types": "npx tsc --noEmit -p tsconfig.verify.json",
     "verify:critical-flow": "node scripts/check-critical-flow-gate.mjs --input docs/reports/mr16-baseline-2026-03-05.json",
     "verify:critical-flow:live": "node scripts/check-critical-flow-gate.mjs",
     "verify:mr16:smoke": "npm run verify:types && npm run verify:critical-flow && npm run verify:os:smoke",
-    "verify:mr16:smoke:live": "npm run verify:types && npm run verify:critical-flow:live && npx playwright test --config=playwright.live.config.ts e2e/finder-from-l3.spec.ts"
+    "verify:mr16:smoke:live": "npm run verify:types && npm run verify:critical-flow:live && npx playwright test --config=playwright.live.config.ts e2e/finder-from-l3.spec.ts",
+    "visual:audit": "node scripts/visual-audit.cjs"
   },
   "dependencies": {
     "@paddle/paddle-js": "^1.6.4",

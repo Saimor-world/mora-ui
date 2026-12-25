@@ -31,6 +31,16 @@ let readEpoch = 0;
 let scopeEpoch = 0;
 const scopeKey = (): string => JSON.stringify([scopeEpoch, identity(), useDayStore.getState().companyId]);
 
+let lastRead = { scope: '', at: 0 };
+/** Viele Oberflächen nutzen denselben Stand: Für dieselbe Person und Firma reicht eine Abfrage. Ein Wechsel lädt immer neu. */
+export function readDayShared(companyId: string | null): void {
+  const s = useDayStore.getState(), scope = JSON.stringify([identity(), companyId]), age = Date.now() - lastRead.at;
+  const same = lastRead.scope === scope && s.companyId === companyId && s.identity === identity();
+  if (companyId && same && age >= 0 && age < (s.sync === 'local' ? 2_000 : 10_000)) return;
+  lastRead = { scope, at: Date.now() };
+  void s.loadCompany(companyId);
+}
+
 /** CORE is the only durable truth. Failed writes never become a successful local action.
  * State is ephemeral and scoped to the principal AND company. Old browser caches are
  * deliberately not uploaded or rehydrated. Versioned undo cannot erase a newer change.

@@ -1,9 +1,11 @@
 'use client';
+import { openDeskPost, hideDeskPost } from '@/lib/os/deskWindows';
+import { DeskPost } from './DeskPost';
 import { useDemoStore } from '@/lib/demo/demoStore';
 import Link from 'next/link';
 import React, { Suspense, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Command, LayoutGrid, MoreHorizontal } from 'lucide-react';
-import { MoraMark } from '@/components/world/MoraSpirit';
+import { JadeMoraMark } from '@/components/world/JadeMora';
 import { useIsPhone } from '@/lib/hooks/useIsPhone';
 import { PhoneCompanion } from '@/features/companion/PhoneCompanion';
 import { readFirma } from '@/features/home/data/useDemoViewer';
@@ -12,12 +14,15 @@ import { OsAtmosphere } from './OsAtmosphere';
 import { osCssVariables, osPhaseVariables } from '@/lib/design/osTokens';
 import { usePhase } from '@/lib/os-prototype/usePhase';
 import { OsOnboarding } from './OsOnboarding';
+import { DemoTour } from './DemoTour';
+import { isDemoEntry } from '@/lib/os-prototype/demoTour';
 import { OsSessionBoot } from './OsSessionBoot';
 import { readLocalOrg } from '@/lib/os-prototype/onboarding';
 import { AmbientPlayer } from './AmbientPlayer';
 import { FEATURE_MANIFESTS, getFeature, navigationModel, resolveFeatureId, visibleFeatures } from '@/features/registry';
 import type { FeatureManifest, FeatureSurfaceProps } from '@/features/types';
 import { MoraStage } from '@/features/mora/ui/MoraStage';
+import { JournalPreview } from '@/lib/os/JournalPreview';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 import { enabledFeatureFlags } from '@/lib/os-prototype/flags';
 import { useCoreHealth } from '@/lib/os-prototype/useCoreHealth';
@@ -31,6 +36,7 @@ import { NightwatchVisit } from '@/components/nightwatch/NightwatchVisit';
 import { useIsSaimorInternal, useActiveCompanyIsDemo, useDemoCompanies } from '@/lib/hooks/useIsSaimorInternal';
 import { ShortcutsOverlay } from './ShortcutsOverlay';
 import { ContextCapsule, DemoBanner, DemoSwitch, StatusMenu } from './ContextCapsule';
+import { WorkWorld } from '@/features/workworld/WorkWorld';
 import { ControlCenter } from './ControlCenter';
 
 const lazyCache = new Map<string, React.LazyExoticComponent<React.ComponentType<FeatureSurfaceProps>>>();
@@ -42,7 +48,9 @@ function lazyFor(m: FeatureManifest) {
 
 function readHash(): string | null {
   if (typeof window === 'undefined') return null;
-  return window.location.hash.replace(/^#/, '').split(':')[0] || null;
+  const feature = window.location.hash.replace(/^#/, '').split(':')[0];
+  if (feature || window.location.search) return feature || null;
+  return window.matchMedia?.('(min-width: 1000px) and (min-height: 640px)')?.matches ? 'universe' : null;
 }
 
 /**
@@ -55,12 +63,25 @@ const ROLE_WORD: Record<string, string> = { owner: 'Volle Rechte', admin: 'Verwa
 export function OsShell({ preview }: { preview: boolean }) {
   const phone = useIsPhone();
   // Handy: Der Begleiter bleibt Einstieg. Nur über den ruhigen Knopf „Universe ansehen“ (oder ?ansicht=universe) öffnet sich das Universe.
+  const [workOpen, setWorkOpen] = useState(false);
+  useEffect(() => { if (new URLSearchParams(location.search).get('ansicht') === 'arbeitswelt') setWorkOpen(true); }, []);
   const [phoneUniverse, setPhoneUniverse] = useState(false);
   useEffect(() => { setPhoneUniverse(new URLSearchParams(window.location.search).get('ansicht') === 'universe'); }, []);
   const role = useSessionStore((s) => s.user?.role ?? null);
   const userName = useSessionStore((s) => s.user?.name ?? null);
   // Sitzung = Tenant aus CORE, nicht der Name: ohne hinterlegten Namen ist der Name leer (neutral begrüßen).
   const hasSession = useSessionStore((s) => Boolean(s.user?.tenant_id));
+  const postIdentity = useSessionStore(s => JSON.stringify([s.user?.tenant_id, s.user?.id, s.user?.active_company_id]));
+  const demoCompany = useDemoStore(s => s.demoCompanyId);
+  const previousPostScope = useRef<string | null>(null);
+  useEffect(() => {
+    const next = JSON.stringify([postIdentity, demoCompany]);
+    if (previousPostScope.current && previousPostScope.current !== next) {
+      try { sessionStorage.removeItem('os.post.selection'); } catch { /* Optional storage */ }
+      useOsShellStore.setState({ postOpenId: null, postReturn: null });
+    }
+    previousPostScope.current = hasSession ? next : null;
+  }, [hasSession, postIdentity, demoCompany]);
   const handledDocumentEntry = useRef(false);
   useEffect(() => {
     if (!hasSession || handledDocumentEntry.current) return;
@@ -92,6 +113,11 @@ export function OsShell({ preview }: { preview: boolean }) {
 
   const navigate = useCallback((id: string) => {
     const resolved = resolveFeatureId(id, ctx);
+    if (resolved === 'post' && useOsShellStore.getState().activeFeatureId === 'universe' && openDeskPost()) {
+      setMoreOpen(false);
+      return;
+    }
+    if (resolved === 'universe') hideDeskPost();
     setActiveFeature(resolved);
     setMoreOpen(false);
     if (typeof window !== 'undefined' && window.location.hash !== `#${resolved}`) {
@@ -112,6 +138,7 @@ export function OsShell({ preview }: { preview: boolean }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (document.querySelector('dialog.ww[open]')) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPaletteOpen(true); return; }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') { e.preventDefault(); setMoraOpen(!useOsShellStore.getState().moraOpen); return; }
       // V1.4 Dock-Kürzel: nur ohne Modifier und nicht beim Schreiben.
@@ -147,6 +174,8 @@ export function OsShell({ preview }: { preview: boolean }) {
   const { phase, mounted } = usePhase();
   const lookStored = useOsShellStore((s) => s.look);
   const look = mounted ? lookStored : 'kosmos';
+  const sessionUser = useSessionStore((s) => s.user);
+  const demoEntry = mounted && isDemoEntry(window.location.hostname, sessionUser as Parameters<typeof isDemoEntry>[1]);
   const localCompany = mounted ? readLocalOrg().company : '';
   const sessionOrg = useSessionStore((s) => (s.user as { active_company_name?: string | null } | null)?.active_company_name ?? '');
   const internalUser = useIsSaimorInternal();
@@ -165,7 +194,7 @@ export function OsShell({ preview }: { preview: boolean }) {
 
   // EINE Oberfläche: Morgenrot und Firmen-User laufen in derselben OsShell mit OsDock.
   const demoFirma = typeof window !== 'undefined' ? readFirma(window.location.search) : null;
-  if (phone && !phoneUniverse && active.id !== 'home' && !demoFirma) {
+  if (phone && !phoneUniverse && !workOpen && active.id !== 'home' && !demoFirma) {
     return (
       <>
         <OsSessionBoot />
@@ -176,15 +205,27 @@ export function OsShell({ preview }: { preview: boolean }) {
 
   return (
     <div className="os-root relative" style={{ ...osCssVariables(), ...osPhaseVariables(phase, look) } as React.CSSProperties} data-testid="os-shell" data-active-feature={active.id} data-atmosphere={atmosphere} data-look={look} data-phase={phase}>
+      {workOpen && <WorkWorld org={org} preview={preview} ask={askMora} universe={() => {setPhoneUniverse(true);navigate('universe');}}
+        close={() => {
+          setWorkOpen(false);
+          const url = new URL(location.href);
+          if (url.searchParams.get('ansicht') === 'arbeitswelt') {
+            url.searchParams.delete('ansicht');
+            history.replaceState(history.state, '', url.href);
+          }
+        }} />}
       <AmbientPlayer phase={phase} />
       <OsSessionBoot />
-      <OsOnboarding live={hasSession} navigate={navigate} />
+      {/* In der Demo ist die Firma schon eingerichtet: kurze Führung statt Einrichtung. Erst nach dem Laden entscheiden, wer da ist. */}
+      {!mounted ? null : demoEntry ? (hasSession ? <DemoTour activeId={active.id} navigate={navigate} /> : null) : <OsOnboarding live={hasSession} navigate={navigate} />}
       {preview ? (
         <div className="os-preview-banner" role="note" data-testid="os-preview-banner">
-          Lokale Vorschau ohne CORE-Sitzung · keine echten Daten · nur auf localhost aktiv
+          Lokale Vorschau · Beispieldaten<span className="sr-only"> · keine echten Daten</span>
         </div>
       ) : null}
-      <div className="os-shell" data-place={surface.id} style={preview ? { height: 'calc(100dvh - 30px)' } : undefined}>
+      <JournalPreview preview={preview} navigate={navigate}>
+      <DeskPost preview={preview} navigate={navigate} active={active.id} />
+      <div className="os-shell" data-place={surface.id} style={preview ? { height: 'calc(100dvh - var(--preview-space, 30px))' } : undefined}>
         <OsAtmosphere mode={atmosphere} look={look} />
 
         <main className="os-shell__main" id="os-main">
@@ -198,9 +239,6 @@ export function OsShell({ preview }: { preview: boolean }) {
               <NotificationButton open={trayOpen} onToggle={() => setTrayOpen((v) => !v)} />
               <StatusMenu org={org} userName={userName} role={role ? ROLE_WORD[role] ?? null : null} internal={internalUser} coreOk={health.isLoading || online}
                 core={internal || preview || (!health.isLoading && !online) ? (health.isLoading ? 'CORE wird geprüft' : online ? 'CORE erreichbar' : internal || preview ? 'CORE nicht erreichbar' : 'Keine Verbindung') : null} />
-              <Button size="sm" className="os-shell__mora-toggle" icon={<MoraMark size={16} />} aria-pressed={moraOpen} onClick={() => setMoraOpen(!moraOpen)} data-testid="mora-toggle">
-                MÔRA
-              </Button>
             </Stack>
           </div>
           <DemoBanner />
@@ -216,7 +254,7 @@ export function OsShell({ preview }: { preview: boolean }) {
 
         {moraOpen && active.id !== 'mora' ? <MoraStage navigate={navigate} onClose={closeMora} /> : null}
 
-        <OsDock
+        <OsDock key={JSON.stringify([postIdentity, demoCompany])}
           showLegacy={internal || preview}
           items={dockItems}
           mobileItems={nav.mobileBar.filter((m) => m.id !== 'mora')}
@@ -247,9 +285,10 @@ export function OsShell({ preview }: { preview: boolean }) {
           </div>
         ) : null}
       </div>
+      </JournalPreview>
 
-      {controlOpen ? <ControlCenter onClose={() => useOsShellStore.getState().setControlOpen(false)} navigate={navigate} online={online} org={org} demo={demoMode || activeDemo} /> : null}
-      <NightwatchVisit enabled={Boolean(internal) && !preview} />
+      {controlOpen ? <ControlCenter onWorld={() => setWorkOpen(true)} onClose={() => useOsShellStore.getState().setControlOpen(false)} navigate={navigate} online={online} org={org} demo={demoMode || activeDemo} /> : null}
+      <NightwatchVisit enabled={hasSession || preview} visits={Boolean(internal) && !preview} navigate={navigate} />
       {shortcutsOpen ? <ShortcutsOverlay items={dockItems} onClose={() => setShortcutsOpen(false)} /> : null}
       <CommandPalette
         open={paletteOpen}

@@ -18,8 +18,12 @@ export function berlinHour(date = new Date()): number {
 
 /** One greeting for Home, Heute, Briefing and the companion. Hours match the scenes (Flow/Build/Lounge/Nacht). */
 export function greetingFor(date = new Date(), name?: string | null): string {
-  const scene = sceneForHour(berlinHour(date));
-  const base = scene.id === 'flow' ? 'Guten Morgen' : scene.id === 'build' ? 'Guten Tag' : 'Guten Abend';
+  return greetingForPhase(sceneForHour(berlinHour(date)).id, name);
+}
+
+/** Gruß zu einer Phase (z. B. im Zeitraffer, wenn der Himmel vorausläuft). */
+export function greetingForPhase(phase: SceneId, name?: string | null): string {
+  const base = phase === 'flow' ? 'Guten Morgen' : phase === 'build' ? 'Guten Tag' : 'Guten Abend';
   const who = name?.trim();
   return who ? `${base}, ${who}.` : `${base}.`;
 }

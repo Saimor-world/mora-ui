@@ -44,9 +44,11 @@ describe('OsShell navigation', () => {
     for (const label of ['Universe', 'Post', 'Heute', 'Mehr']) {
       expect(within(nav).getByRole('button', { name: label })).toBeInTheDocument();
     }
-    for (const label of ['Finance', 'Wissen', 'Einstellungen', 'Labs & System', 'Home']) {
+    for (const label of ['Finance', 'Labs & System', 'Home']) {
       expect(within(nav).queryByRole('button', { name: label })).toBeNull();
     }
+    // Block 1 (Gok): keine Seitenleiste mehr; Wissen und Einstellungen liegen unter „Mehr“.
+    for (const label of ['Wissen', 'Einstellungen']) expect(within(nav).queryByRole('button', { name: label })).toBeNull();
     expect(within(nav).getByRole('button', { name: 'MÔRA' })).toBeInTheDocument();
     expect(await screen.findByTestId('feature-home')).toBeInTheDocument();
     expect(screen.getByTestId('legacy-shell-link')).toHaveAttribute('href', '/home?classic=1');

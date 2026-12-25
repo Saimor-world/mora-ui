@@ -4,6 +4,7 @@
 
 import type { OperationalState } from '@/lib/types/session';
 import { buendele } from './anfrageBuendelung';
+import { isLocalPreview } from '@/lib/os-prototype/flags';
 export type { OperationalState };
 
 /**
@@ -66,6 +67,7 @@ type CoreRequestOptions = {
     isOptional?: boolean; // If true, non-auth failures may return null for optional/background reads.
     throwAuthErrors?: boolean; // Opt-in: preserve 401/403 as CoreError instead of collapsing them to null.
     preserveEnvelope?: boolean; // Opt-in for callers that need v3 receipt/meta alongside data.
+    dedupeScope?: string; // Explicit identity/cache epoch for personal-source reads.
     headers?: Record<string, string>;
     /** Abbruch nach n ms (z. B. Sitzungsprüfung). Ein Timeout gilt wie ein Netzfehler: null. */
     timeoutMs?: number;
@@ -173,7 +175,7 @@ export async function coreRequest(path: string, options: CoreRequestOptions = {}
 
     const isAuthError = response.status === 401 || response.status === 403;
 
-    if (response.status === 401 && isLocalhost() && process.env.NODE_ENV !== 'test' && typeof window !== 'undefined') {
+    if (response.status === 401 && isLocalPreview() && process.env.NODE_ENV !== 'test' && typeof window !== 'undefined') {
         try {
             document.cookie = `${AUTH_COOKIE}=local_demo_fallback; path=/; max-age=2592000; SameSite=Lax`;
             document.cookie = 'mora_session=local_demo_fallback; path=/; max-age=2592000; SameSite=Lax';
@@ -256,7 +258,7 @@ export async function coreGet(path: string, options: Omit<CoreRequestOptions, 'm
     // wuerde aus der Beschleunigung eine stille Veraltung.
     // Auth-strict and tolerant callers intentionally use different keys so a
     // shared in-flight promise cannot change another caller's error semantics.
-    const schluessel = `${path}|${options.isOptional ? 'opt' : ''}|${options.throwAuthErrors ? 'auth-strict' : 'auth-tolerant'}|${options.preserveEnvelope ? 'envelope' : 'data'}|${JSON.stringify(options.headers ?? null)}|${options.timeoutMs ?? ''}`;
+    const schluessel = `${path}|${options.isOptional ? 'opt' : ''}|${options.throwAuthErrors ? 'auth-strict' : 'auth-tolerant'}|${options.preserveEnvelope ? 'envelope' : 'data'}|${JSON.stringify(options.headers ?? null)}|${options.timeoutMs ?? ''}|scope:${JSON.stringify(options.dedupeScope ?? null)}`;
     return buendele(schluessel, () => coreRequest(path, { ...options, method: 'GET' }));
 }
 

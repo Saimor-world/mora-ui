@@ -65,8 +65,8 @@ export function nodeStar(n: FNode): Star {
 export function taskStar(t: WorldTask, now = new Date()): Star {
   const today = localISO(now);
   const done = t.status === 'done';
-  const overdue = !done && Boolean(t.due_date) && (t.due_date as string) < today;
-  const hint = done ? 'erledigt' : !t.due_date ? 'ohne Datum' : t.due_date === today ? 'heute fällig' : overdue ? `überfällig seit ${shortDate(t.due_date as string)}` : `fällig ${shortDate(t.due_date as string)}`;
+  const overdue = !done && Boolean(t.due_date) && (t.due_date as string).slice(0, 10) < today;
+  const hint = done ? 'erledigt' : !t.due_date ? 'ohne Datum' : t.due_date.slice(0, 10) === today ? 'heute fällig' : overdue ? `überfällig seit ${shortDate((t.due_date as string).slice(0, 10))}` : `fällig ${shortDate((t.due_date as string).slice(0, 10))}`;
   return { id: t.id, name: t.title, kind: 'task', hint, done, overdue, raw: t };
 }
 

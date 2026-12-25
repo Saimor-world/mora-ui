@@ -13,9 +13,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { RITUAL_SCENES, getAutoRitualScene, type RitualSceneId } from '@/lib/os/ritualMode';
 import { RaumPreview } from '@/components/universe/RaumPreview';
 import { resolveRaumIntent } from '@/lib/os/raumIntent';
-import { corePost } from '@/lib/api/coreClient';
 import { buildChatContext } from '@/lib/api/moraAgentClient';
 import { PRESENCE_KEYS, readQuietHours, readVoiceWarmth, voiceLabel } from '@/lib/os/presence';
+import { mora } from '@/lib/mora/core';
 
 export interface RaumSection { id: string; label: string }
 
@@ -88,7 +88,7 @@ export function RaumV2(p: Props) {
     const text = ask.trim(); if (!text || thinking) return;
     const snap: Snap = { scene: p.scene, volume: p.volume, ambientOn: p.ambientOn, warmth, quiet };
     setThinking(true); setHeard(text);
-    const intent = await resolveRaumIntent(text, snap, p.sections, (body) => corePost('/v3/chat', { ...body, context: buildChatContext({ session_id: 'settings_raum' }) }));
+    const intent = await resolveRaumIntent(text, snap, p.sections, (body) => mora.raw({ ...body, context: buildChatContext({ session_id: 'settings_raum' }) }));
     setThinking(false); setAsk('');
     const c = intent.change; const chips: string[] = [];
     if (c.scene && c.scene !== p.scene) { p.onScene(c.scene); chips.push(`Licht ${SCENE_TIME[p.scene]} → ${SCENE_TIME[c.scene]} · ${SCENE_KELVIN[c.scene]} K`); }

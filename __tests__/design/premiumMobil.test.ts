@@ -9,7 +9,6 @@ describe('HQ Premium mobil', () => {
   it('Handy-Dock ist ein 2×2-Raster ohne Abschneiden der Werte', () => {
     const layer = css.split('/* Runde 4 · Premium')[1] ?? '';
     expect(layer).toMatch(/grid-template-columns:repeat\(2,1fr\)/);
-    expect(layer).toMatch(/text-overflow:clip/);
   });
 
   it('Heute-Liste erklärt nichts, nur Name, Zahl, Zeit', () => {

@@ -115,3 +115,34 @@ html[data-dock='c'] .mora-stage__fallback { display:none; }
   .mora-stage__input { height:48px; }
 }
 @media (prefers-reduced-motion:reduce) { .mora-stage, .mora-stage *, .mora-stage *::before { animation:none !important; transition:none !important; } }
+
+/* Block 1: Aktionen aus dem gemeinsamen Antwortformat */
+.mora-stage__draft { margin: 8px 0 10px; padding: 10px 14px; border-radius: 16px; background: rgba(255,255,255,.08); border-left: 2px solid var(--sa-accent, #ffbb9f); white-space: pre-wrap; font-size: 13px; line-height: 1.45; max-height: 180px; overflow: auto; }
+.mora-stage__done { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; opacity: .85; }
+.mora-stage__done button { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 4px 10px; border-radius: 999px; border: 1px solid currentColor; background: none; color: inherit; font-size: 12px; cursor: pointer; }
+
+/* ── MÔRAs Zuhause: Räume, und hell am Tag (Pflaume am Abend) ─────────────── */
+.mora-stage__rooms { display:flex; flex-wrap:wrap; gap:2px; margin-left:12px; padding:3px; border-radius:999px; border:1px solid var(--ms-line); background:rgba(255,255,255,.05); }
+.mora-stage__rooms button { display:inline-flex; align-items:center; gap:6px; min-height:30px; padding:0 12px; border:0; border-radius:999px; background:transparent; color:var(--ms-mute); font:500 12.5px/1 var(--ms-font); cursor:pointer; }
+.mora-stage__rooms button[aria-pressed='true'] { background:var(--ms-text); color:var(--ms-bg-ink, #062028); }
+.mora-stage__rooms b { font-weight:600; font-size:11px; padding:1px 6px; border-radius:99px; background:var(--sa-accent, #c8664a); color:#fff; }
+.mora-stage__room { grid-area:answers; align-self:center; justify-self:start; width:min(460px,100%); max-height:100%; overflow:auto; padding:16px; border-radius:24px; border:1px solid var(--ms-line); background:var(--ms-panel, rgba(10,34,44,.5)); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); color:var(--ms-text); }
+.mora-stage__room[data-room='sees'] { --sa-glass-quiet: var(--ms-card, rgba(255,255,255,.08)); }
+
+html[data-phase='flow'] .mora-stage, html[data-phase='build'] .mora-stage, html:not([data-phase]) .mora-stage {
+  --ms-text:#3b2630; --ms-mute:#7a6068; --ms-line:rgba(59,38,48,.14); --ms-accent:var(--sa-accent, #c8664a); --ms-bg-ink:#fff6ef; --ms-panel:rgba(255,250,246,.78); --ms-card:rgba(255,255,255,.7);
+}
+html[data-phase='flow'] .mora-stage__veil, html[data-phase='build'] .mora-stage__veil, html:not([data-phase]) .mora-stage__veil {
+  background:radial-gradient(60% 55% at 50% 52%,rgba(255,214,190,.45),transparent 70%),radial-gradient(120% 90% at 50% 60%,rgba(255,244,236,.72),rgba(244,222,214,.9));
+}
+html[data-phase='flow'] .mora-stage :is(.mora-stage__tag,.mora-stage__close,.mora-stage__suggest button,.mora-stage__card,.mora-stage__input),
+html[data-phase='build'] .mora-stage :is(.mora-stage__tag,.mora-stage__close,.mora-stage__suggest button,.mora-stage__card,.mora-stage__input) {
+  background:rgba(255,250,246,.82); color:var(--ms-text); border-color:var(--ms-line);
+}
+html[data-phase='lounge'] .mora-stage, html[data-phase='night'] .mora-stage {
+  --ms-text:#f6ecf0; --ms-mute:#cbb8c6; --ms-line:rgba(255,255,255,.14); --ms-accent:#ffb59a; --ms-bg-ink:#2a1a30; --ms-panel:rgba(42,26,48,.72); --ms-card:rgba(255,255,255,.07);
+}
+html[data-phase='lounge'] .mora-stage__veil, html[data-phase='night'] .mora-stage__veil {
+  background:radial-gradient(60% 55% at 50% 52%,rgba(255,181,154,.12),transparent 70%),radial-gradient(120% 90% at 50% 60%,rgba(26,15,31,.72),rgba(20,12,26,.92));
+}
+@media (max-width:699px) { .mora-stage__rooms { order:3; width:100%; margin-left:0; overflow-x:auto; flex-wrap:nowrap; } .mora-stage__room { justify-self:stretch; width:auto; } }

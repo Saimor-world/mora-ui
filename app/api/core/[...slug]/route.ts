@@ -14,12 +14,15 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { CORE_BASE_URL } from '@/lib/api/coreBase';
+import { resolveSurfaceProfile } from '@/lib/os/surfaceProfile';
+import { DEMO_PLACEHOLDER, demoReply } from '@/lib/demo/moraDemoResponder';
 
-const REMOTE_AGENT_URL = process.env.NEXT_PUBLIC_MORA_AGENT_URL || 'https://api.saimor.world/api';
 
 function resolveBackendBase(slug: string): string {
-  // Keep an escape hatch for a remote agent endpoint.
-  if (slug.startsWith('v1/mora/agent/')) return REMOTE_AGENT_URL;
+  // Ein eigener Agent-Endpunkt nur, wenn er ausdrücklich gesetzt ist. Nie still auf den
+  // Produktions-CORE ausweichen: Eine Demo würde sonst echte Systeme ansprechen.
+  const agentUrl = process.env.NEXT_PUBLIC_MORA_AGENT_URL;
+  if (agentUrl && slug.startsWith('v1/mora/agent/')) return agentUrl;
 
   const configured =
     process.env.SAIMOR_CORE_URL ||
@@ -86,6 +89,21 @@ function attachAuthFromCookie(req: NextRequest, headers: Headers): void {
   headers.delete('cookie');
 }
 
+/**
+ * Wartezeit bis zur ersten Antwort. MÔRA darf nachdenken, eine Statusabfrage nicht.
+ * Sobald CORE antwortet, läuft die Antwort ohne Zeitlimit weiter (Chat-Streams).
+ */
+function patienceMs(slug: string, method: string): number {
+  if (/^(v\d+\/)?health(\/|$)/.test(slug)) return 4_000;
+  if (method !== 'GET' && method !== 'HEAD') return /(^|\/)(chat|cognition|agent|mora)(\/|$)/.test(slug) ? 90_000 : 30_000;
+  return 15_000;
+}
+
+function isDemoHost(request: NextRequest): boolean {
+  const host = request.headers.get('x-forwarded-host') || request.headers.get('host') || request.nextUrl.host;
+  return resolveSurfaceProfile(host).isPublicDemoSurface;
+}
+
 async function proxy(request: NextRequest, context: { params: Promise<{ slug: string[] }> }) {
   const params = await context.params;
   const slug = params.slug.join('/');
@@ -133,13 +151,15 @@ async function proxy(request: NextRequest, context: { params: Promise<{ slug: st
   const body = hasBody ? await request.arrayBuffer() : undefined;
 
   let upstream: Response;
+  const patience = new AbortController();
+  const timer = setTimeout(() => patience.abort(new Error('CORE hat nicht rechtzeitig geantwortet')), patienceMs(slug, method));
   try {
     upstream = await fetch(finalUrl, {
       method,
       headers,
       body: body ? body : undefined,
       redirect: 'manual',
-      signal: AbortSignal.timeout(4000),
+      signal: patience.signal,
     });
   } catch (error: any) {
     console.error(`[core proxy error] ${method} ${finalUrl}:`, error?.message || error);
@@ -150,10 +170,25 @@ async function proxy(request: NextRequest, context: { params: Promise<{ slug: st
       },
       { status: 502 }
     );
+  } finally {
+    clearTimeout(timer);
   }
 
   if (!upstream.ok && upstream.status >= 400) {
     console.warn(`[core proxy upstream ${upstream.status}] ${method} ${finalUrl}`);
+  }
+
+  // Nur auf der Demo-Adresse: Platzhalter ohne Sprachmodell durch eine Übersicht aus den Demo-Daten ersetzen.
+  if (method === 'POST' && slug === 'v3/chat' && upstream.ok && isDemoHost(request)) {
+    const json = await upstream.clone().json().catch(() => null);
+    if (typeof json?.data?.reply === 'string' && json.data.reply.includes(DEMO_PLACEHOLDER)) {
+      let ask: { message?: unknown; context?: { company_id?: unknown } } = {};
+      try { ask = JSON.parse(new TextDecoder().decode(body)) ?? {}; } catch { /* leere Frage: Überblick */ }
+      const company = typeof ask.context?.company_id === 'string' && ask.context.company_id ? ask.context.company_id : undefined;
+      json.data.reply = await demoReply(typeof ask.message === 'string' ? ask.message : '', resolveBackendBase(slug), headers, company);
+      json.data.provider = 'demo-uebersicht';
+      return NextResponse.json(json, { status: upstream.status, headers: { 'cache-control': 'no-store' } });
+    }
   }
 
   // Stream response back to the browser.

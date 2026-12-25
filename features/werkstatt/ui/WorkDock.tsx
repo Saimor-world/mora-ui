@@ -5,7 +5,7 @@ import { ChevronLeft } from 'lucide-react';
 import { JADE_MORA_SRC } from '@/components/world/JadeMora';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 
-export interface DockAction { id: string; label: string; run: () => void; pressed?: boolean; disabled?: boolean }
+export interface DockAction { id: string; label: string; run: () => void; pressed?: boolean; disabled?: boolean; detail?: string }
 
 /**
  * Der Dock bleibt Kommandozentrale: links MÔRA, dann „zurück“ (immer dorthin, woher man kam),
@@ -27,7 +27,7 @@ export function WorkDock({ back, actions }: { back: { label: string; run: () => 
       ) : null}
       {actions.length ? <i className="wk-dock__sep" aria-hidden /> : null}
       {actions.map((a) => (
-        <button key={a.id} type="button" className="wk-dock__btn" onClick={a.run} aria-pressed={a.pressed} disabled={a.disabled} data-testid={`wk-dock-${a.id}`}>{a.label}</button>
+        <button key={a.id} type="button" className="wk-dock__btn" onClick={a.run} aria-pressed={a.pressed} disabled={a.disabled} data-testid={`wk-dock-${a.id}`} aria-label={a.detail ? `${a.label}: ${a.detail}` : undefined}>{a.detail ? <span className="wk-dock__action-copy"><small>{a.label}</small><span>{a.detail}</span></span> : a.label}</button>
       ))}
     </div>,
     document.body,

@@ -1,0 +1,1317 @@
+/* Die Brücke: ein Cockpit über dem See.
+   Von der Wellenkante bis zum Rand: Tagesleiste auf der Welle, vier Instrumente links/rechts,
+   MÔRAs Feld in der Mitte, darunter Statusleiste und App-Leiste. 8px-Raster, eine Schrift. */
+html[data-dock='c'] {
+  --os-dock-space:304px;
+  --br-glass:rgba(10,34,44,.42);
+  --br-glass-hi:rgba(255,255,255,.10);
+  --br-line:rgba(200,240,250,.12);
+  --br-text:#eef6f1; --br-mute:rgba(222,238,228,.62); --br-faint:rgba(222,238,228,.42);
+  --br-accent:#9feaf0; --br-amber:#f2c06a; --br-red:#f58c7d;
+  --br-font:-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif;
+  --br-spring:cubic-bezier(.34,1.56,.64,1);
+  --br-ease:cubic-bezier(.45,.05,.25,1);
+  --dw-top:#0d3140; --dw-mid:#082430; --dw-bot:#03111a; --dw-rim:#bfeaf0; --dw-rim-hi:#e6fbff;
+  --dw-plate:rgba(8,30,40,.34); --dw-plate-hi:rgba(160,230,240,.07);
+  --lake-pal:saturate(1.05); --lake-phase:brightness(1.05);
+}
+/* Farbwelten (data-palette) und Zeit-Themes (data-phase) färben Dock und See */
+html[data-palette='1'] {
+  --dw-top:#14274e; --dw-mid:#0c1838; --dw-bot:#050a1e; --dw-rim:#c4cfff; --dw-rim-hi:#eef1ff;
+  --dw-plate:rgba(12,20,52,.36); --dw-plate-hi:rgba(170,186,255,.08);
+  --br-glass:rgba(14,22,54,.46); --br-line:rgba(196,208,255,.14); --br-accent:#b4c2ff;
+  --lake-pal:hue-rotate(34deg) saturate(1.1);
+}
+html[data-palette='0'] {
+  --dw-top:#3a2a22; --dw-mid:#241812; --dw-bot:#100a07; --dw-rim:#f0d2b0; --dw-rim-hi:#fff2e2;
+  --dw-plate:rgba(40,26,18,.38); --dw-plate-hi:rgba(255,214,170,.07);
+  --br-glass:rgba(44,30,22,.48); --br-line:rgba(255,226,196,.14); --br-accent:#f2c896;
+  --lake-pal:sepia(.55) hue-rotate(-28deg) saturate(.85) brightness(.95);
+}
+html[data-phase='flow']   { --lake-phase:brightness(1.12) saturate(1.05); }
+html[data-phase='build']  { --lake-phase:brightness(1.18) contrast(.98); }
+html[data-phase='lounge'] { --lake-phase:sepia(.22) saturate(1.15) brightness(1.02); }
+html[data-phase='night']  { --lake-phase:brightness(.8) saturate(.85); }
+
+.os-dock.bridge { z-index:60; padding:0 !important; }
+.bridge { font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+.bridge__body { position:relative; width:100%; height:304px; color:var(--br-text); }
+.bridge button { font-family:inherit; }
+.bridge button:focus-visible { outline:2px solid var(--br-accent); outline-offset:2px; }
+
+/* Rumpf, Wasser, Platte: eine Fläche, die der Welle folgt */
+.bridge__hull { position:absolute; z-index:0; left:0; right:0; top:-58px; width:100%; height:calc(100% + 58px); pointer-events:none; filter:drop-shadow(0 -16px 32px rgba(0,0,0,.30)); }
+.bridge__hull path:last-of-type { stroke-opacity:.9; filter:drop-shadow(0 0 3px var(--br-accent)); }
+.bridge__water { position:absolute; z-index:1; left:0; right:0; top:-58px; height:calc(100% + 58px); overflow:hidden; pointer-events:none;
+  -webkit-mask:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 300' preserveAspectRatio='none'%3E%3Cpath d='M0 0 C220 5 300 82 720 82 C1140 82 1220 5 1440 0 L1440 300 L0 300 Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat; mask:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 300' preserveAspectRatio='none'%3E%3Cpath d='M0 0 C220 5 300 82 720 82 C1140 82 1220 5 1440 0 L1440 300 L0 300 Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat; }
+.bridge__reflect { position:absolute; inset:0; filter:blur(2.5px) saturate(1.1); opacity:.58; animation:bridge-ripple 6s ease-in-out infinite alternate; transform-origin:50% 0; }
+html[data-palette='1'] .bridge__reflect, html[data-palette='0'] .bridge__reflect { filter:blur(2.5px) var(--lake-pal); }
+.bridge__reflect img { position:absolute; transform:scaleY(-1); -webkit-mask-image:linear-gradient(0deg,#000 10%,transparent 92%); mask-image:linear-gradient(0deg,#000 10%,transparent 92%); }
+@keyframes bridge-ripple { 0% { transform:scaleY(1) skewX(0); } 50% { transform:scaleY(1.04) skewX(.6deg); } 100% { transform:scaleY(.98) skewX(-.4deg); } }
+.bridge__sparkle { position:absolute; inset:0; opacity:.5; animation:bridge-shimmer 5s ease-in-out infinite alternate;
+  background:
+    radial-gradient(1px 1px at 12% 34%,#fff,transparent), radial-gradient(1px 1px at 27% 22%,#dff,transparent), radial-gradient(1px 1px at 41% 41%,#fff,transparent),
+    radial-gradient(1px 1px at 58% 38%,#eff,transparent), radial-gradient(1px 1px at 69% 27%,#fff,transparent), radial-gradient(1px 1px at 83% 36%,#dff,transparent),
+    radial-gradient(1px 1px at 92% 18%,#fff,transparent), radial-gradient(1px 1px at 6% 16%,#eff,transparent), radial-gradient(1px 1px at 35% 58%,#fff,transparent), radial-gradient(1px 1px at 76% 55%,#fff,transparent); }
+@keyframes bridge-shimmer { to { opacity:.15; transform:translateX(6px); } }
+.bridge__ripple { position:absolute; inset:0; opacity:.35;
+  background:repeating-linear-gradient(180deg,transparent 0 7px,rgba(190,236,245,.05) 7px 8px);
+  -webkit-mask-image:linear-gradient(180deg,#000 10%,transparent 70%); mask-image:linear-gradient(180deg,#000 10%,transparent 70%); }
+.bridge__plate { position:absolute; z-index:2; left:0; right:0; top:-58px; bottom:0; pointer-events:none;
+  background:linear-gradient(180deg,var(--dw-plate-hi),var(--dw-plate) 30%);
+  -webkit-backdrop-filter:blur(10px) saturate(140%); backdrop-filter:blur(10px) saturate(140%);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 300' preserveAspectRatio='none'%3E%3Cpath d='M0 3 C220 8 300 85 720 85 C1140 85 1220 8 1440 3 L1440 300 L0 300Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 300' preserveAspectRatio='none'%3E%3Cpath d='M0 3 C220 8 300 85 720 85 C1140 85 1220 8 1440 3 L1440 300 L0 300Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat; }
+
+/* 1 · Tagesleiste genau auf der Welle: Punkte, Beschriftung oben, „Jetzt“ mit Uhrzeit */
+.bridge__day { position:absolute; z-index:4; top:-58px; left:0; right:0; height:calc(100% + 58px); pointer-events:none; }
+.bridge__mark { position:absolute; width:9px; height:9px; min-width:0 !important; min-height:0 !important; padding:0; border:0; border-radius:50%; transform:translate(-50%,-50%); background:rgba(238,246,241,.95); box-shadow:0 0 0 3px rgba(238,246,241,.10),0 0 10px rgba(238,246,241,.45); cursor:pointer; pointer-events:auto; }
+.bridge__mark[data-past='true'] { background:rgba(238,246,241,.4); box-shadow:none; }
+.bridge__mark[data-problem='true'] { background:var(--br-amber); box-shadow:0 0 0 3px rgba(242,180,90,.18),0 0 12px var(--br-amber); }
+.bridge__mark-label { position:absolute; left:50%; bottom:14px; transform:translateX(-50%); white-space:nowrap; padding:2px 10px; border-radius:999px; background:rgba(6,18,26,.42); border:1px solid rgba(255,255,255,.08); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); color:var(--br-mute); font:400 12px/16px var(--br-font); }
+.bridge__mark-label b { color:var(--br-text); font-weight:600; margin-right:4px; }
+.bridge__mark[data-past='true'] .bridge__mark-label { opacity:.55; }
+.bridge__mark[data-problem='true'] .bridge__mark-label, .bridge__mark[data-problem='true'] .bridge__mark-label b { color:var(--br-amber); opacity:1; }
+.bridge__mark[data-edge='start'] .bridge__mark-label { left:-4px; transform:none; }
+.bridge__mark[data-edge='end'] .bridge__mark-label { left:auto; right:-4px; transform:none; }
+.bridge__now { position:absolute; width:10px; height:10px; border-radius:50%; transform:translate(-50%,-50%); background:var(--br-accent); box-shadow:0 0 0 4px rgba(159,232,189,.18),0 0 12px var(--br-accent); animation:bridge-breathe 3s ease-in-out infinite; }
+.bridge__now i { position:absolute; left:50%; bottom:14px; transform:translateX(-50%); font:600 11px/16px -apple-system,system-ui,sans-serif; font-style:normal; letter-spacing:.04em; color:var(--br-accent); white-space:nowrap; text-shadow:0 1px 6px rgba(0,0,0,.6); }
+.bridge__now i::before { content:'Jetzt '; font-weight:500; opacity:.8; }
+@keyframes bridge-breathe { 50% { box-shadow:0 0 0 7px rgba(159,232,189,.08),0 0 16px var(--br-accent); } }
+
+/* 2 · Deck: Post · Heute · MÔRA · Team · Als Nächstes. Außen höher, innen tiefer – sie folgen der Welle. */
+.bridge__deck { position:absolute; z-index:5; left:24px; right:24px; top:-26px; bottom:76px; display:grid; grid-template-columns:1fr 1fr 448px 1fr 1fr; gap:12px; pointer-events:none; }
+.bridge__inst { position:relative; display:flex; flex-direction:column; min-width:0; padding:10px 12px 10px; border-radius:20px; pointer-events:auto;
+  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015) 40%),var(--br-glass);
+  -webkit-backdrop-filter:blur(24px) saturate(170%); backdrop-filter:blur(24px) saturate(170%);
+  border:1px solid var(--br-line); box-shadow:inset 0 1px 0 var(--br-glass-hi),0 12px 32px rgba(0,0,0,.26); }
+.bridge__inst[data-col='inner'] { margin-top:56px; }
+.bridge__inst[data-tone='amber'] { border-color:rgba(242,192,106,.32); }
+.bridge__inst[data-tone='red'] { border-color:rgba(245,140,125,.4); }
+.bridge__comp { display:flex; align-items:center; gap:10px; width:100%; min-height:48px; padding:0 2px 8px; border:0; border-bottom:1px solid var(--br-line); background:none; color:var(--br-text); text-align:left; cursor:pointer; pointer-events:auto; }
+.bridge__comp:hover .bridge__chev, .bridge__comp:focus-visible .bridge__chev { transform:translateX(3px); opacity:1; }
+.bridge__chev { flex:none; opacity:.45; transition:transform .3s var(--br-spring),opacity .2s; }
+.bridge__ring { width:36px; height:36px; flex:none; }
+.bridge__ring svg { width:36px; height:36px; display:block; }
+.bridge__ring-track { fill:none; stroke:rgba(255,255,255,.12); stroke-width:3; }
+.bridge__ring-fill { fill:none; stroke:var(--br-accent); stroke-width:3; stroke-linecap:round; transition:stroke-dasharray .8s var(--br-ease); }
+.bridge__pulse { fill:none; stroke:var(--br-accent); stroke-width:1.75; stroke-linejoin:round; stroke-linecap:round; stroke-dasharray:40; animation:bridge-pulse 2.4s linear infinite; }
+@keyframes bridge-pulse { from { stroke-dashoffset:80; } to { stroke-dashoffset:0; } }
+.bridge__inst[data-tone='amber'] .bridge__ring-fill { stroke:var(--br-amber); }
+.bridge__inst[data-tone='red'] .bridge__ring-fill { stroke:var(--br-red); }
+.bridge__comp-text { display:flex; flex-direction:column; flex:1; min-width:0; }
+.bridge__comp-text small { font:600 10px/14px var(--br-font); letter-spacing:.08em; text-transform:uppercase; color:var(--br-mute); }
+.bridge__comp-text strong { font:600 20px/24px var(--br-font); letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.bridge__comp-text em { font:400 12px/16px var(--br-font); font-style:normal; color:var(--br-mute); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.bridge__inst[data-tone='amber'] .bridge__comp-text strong { color:var(--br-amber); }
+.bridge__inst[data-tone='red'] .bridge__comp-text strong { color:var(--br-red); }
+/* Unverbundene Quelle: dunkle, transluzente Bucht nur mit Kanal-Symbol. Verbundene Instrumente glimmen sanft, wenn Daten da sind. */
+.bridge__inst[data-offline='true'] { background:rgba(0,0,0,.18); border-color:rgba(255,255,255,.05); box-shadow:inset 0 1px 0 rgba(255,255,255,.03); align-items:center; justify-content:center; }
+.bridge__bay { display:grid; place-items:center; width:100%; height:100%; min-height:72px; border:0; background:none; color:var(--br-faint); opacity:.45; cursor:pointer; transition:opacity .4s var(--br-ease); }
+.bridge__bay:hover, .bridge__bay:focus-visible { opacity:.85; }
+.bridge__inst[data-live='true'] { animation:bridge-glow 4.8s var(--br-ease) infinite; }
+@keyframes bridge-glow { 50% { box-shadow:inset 0 1px 0 var(--br-glass-hi),0 12px 32px rgba(0,0,0,.26),0 0 18px -6px var(--br-accent); } }
+@media (prefers-reduced-motion: reduce) { .bridge__inst[data-live='true'] { animation:none; } }
+.bridge__inst-list { list-style:none; margin:8px 0 0; padding:0; display:flex; flex-direction:column; gap:4px; flex:1; min-height:0; overflow:hidden; }
+.bridge__inst-list li { display:flex; gap:8px; align-items:baseline; min-width:0; font:400 12px/18px var(--br-font); color:var(--br-text); }
+.bridge__inst-list li b { flex:none; min-width:44px; font-weight:600; color:var(--br-mute); font-variant-numeric:tabular-nums; }
+.bridge__inst-list li span { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.bridge__inst-list li[data-tone='amber'] b, .bridge__inst-list li[data-tone='amber'] span { color:var(--br-amber); }
+.bridge__inst-list li[data-tone='muted'] { opacity:.55; }
+.bridge__inst-empty { flex:1; margin:8px 0 0; font:400 12px/17px var(--br-font); color:var(--br-faint); }
+.bridge__inst-actions { display:flex; gap:6px; margin-top:8px; }
+.bridge__inst-actions button, .bridge__field-card button, .bridge__chips button, .bridge__chip {
+  display:inline-flex; align-items:center; gap:6px; height:28px; min-height:0 !important; padding:0 10px; border-radius:10px; border:1px solid var(--br-line);
+  background:rgba(255,255,255,.05); color:var(--br-text); font:500 12px/1 var(--br-font); white-space:nowrap; cursor:pointer; pointer-events:auto;
+  transition:background .2s, border-color .2s, transform .3s var(--br-spring); }
+.bridge__inst-actions button:hover, .bridge__field-card button:hover, .bridge__chips button:hover, .bridge__chip:hover { background:color-mix(in srgb,var(--br-accent) 16%,transparent); border-color:color-mix(in srgb,var(--br-accent) 40%,transparent); }
+.bridge__inst-actions button:first-child { flex:1; justify-content:center; }
+.bridge__inst-actions button[data-ask='true'] { color:var(--br-accent); }
+
+/* 3 · MÔRAs Feld: sie sitzt auf der Welle, darunter ihr Lichtfeld mit Satz, Karte, Frage und Vorschlägen */
+.bridge__heart { position:relative; display:flex; flex-direction:column; align-items:center; min-width:0; pointer-events:none; }
+.bridge__beam { position:absolute; left:40px; right:40px; top:-56px; height:220px; pointer-events:none; background:radial-gradient(ellipse at 50% 60%,color-mix(in srgb,var(--br-accent) 24%,transparent),transparent 62%); }
+.bridge__aura { position:absolute; left:50%; top:-24px; width:240px; height:128px; margin-left:-120px; pointer-events:none; opacity:0; filter:blur(26px); transition:opacity .6s var(--br-ease); }
+.bridge__aura i { position:absolute; left:50%; top:50%; width:120px; height:72px; margin:-36px 0 0 -60px; border-radius:50%; mix-blend-mode:screen; will-change:transform; animation:bridge-flow 7s var(--br-ease) infinite alternate; }
+.bridge__aura i:nth-child(1) { background:#8fe6c0; } .bridge__aura i:nth-child(2) { background:#5fd4d8; animation-duration:9s; animation-delay:-3s; }
+.bridge__aura i:nth-child(3) { background:#a58cff; animation-duration:8s; animation-delay:-5s; } .bridge__aura i:nth-child(4) { background:#f2c06a; width:72px; height:48px; margin:-24px 0 0 -36px; animation-duration:11s; animation-delay:-2s; }
+@keyframes bridge-flow { 0% { transform:translate(-40px,6px) rotate(0); } 50% { transform:translate(32px,-12px) rotate(120deg) scale(1.15); } 100% { transform:translate(8px,16px) rotate(240deg) scale(.9); } }
+.bridge__body[data-active='true'] .bridge__aura { opacity:.85; }
+.bridge__mora { position:relative; z-index:3; display:grid; place-items:center; width:128px; height:120px; margin-top:-74px; padding:0; border:0; background:none; cursor:pointer; pointer-events:auto;
+  filter:drop-shadow(0 0 16px color-mix(in srgb,var(--br-accent) 45%,transparent)); transition:transform .9s var(--br-spring); will-change:transform;
+  -webkit-box-reflect:below 0px linear-gradient(transparent 35%,rgba(255,255,255,.35)); animation:bridge-float 5s ease-in-out infinite; }
+.bridge__mora .px-mora { image-rendering:pixelated; }
+.bridge__heart[data-mood='thinking'] .bridge__mora, .bridge__heart[data-mood='speaking'] .bridge__mora, .bridge__heart[data-attention='true'] .bridge__mora { filter:drop-shadow(0 0 20px rgba(242,192,106,.6)); }
+.bridge__mora[data-flying='true'] { z-index:80; transition-timing-function:var(--br-ease); filter:drop-shadow(0 16px 32px rgba(0,0,0,.45)); -webkit-box-reflect:unset; animation:none; }
+@keyframes bridge-float { 50% { translate:0 -4px; } }
+.bridge__field { position:relative; z-index:2; width:100%; flex:1; min-height:0; margin-top:-30px; padding:52px 18px 12px; border-radius:120px 120px 24px 24px / 48px 48px 24px 24px; display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; pointer-events:auto;
+  background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,var(--br-accent) 14%,transparent),transparent 60%),linear-gradient(180deg,rgba(255,255,255,.05),rgba(10,34,44,.5));
+  -webkit-backdrop-filter:blur(24px) saturate(170%); backdrop-filter:blur(24px) saturate(170%);
+  border:1px solid color-mix(in srgb,var(--br-accent) 26%,transparent); box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 40px color-mix(in srgb,var(--br-accent) 12%,transparent),0 12px 32px rgba(0,0,0,.28); }
+.bridge__field[data-urgent='true'] { border-color:rgba(242,180,90,.45); background:radial-gradient(120% 90% at 50% 0%,rgba(242,180,90,.16),transparent 60%),linear-gradient(180deg,rgba(255,255,255,.05),rgba(10,34,44,.5)); }
+.bridge__field-eyebrow { font:600 10px/14px var(--br-font); letter-spacing:.1em; text-transform:uppercase; color:var(--br-mute); }
+.bridge__field[data-urgent='true'] .bridge__field-eyebrow { color:var(--br-amber); }
+.bridge__voice { margin:0; max-width:100%; font:500 15px/20px var(--br-font); color:var(--br-text); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.bridge__field-card { display:flex; align-items:center; justify-content:center; gap:6px; max-width:100%; font:400 12px/16px var(--br-font); color:var(--br-mute); }
+.bridge__field-card span { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-right:4px; }
+.bridge__field-card button { height:24px; padding:0 8px; font-size:11px; }
+.bridge__field-card button[data-primary='true'] { background:color-mix(in srgb,var(--br-accent) 18%,transparent); border-color:color-mix(in srgb,var(--br-accent) 45%,transparent); }
+.bridge__field[data-urgent='true'] .bridge__field-card button[data-primary='true'] { background:rgba(242,180,90,.18); border-color:rgba(242,180,90,.5); }
+.bridge__ask { width:100%; margin-top:auto; }
+.bridge__ask > button { display:flex; align-items:center; gap:8px; width:100%; height:40px; padding:0 14px; border-radius:14px; border:1px solid var(--br-line); background:rgba(4,18,24,.5); color:var(--br-mute); font:400 14px/1 var(--br-font); cursor:text; pointer-events:auto; box-shadow:inset 0 1px 0 rgba(255,255,255,.06); transition:background .2s, box-shadow .2s; }
+.bridge__ask > button span { flex:1; text-align:left; }
+.bridge__ask > button:hover { background:rgba(10,40,48,.62); box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 0 0 4px color-mix(in srgb,var(--br-accent) 10%,transparent); }
+.bridge__ask kbd { padding:0 8px; border-radius:6px; border:1px solid var(--br-line); font:500 11px/20px var(--br-font); color:var(--br-mute); }
+.bridge__chips { display:flex; gap:6px; justify-content:center; max-width:100%; overflow:hidden; }
+.bridge__chips button { height:24px; padding:0 9px; border-radius:999px; font-size:11px; font-weight:400; color:var(--br-mute); min-width:0; overflow:hidden; text-overflow:ellipsis; flex:0 1 auto; }
+
+/* 4 · Statusleiste links/rechts der App-Leiste */
+.bridge__status { position:absolute; z-index:5; bottom:20px; display:flex; align-items:center; gap:8px; pointer-events:none; }
+.bridge__status[data-side='left'] { left:32px; } .bridge__status[data-side='right'] { right:32px; }
+.bridge__status > * { pointer-events:auto; }
+.bridge__clock { display:flex; flex-direction:column; margin-right:6px; line-height:1; }
+.bridge__clock small + small { color:var(--br-faint); font-weight:400; }
+.bridge__clock b { font:300 26px/28px var(--br-font); letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+.bridge__clock small { font:500 11px/14px var(--br-font); color:var(--br-mute); }
+.bridge__chip { height:32px; padding:0 12px; border-radius:12px; background:var(--br-glass); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); }
+.bridge__chip small { color:var(--br-mute); font-weight:400; }
+.bridge__chip[data-quiet='true'] { background:none; border-color:transparent; color:var(--br-mute); }
+.bridge__chip[data-on='true'] { color:var(--br-accent); border-color:color-mix(in srgb,var(--br-accent) 45%,transparent); background:color-mix(in srgb,var(--br-accent) 14%,transparent); }
+.bridge__chip[data-tone='amber'] { color:var(--br-amber); border-color:rgba(242,192,106,.4); }
+.bridge__chip[data-tone='red'] { color:var(--br-red); border-color:rgba(245,140,125,.45); }
+.bridge__chip img { image-rendering:pixelated; }
+.bridge__chip:disabled { opacity:.6; cursor:default; }
+.bridge__chip svg[data-spin='true'] { animation:bridge-spin 1s linear infinite; }
+@keyframes bridge-spin { to { transform:rotate(360deg); } }
+.bridge__legacy { color:var(--br-faint); font:11px var(--br-font); text-decoration:none; pointer-events:auto; }
+.bridge__legacy:hover { color:var(--br-text); }
+
+@media (max-width:1366px) { .bridge__legacy, .bridge__status [aria-label='Tastenkürzel'] { display:none; } }
+
+/* 5 · App-Leiste: zentriert, Lupe, Punkt, Tooltips */
+.bridge__pill { position:absolute; z-index:6; left:50%; bottom:12px; transform:translateX(-50%); display:flex; align-items:flex-end; gap:6px; height:72px; padding:6px 10px 8px; border-radius:28px; pointer-events:auto;
+  background:var(--br-glass); -webkit-backdrop-filter:blur(24px) saturate(180%); backdrop-filter:blur(24px) saturate(180%); border:1px solid var(--br-line); box-shadow:inset 0 1px 0 var(--br-glass-hi),0 8px 24px rgba(0,0,0,.28); }
+.bridge__app { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:3px; width:52px; min-height:58px; padding:0; border:0; background:none; color:var(--br-text); cursor:pointer; pointer-events:auto; transform-origin:bottom center; transition:transform .45s var(--br-spring), margin .45s var(--br-spring); }
+.bridge__app-icon { display:grid; place-items:center; width:44px; height:44px; border-radius:50%; background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.16),rgba(255,255,255,.03) 68%); box-shadow:inset 0 1px 0 rgba(255,255,255,.14); color:rgba(238,246,241,.9); }
+.bridge__app-name { display:block; max-width:56px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:550 10px/12px var(--br-font); letter-spacing:.01em; color:var(--br-mute); }
+.bridge__app[data-active='true'] .bridge__app-icon { color:#d7f3ea; background:radial-gradient(circle at 35% 30%,rgba(184,234,219,.42),rgba(88,140,128,.16) 72%); box-shadow:0 0 0 2px rgba(184,234,219,.28), inset 0 1px 0 rgba(255,255,255,.18); }
+.bridge__app[data-active='true'] .bridge__app-name { color:#e7f6f0; }
+.bridge__app[data-active='true']::after { content:''; position:absolute; bottom:-2px; left:50%; width:14px; height:4px; margin-left:-7px; border-radius:999px; background:radial-gradient(ellipse at 50% 50%,#cfeee3,rgba(184,234,219,.15) 78%); }
+.bridge__app:hover, .bridge__app:focus-visible { transform:scale(1.32); margin:0 8px; z-index:2; }
+.bridge__app:hover + .bridge__app, .bridge__app:has(+ .bridge__app:hover) { transform:scale(1.14); margin:0 3px; }
+.bridge__app::before { content:attr(data-tip); position:absolute; bottom:calc(100% + 10px); left:50%; transform:translateX(-50%) scale(.76); padding:4px 8px; border-radius:8px; background:rgba(20,30,28,.86); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); border:1px solid var(--br-line); color:var(--br-text); font:500 11px/16px var(--br-font); white-space:nowrap; opacity:0; pointer-events:none; transition:opacity .15s; }
+.bridge__app:hover::before, .bridge__app:focus-visible::before { opacity:1; }
+.bridge__badge { position:absolute; top:0; right:2px; min-width:16px; height:16px; padding:0 5px; border-radius:999px; background:#8aa39a; color:#10241f; font:600 10px/16px var(--br-font); text-align:center; box-shadow:0 0 0 2px rgba(8,26,34,.55); }
+.bridge__badge[data-kind='mail'] { background:#c4b48a; color:#2a2418; }
+.bridge__badge[data-alert='true'] { background:#c98978; color:#2a1612; }
+
+/* Im Gespräch: MÔRA ist über dem See, das Deck tritt zurück, bleibt aber lesbar */
+.bridge__body[data-stage='true'] :is(.bridge__inst,.bridge__field,.bridge__status,.bridge__day) { opacity:.38; filter:saturate(.7); transition:opacity .5s var(--br-ease), filter .5s; }
+.bridge__body[data-stage='true'] .bridge__field { pointer-events:none; }
+
+/* Fluganker */
+.mora-anchor { position:absolute; pointer-events:none; width:120px; height:120px; }
+.mora-anchor--planet { right:9%; top:16%; }
+
+/* Breite 1024–1180: schmalere Instrumente, zwei Einträge */
+@media (max-width:1180px) and (min-width:700px) {
+  .bridge__deck { left:16px; right:16px; gap:8px; grid-template-columns:1fr 1fr 380px 1fr 1fr; }
+  .bridge__inst { padding:8px 10px; }
+  .bridge__comp { gap:8px; } .bridge__chev { display:none; }
+  .bridge__comp-text strong { font-size:17px; }
+  .bridge__inst-list li:nth-child(n+3) { display:none; }
+  .bridge__inst-actions button[data-ask='true'] { display:none; }
+  .bridge__app { width:50px; min-height:56px; } .bridge__app-icon { width:44px; height:44px; } .bridge__pill { height:70px; }
+  .bridge__clock small { display:none; }
+  .bridge__status .bridge__chip { display:none; } .bridge__status .bridge__chip[aria-pressed] { display:inline-flex; padding:0 9px; } .bridge__status .bridge__chip[aria-pressed] span { display:none; }
+  .bridge__status[data-side='left'] { left:16px; } .bridge__status[data-side='right'] { right:16px; }
+}
+/* 700–1023: je Seite ein Instrument (Post, Als Nächstes), Status nur Uhr und Fokus */
+@media (max-width:1023px) and (min-width:700px) {
+  .bridge__deck { grid-template-columns:1fr 360px 1fr; }
+  .bridge__inst[data-col='inner'] { display:none; }
+  .bridge__status .bridge__chip:not([data-on]) { display:none; } .bridge__status .bridge__chip[aria-pressed] { display:inline-flex; }
+  .bridge__status .bridge__chip[aria-pressed] span { display:none; }
+}
+/* Handy: MÔRA, ihr Satz, Frage, vier Werte in einer Reihe, App-Leiste ohne Scrollen */
+@media (max-width:699px) {
+  html[data-dock='c'] { --os-dock-space:256px; }
+  .bridge__body { height:256px; } .bridge__hull, .bridge__water, .bridge__plate, .bridge__day { top:-20px; height:calc(100% + 20px); }
+  .bridge__plate { bottom:auto; }
+  .bridge__mark-label, .bridge__now i { display:none; } .bridge__mark[data-problem='true'] .bridge__mark-label { display:block; font-size:11px; }
+  .bridge__deck { left:8px; right:8px; top:-72px; bottom:84px; display:grid; grid-template-columns:repeat(4,1fr); grid-template-rows:1fr auto; gap:6px; }
+  .bridge__heart { grid-column:1 / -1; grid-row:1; }
+  .bridge__inst { grid-row:2; margin-top:0 !important; padding:6px 8px; border-radius:14px; }
+  .bridge__inst[data-station='post'] { grid-column:1; } .bridge__inst[data-station='today'] { grid-column:2; } .bridge__inst[data-station='team'] { grid-column:3; } .bridge__inst[data-station='next'] { grid-column:4; }
+  .bridge__inst-list, .bridge__inst-empty, .bridge__inst-actions, .bridge__ring, .bridge__chev, .bridge__comp-text em { display:none; }
+  .bridge__comp { min-height:36px; padding:0; border:0; }
+  .bridge__comp-text small { font-size:9px; line-height:12px; letter-spacing:.04em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .bridge__comp-text strong, .bridge__inst[data-offline='true'] .bridge__comp-text strong { font-size:14px; line-height:18px; }
+  .bridge__mora { width:88px; height:84px; margin-top:-36px; }
+  .bridge__field { margin-top:-10px; padding:44px 10px 8px; border-radius:20px; gap:4px; flex:none; }
+  .bridge__field-eyebrow, .bridge__chips, .bridge__field-card span { display:none; }
+  .bridge__voice { font-size:13px; line-height:17px; -webkit-line-clamp:1; }
+  .bridge__ask > button { height:36px; }
+  .bridge__status { display:none; }
+  .bridge__pill { bottom:8px; max-width:calc(100vw - 16px); gap:4px; padding:5px 8px; height:64px; border-radius:26px; }
+  .bridge__app { width:46px; min-height:52px; flex:none; } .bridge__app-icon { width:40px; height:40px; border-radius:50%; }
+  .bridge__app:hover, .bridge__app:hover + .bridge__app, .bridge__app:has(+ .bridge__app:hover) { transform:none; margin:0; }
+  .bridge__app::before { display:none; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .bridge__mora, .bridge__mora *, .bridge__app, .bridge__comp, .bridge__reflect, .bridge__sparkle, .bridge__aura i, .bridge__pulse, .bridge__now, .bridge__chip svg { transition:none !important; animation:none !important; }
+}
+
+/* ── OS um das Dock herum ── */
+html[data-dock='c'] .os-root { --os-dock-space:304px !important; }
+@media (max-width:699px) { html[data-dock='c'] .os-root { --os-dock-space:256px !important; } }
+/* Ein Weg zu MÔRA: sie sitzt im Dock, der Knopf oben ist dort überflüssig */
+html[data-dock='c'] .os-shell__mora-toggle { display:none !important; }
+/* Universe endet über der Welle */
+@media (min-width:700px) { html[data-dock='c'] .os-root .ck-scene--system .ck-sys:not(.ck-sys--strip) { bottom:336px !important; } html[data-dock='c'] .os-root .ck-style-toggle { top:16px !important; bottom:auto !important; left:auto !important; right:160px !important; } }
+html[data-dock='c'] .os-root .ck-scene--system .wd-universe { height:calc(100% - var(--os-dock-space) - 32px); min-height:0; }
+html[data-dock='c'] .os-root .ck { --ck-dock-clearance:calc(var(--os-dock-space) + 88px); }
+/* Ein See hinter jeder OS-Seite (das Pixel-Universe behält seinen Himmel) */
+html[data-dock='c'] .ck-space:not(.ck-universe-unified[data-style='pixel'] .ck-space), .ck-universe-unified[data-style='glas'] .ck-space {
+  background: #03111a url('/universe/universe-lake.jpg') center 58% / cover no-repeat !important;
+  background-blend-mode: normal !important; filter: var(--lake-pal, saturate(1.05)) var(--lake-phase, brightness(1.05)) !important;
+}
+/* Glasplaneten: je Position eine eigene Farbe, leicht über dem Wasser */
+.ck-universe-unified[data-style='glas'] [data-uv2-planet] { margin-top:-4.5vh; }
+.ck-universe-unified[data-style='glas'] .ck-planet { translate:0 -4.5vh; }
+.ck-universe-unified[data-style='glas'] :is([data-uv2-planet]:nth-child(7n+1) canvas, .ck-planet:nth-child(7n+1) :is(img,canvas)) { filter:hue-rotate(0deg) saturate(1.35) drop-shadow(0 0 10px rgba(120,200,255,.35)); }
+.ck-universe-unified[data-style='glas'] :is([data-uv2-planet]:nth-child(7n+2) canvas, .ck-planet:nth-child(7n+2) :is(img,canvas)) { filter:hue-rotate(40deg) saturate(1.4) drop-shadow(0 0 10px rgba(140,160,255,.35)); }
+.ck-universe-unified[data-style='glas'] :is([data-uv2-planet]:nth-child(7n+3) canvas, .ck-planet:nth-child(7n+3) :is(img,canvas)) { filter:hue-rotate(-50deg) saturate(1.5) drop-shadow(0 0 10px rgba(120,230,190,.35)); }
+.ck-universe-unified[data-style='glas'] :is([data-uv2-planet]:nth-child(7n+4) canvas, .ck-planet:nth-child(7n+4) :is(img,canvas)) { filter:hue-rotate(110deg) saturate(1.3) drop-shadow(0 0 10px rgba(220,150,230,.35)); }
+.ck-universe-unified[data-style='glas'] :is([data-uv2-planet]:nth-child(7n+5) canvas, .ck-planet:nth-child(7n+5) :is(img,canvas)) { filter:hue-rotate(170deg) saturate(1.3) drop-shadow(0 0 10px rgba(255,190,130,.35)); }
+.ck-universe-unified[data-style='glas'] :is([data-uv2-planet]:nth-child(7n+6) canvas, .ck-planet:nth-child(7n+6) :is(img,canvas)) { filter:hue-rotate(-90deg) saturate(1.4) drop-shadow(0 0 10px rgba(150,230,140,.35)); }
+.ck-universe-unified[data-style='glas'] :is([data-uv2-planet]:nth-child(7n) canvas, .ck-planet:nth-child(7n) :is(img,canvas)) { filter:hue-rotate(75deg) saturate(1.3) drop-shadow(0 0 10px rgba(190,170,255,.35)); }
+/* Seiten über dem Wasser: Inhalt endet über dem Dock */
+@media (min-width:700px) {
+  html[data-dock='c'] .ck-panel { max-height: calc(100% - 500px) !important; }
+  html[data-dock='c'] .os-shell:not([data-place='universe']):not([data-place='home']) .os-shell__content {
+    height: calc(100% - var(--os-dock-space, 304px) - 64px); overflow-y: auto; padding-bottom: 24px !important; box-sizing: border-box;
+    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent);
+  }
+}
+@media (max-width:699px) {
+  .ck-universe-unified .ck-sys:not(.ck-sys--strip) { height: calc(100dvh - 480px) !important; min-height: 280px; translate: 0 24px !important; }
+  .ck-sys.ck-sys--strip .ck-planet b { font-size: 8.5px !important; line-height: 1.1 !important; max-width: 48px !important; width: 48px !important; white-space: normal !important; text-align: center; overflow-wrap: normal; letter-spacing: -.01em; }
+}
+/* Home (calm B): großer Gruß über dem Himmel, drei ruhige Heute-Zeilen */
+@media (min-width:700px) {
+  html[data-dock='c'] .ck[data-view='home'] .ck-panel { left:50% !important; right:auto !important; top:112px !important; transform:translateX(-50%); width:min(640px,80vw) !important; background:none !important; border:0 !important; box-shadow:none !important; backdrop-filter:none !important; text-align:center; overflow:visible !important; max-height:none !important; }
+  html[data-dock='c'] .ck[data-view='home'] .ck-panel .ck-h1 { font-size:60px; font-weight:200; letter-spacing:-.02em; text-shadow:0 2px 30px rgba(0,0,0,.35); }
+  html[data-dock='c'] .ck[data-view='home'] .ck-panel .ck-sub { font-size:16px; opacity:.65; margin-top:10px; }
+  html[data-dock='c'] .ck[data-view='home'] .ck-panel :is(.widget-board,.mr-depts,.ck-calm span) { display:none !important; }
+  html[data-dock='c'] .ck[data-view='home'] .ck-list { margin:40px auto 0; width:440px; text-align:left; }
+  html[data-dock='c'] .ck[data-view='home'] .ck-item { border:0 !important; background:none !important; padding:6px 0 !important; min-height:0; }
+  html[data-dock='c'] .ck[data-view='home'] .ck-item:nth-child(n+4) { display:none; }
+  html[data-dock='c'] .ck[data-view='home'] .ck-item__t { font-size:17px; font-weight:400; opacity:.85; }
+  html[data-dock='c'] .ck[data-view='home'] .ck-item__d { display:none; }
+  html[data-dock='c'] .ck[data-view='home'] .ck-item .ck-btn { opacity:0; transition:opacity .2s; }
+  html[data-dock='c'] .ck[data-view='home'] .ck-item:hover .ck-btn, html[data-dock='c'] .ck[data-view='home'] .ck-item .ck-btn:focus-visible { opacity:1; }
+}
+
+/* Im Gespräch tritt die Seite ganz zurück, nur See, MÔRA und ihre Karten bleiben */
+html[data-mora-stage] .os-shell__content, html[data-mora-stage] .os-shell__topbar { opacity:.08; filter:blur(6px); transition:opacity .5s, filter .5s; pointer-events:none; }
+/* Polish: auf Unterseiten endet der Inhalt über MÔRA, MÔRA sitzt kleiner im Dock */
+@media (min-width:700px) {
+  html[data-dock='c'] .os-shell:not([data-place='universe']):not([data-place='home']) .os-shell__content { height: calc(100% - var(--os-dock-space, 304px) - 112px) !important; }
+  html[data-dock='c'] .os-root:has(.os-shell:not([data-place='universe']):not([data-place='home'])) .bridge .px-mora:not(.px-mora--mark) { scale: .6; transform-origin: 50% 100%; transition: scale .4s ease; }
+}
+
+/* Runde 3: Heute-Karten in der Kosmos-Mitte – nur Name + Zahl/Datum */
+.ck-focus { list-style:none; margin:0; padding:0; display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+.ck-focus__card { display:flex; flex-direction:column; align-items:flex-start; gap:4px; min-width:150px; padding:14px 18px; border-radius:16px; border:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.04); box-shadow:inset 0 1px 0 var(--br-glass-hi, rgba(255,255,255,.08)); backdrop-filter:blur(10px); color:inherit; font:inherit; cursor:pointer; text-align:left; transition:background .2s, border-color .2s; }
+.ck-focus__card:hover, .ck-focus__card:focus-visible { background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.16); }
+.ck-focus__card span { font-size:12px; letter-spacing:.04em; opacity:.6; }
+.ck-focus__card b { font-size:17px; font-weight:500; }
+.ck-focus__card[data-tone='amber'] b { color:var(--amber, #f59e0b); }
+.ck-focus__card[data-tone='red'] b { color:#f87171; }
+@media (min-width:700px) { html[data-dock='c'] .ck[data-view='home'] .ck-panel:has(.ck-focus) .ck-list { display:none; } }
+/* Planet mit Aktivität: sanftes Pulsieren, bei reduzierter Bewegung nur heller */
+.ck-planet--active > :first-child { filter:drop-shadow(0 0 14px var(--br-accent, rgba(214,168,72,.55))); animation:ck-planet-pulse 4.8s ease-in-out infinite; }
+@keyframes ck-planet-pulse { 50% { filter:drop-shadow(0 0 24px var(--br-accent, rgba(214,168,72,.75))) brightness(1.12); } }
+@media (prefers-reduced-motion: reduce) { .ck-planet--active > :first-child { animation:none; } }
+
+/* Runde 4 · Premium: ein Material, eine Typo-Skala, 8pt-Raster, ruhige Tiefe.
+   Hintergrund (JPG) → Planeten → Glas-Deck → Karten. Weniger Glühen, feinere Kanten. */
+html[data-dock='c'] {
+  --br-glass:rgba(8,26,34,.38);
+  --br-glass-hi:rgba(255,255,255,.14);
+  --br-line:rgba(255,255,255,.09);
+  --br-mute:rgba(226,238,232,.58); --br-faint:rgba(226,238,232,.36);
+  --br-ease:cubic-bezier(.22,1,.36,1);
+  --pm-r:24px;
+  --pm-shadow:0 1px 1px rgba(0,0,0,.10),0 4px 8px rgba(0,0,0,.10),0 16px 40px -8px rgba(0,0,0,.36);
+  --pm-inner:inset 0 1px 0 rgba(255,255,255,.12),inset 0 0 0 1px rgba(255,255,255,.02);
+}
+/* Wasser: weniger Funkeln und Linien */
+.bridge__sparkle { opacity:.22; }
+.bridge__ripple { opacity:.16; }
+.bridge__hull path:last-of-type { stroke-opacity:.45; filter:none; }
+.bridge__beam { opacity:.55; }
+/* Instrumente: echtes Glas, gleiche Kanten, 8pt-Innenraum */
+.bridge__deck { gap:16px; }
+.bridge__inst { padding:16px 16px 12px; border-radius:var(--pm-r);
+  background:linear-gradient(180deg,rgba(255,255,255,.075) 0%,rgba(255,255,255,.02) 48%,rgba(255,255,255,0) 100%),var(--br-glass);
+  -webkit-backdrop-filter:blur(28px) saturate(160%); backdrop-filter:blur(28px) saturate(160%);
+  border:.5px solid rgba(255,255,255,.14); box-shadow:var(--pm-inner),var(--pm-shadow);
+  transition:transform .5s var(--br-ease),box-shadow .5s var(--br-ease),background .3s; }
+.bridge__inst[data-col='inner'] { margin-top:48px; }
+.bridge__inst:hover { transform:translateY(-2px); box-shadow:var(--pm-inner),0 2px 4px rgba(0,0,0,.12),0 24px 48px -8px rgba(0,0,0,.42); }
+.bridge__inst[data-live='true'] { animation:none; }
+.bridge__inst[data-tone='amber'] { border-color:rgba(242,192,106,.22); }
+.bridge__comp { gap:12px; min-height:48px; padding:0 0 12px; border-bottom:.5px solid var(--br-line); }
+.bridge__ring, .bridge__ring svg { width:32px; height:32px; }
+.bridge__ring-track { stroke:rgba(255,255,255,.08); stroke-width:2.5; }
+.bridge__ring-fill { stroke-width:2.5; }
+.bridge__comp-text { gap:2px; }
+.bridge__comp-text small { font:600 11px/16px var(--br-font); letter-spacing:.06em; color:var(--br-faint); }
+.bridge__comp-text strong { font:600 22px/28px var(--br-font); letter-spacing:-.022em; font-variant-numeric:tabular-nums; }
+.bridge__comp-text em { font:400 13px/16px var(--br-font); color:var(--br-mute); }
+.bridge__inst-list { margin-top:12px; gap:8px; }
+.bridge__inst-list li { font:400 13px/16px var(--br-font); color:rgba(238,246,241,.82); }
+.bridge__inst-list li b { min-width:48px; font-weight:500; color:var(--br-faint); }
+.bridge__inst-actions { margin-top:auto; padding-top:8px; }
+.bridge__inst-actions button { height:32px; border-radius:12px; border:.5px solid var(--br-line); background:rgba(255,255,255,.04); color:rgba(238,246,241,.86); font:500 13px/1 var(--br-font); }
+/* MÔRAs Feld: ruhiger Schein statt Rand-Glühen */
+.bridge__field { padding:56px 24px 16px; gap:8px;
+  background:radial-gradient(100% 80% at 50% 0%,color-mix(in srgb,var(--br-accent) 9%,transparent),transparent 62%),linear-gradient(180deg,rgba(255,255,255,.05),rgba(8,26,34,.46));
+  border:.5px solid rgba(255,255,255,.14); box-shadow:var(--pm-inner),var(--pm-shadow); }
+.bridge__mora { filter:drop-shadow(0 8px 16px rgba(0,0,0,.35)) drop-shadow(0 0 12px color-mix(in srgb,var(--br-accent) 28%,transparent)); }
+.bridge__ask > button { height:44px; border-radius:16px; border:.5px solid rgba(255,255,255,.12); background:rgba(2,14,20,.42); font:400 15px/1 var(--br-font); }
+/* Status und App-Leiste */
+.bridge__clock b { font:200 28px/32px var(--br-font); }
+.bridge__chip { height:32px; border-radius:16px; border:.5px solid var(--br-line); font-weight:500; }
+.bridge__pill { gap:8px; padding:8px 12px; height:76px; border-radius:32px; border:.5px solid rgba(255,255,255,.14); box-shadow:var(--pm-inner),var(--pm-shadow); }
+.bridge__app-icon { border-radius:50%; background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.12),rgba(255,255,255,.02) 70%); box-shadow:inset 0 .5px 0 rgba(255,255,255,.18); }
+.bridge__badge { font-weight:600; letter-spacing:-.01em; box-shadow:0 0 0 2px rgba(8,26,34,.9); }
+/* Heute-Karten: schwebendes Glas über dem Himmel */
+.ck-focus { gap:16px; }
+.ck-focus__card { gap:8px; min-width:200px; padding:16px 24px 16px 20px; border-radius:20px;
+  border:.5px solid rgba(255,255,255,.16);
+  background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03)),rgba(8,26,34,.34);
+  -webkit-backdrop-filter:blur(24px) saturate(160%); backdrop-filter:blur(24px) saturate(160%);
+  box-shadow:var(--pm-inner),var(--pm-shadow); transition:transform .5s var(--br-ease),box-shadow .5s var(--br-ease),border-color .3s; }
+.ck-focus__card:hover, .ck-focus__card:focus-visible { transform:translateY(-2px); border-color:rgba(255,255,255,.24); background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04)),rgba(8,26,34,.34); }
+.ck-focus__card span { font:600 11px/16px var(--br-font,system-ui); letter-spacing:.06em; text-transform:uppercase; opacity:1; color:rgba(226,238,232,.56); max-width:240px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ck-focus__card b { font:600 22px/28px var(--br-font,system-ui); letter-spacing:-.02em; font-variant-numeric:tabular-nums; color:#f3f8f5; }
+.ck-focus__card[data-tone='amber'] b { color:#f2c06a; }
+.ck-focus__card[data-tone='red'] b { color:#f58c7d; }
+/* Planeten: ruhigerer Puls */
+.ck-planet--active > :first-child { animation-duration:6s; animation-timing-function:var(--br-ease,ease-in-out); }
+@media (max-width:699px) {
+  .bridge__deck { gap:8px; }
+  .bridge__inst { padding:8px 8px; border-radius:16px; }
+  .bridge__comp { padding:0; border:0; }
+  .bridge__comp-text strong { font-size:15px; line-height:20px; letter-spacing:-.02em; overflow:visible; text-overflow:clip; }
+  /* Handy: Dock als 2×2-Raster, Werte stehen voll da */
+  html[data-dock='c'], html[data-dock='c'] .os-root { --os-dock-space:304px !important; }
+  .bridge__body { height:304px; }
+  .bridge__deck { grid-template-columns:repeat(2,1fr); grid-template-rows:1fr auto auto; }
+  .bridge__inst[data-station='post'] { grid-column:1; grid-row:2; } .bridge__inst[data-station='today'] { grid-column:2; grid-row:2; }
+  .bridge__inst[data-station='team'] { grid-column:1; grid-row:3; } .bridge__inst[data-station='next'] { grid-column:2; grid-row:3; }
+  .bridge__comp { min-height:32px; }
+  .bridge__field { padding:44px 12px 8px; border-radius:20px; }
+  .bridge__pill { height:70px; padding:6px 8px; border-radius:28px; }
+  .ck-focus { gap:8px; } .ck-focus__card { min-width:0; padding:12px 16px; } .ck-focus__card b { font-size:17px; line-height:22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bridge__inst, .ck-focus__card { transition:none; }
+  .bridge__inst:hover, .ck-focus__card:hover, .ck-focus__card:focus-visible { transform:none; }
+}
+
+/* Runde 5 · Feinschliff: gleiche Elemente, gleiche Anordnung – nur feineres Handwerk. */
+@media (min-width:700px) {
+  .bridge__inst { border:.5px solid rgba(255,255,255,.13); border-radius:22px;
+    background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.02) 38%,rgba(255,255,255,.01)),var(--br-glass);
+    -webkit-backdrop-filter:blur(28px) saturate(180%); backdrop-filter:blur(28px) saturate(180%);
+    box-shadow:inset 0 .5px 0 rgba(255,255,255,.22),inset 0 0 0 .5px rgba(255,255,255,.03),0 1px 2px rgba(0,0,0,.18),0 8px 16px -4px rgba(0,0,0,.22),0 28px 56px -12px rgba(0,0,0,.42); }
+  .bridge__comp-text strong { font-size:clamp(17px,1.55vw,22px); font-weight:620; font-variant-numeric:tabular-nums; }
+  .bridge__comp-text small { color:rgba(238,246,241,.56); }
+  .bridge__comp-text em { color:rgba(238,246,241,.66); }
+  .bridge__inst-list li span { color:rgba(238,246,241,.84); }
+  .bridge__inst-actions button { border-radius:999px; border:.5px solid rgba(255,255,255,.14); background:rgba(255,255,255,.045); box-shadow:inset 0 .5px 0 rgba(255,255,255,.12); }
+  .bridge__inst-actions button:hover { background:rgba(255,255,255,.09); border-color:rgba(255,255,255,.22); }
+  .bridge__pill { gap:8px; border:.5px solid rgba(255,255,255,.14); }
+}
+.bridge__ring-track { stroke:rgba(255,255,255,.09); stroke-width:2.5; }
+.bridge__ring-fill { stroke-width:2.5; filter:drop-shadow(0 0 3px color-mix(in srgb,var(--br-accent) 45%,transparent)); }
+.bridge__app { width:52px; min-height:58px; }
+.bridge__app-icon { width:44px; height:44px; }
+.bridge__badge { font-variant-numeric:tabular-nums; min-width:18px; height:18px; line-height:18px; top:-3px; right:-3px; }
+.bridge__comp:focus-visible, .bridge__inst-actions button:focus-visible, .bridge__chip:focus-visible, .bridge__ask > button:focus-visible { outline:2px solid color-mix(in srgb,var(--br-accent) 80%,white); outline-offset:2px; }
+.bridge__app:focus-visible .bridge__app-icon { box-shadow:0 0 0 2px color-mix(in srgb,var(--br-accent) 80%,white); }
+@media (prefers-reduced-motion: reduce) { .bridge__inst-actions button, .bridge__ring-fill { transition:none; } }
+@media (min-width:700px) and (max-width:1180px) {
+  .bridge__inst .bridge__chev { display:none; }
+  .bridge__comp { gap:8px; }
+  .bridge__comp-text strong { font-size:16px; letter-spacing:-.025em; }
+}
+
+/* Runde 6 · Bühnen: jedes Paneel eine Bühne – Heldzahl, Licht von oben, Tönung je Quelle, See-Spiegelung; Toolbar und Dock als eine Konsole. */
+.bridge__inst[data-station='post'] { --st:#7fd8ff; }
+.bridge__inst[data-station='today'] { --st:#f2c06a; }
+.bridge__inst[data-station='team'] { --st:#8ff0c0; }
+.bridge__inst[data-station='next'] { --st:#c3a8ff; }
+@media (min-width:700px) {
+  .bridge__inst[data-stage='true'] { padding:0; overflow:hidden; isolation:isolate; border:.5px solid color-mix(in srgb,var(--st) 34%,rgba(255,255,255,.1));
+    background:
+      radial-gradient(120% 70% at 50% -10%,color-mix(in srgb,var(--st) 30%,transparent),transparent 62%),
+      linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.02) 45%,rgba(0,0,0,.10)),
+      rgba(10,28,36,.55);
+    box-shadow:inset 0 1px 0 color-mix(in srgb,var(--st) 55%,white),inset 0 -24px 40px -24px color-mix(in srgb,var(--st) 26%,transparent),
+      0 0 0 .5px rgba(0,0,0,.25),0 18px 40px -10px rgba(0,0,0,.55),0 0 60px -18px color-mix(in srgb,var(--st) 55%,transparent); }
+  /* Spiegelung des Sees am unteren Rand */
+  .bridge__inst[data-stage='true']::after { content:''; position:absolute; inset:auto 0 0 0; height:38%; z-index:-1; pointer-events:none;
+    background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--st) 12%,transparent)),repeating-linear-gradient(180deg,rgba(255,255,255,.035) 0 1px,transparent 1px 5px); }
+  .bridge__stage { position:relative; display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between; gap:8px; width:100%; height:100%; min-height:0; padding:16px 18px 18px; border:0; border-radius:inherit; }
+  .bridge__stage-top { display:flex; align-items:center; gap:8px; width:100%; }
+  .bridge__stage-icon { display:grid; place-items:center; width:30px; height:30px; border-radius:10px; color:var(--st);
+    background:color-mix(in srgb,var(--st) 16%,transparent); box-shadow:inset 0 .5px 0 rgba(255,255,255,.25),0 0 16px -4px color-mix(in srgb,var(--st) 70%,transparent); }
+  .bridge__stage-top small { font:600 11px/14px var(--br-font); letter-spacing:.1em; text-transform:uppercase; color:rgba(238,246,241,.62); }
+  .bridge__stage-dot { margin-left:auto; width:9px; height:9px; border-radius:50%; background:var(--br-amber); box-shadow:0 0 0 0 rgba(242,192,106,.6); animation:bridge-amber 2.2s ease-out infinite; }
+  .bridge__inst[data-tone='red'] .bridge__stage-dot { background:var(--br-red); }
+  @keyframes bridge-amber { 70% { box-shadow:0 0 0 10px rgba(242,192,106,0); } 100% { box-shadow:0 0 0 0 rgba(242,192,106,0); } }
+  .bridge__stage-hero { display:flex; flex-direction:column; min-width:0; margin-top:auto; }
+  .bridge__stage-hero strong { font:700 clamp(32px,3.3vw,48px)/1 var(--br-font); letter-spacing:-.04em; font-variant-numeric:tabular-nums; color:#fff;
+    text-shadow:0 0 24px color-mix(in srgb,var(--st) 55%,transparent),0 2px 0 rgba(0,0,0,.25); white-space:nowrap; }
+  .bridge__stage-hero span { margin-top:6px; font:500 15px/18px var(--br-font); color:color-mix(in srgb,var(--st) 55%,white); white-space:nowrap; }
+  .bridge__inst[data-tone='amber'] .bridge__stage-hero strong { color:var(--br-amber); }
+  .bridge__stage .bridge__ring { position:absolute; right:14px; bottom:16px; width:40px; height:40px; opacity:.9; }
+  .bridge__stage .bridge__ring svg { width:40px; height:40px; }
+  .bridge__inst[data-stage='true'] .bridge__ring-fill { stroke:var(--st); }
+  .bridge__inst[data-stage='true']:hover { transform:translateY(-3px); }
+  .bridge__stage:focus-visible { outline:2px solid color-mix(in srgb,var(--st) 80%,white); outline-offset:-3px; }
+  /* Konsole: Toolbar sitzt im selben Material auf einer durchgehenden Bank */
+  .bridge__body::after { content:''; position:absolute; z-index:1; left:12px; right:12px; bottom:4px; height:68px; border-radius:26px; pointer-events:none;
+    background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.01)),rgba(6,20,26,.5);
+    -webkit-backdrop-filter:blur(20px) saturate(160%); backdrop-filter:blur(20px) saturate(160%);
+    border:.5px solid rgba(255,255,255,.12); box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 -12px 40px -20px rgba(159,234,240,.35); }
+  .bridge__pill { background:transparent; border-color:transparent; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
+  .bridge__status { z-index:6; }
+}
+@media (min-width:700px) and (max-width:1180px) {
+  .bridge__stage { padding:12px 12px 14px; }
+  .bridge__stage-hero strong { font-size:30px; }
+  .bridge__stage-hero span { font-size:13px; }
+  .bridge__stage .bridge__ring { width:30px; height:30px; right:10px; bottom:12px; } .bridge__stage .bridge__ring svg { width:30px; height:30px; }
+}
+@media (max-width:699px) {
+  .bridge__stage { display:flex; flex-direction:column; align-items:flex-start; gap:2px; width:100%; padding:4px 6px; border:0; background:none; color:var(--br-text); text-align:left; }
+  .bridge__stage-top small { font:600 10px/14px var(--br-font); letter-spacing:.06em; text-transform:uppercase; color:rgba(238,246,241,.6); }
+  .bridge__stage-icon, .bridge__stage .bridge__ring { display:none; }
+  .bridge__stage-dot { display:inline-block; width:7px; height:7px; margin-left:6px; border-radius:50%; background:var(--br-amber); }
+  .bridge__stage-hero { display:flex; align-items:baseline; gap:5px; }
+  .bridge__stage-hero strong { font:700 20px/24px var(--br-font); font-variant-numeric:tabular-nums; }
+  .bridge__stage-hero span { font:500 13px/16px var(--br-font); color:rgba(238,246,241,.72); }
+  .bridge__inst[data-tone='amber'] .bridge__stage-hero strong { color:var(--br-amber); }
+}
+@media (prefers-reduced-motion: reduce) { .bridge__stage-dot { animation:none; } .bridge__inst[data-stage='true']:hover { transform:none; } }
+
+/* ── Runde 7: Raum, Licht, Jade-MÔRA ───────────────────────────── */
+/* Atmosphäre über dem See: Nebelschleier, ein ferner Lichtkegel, langsam treibende Sterne. Unter Planeten und Karten. */
+.ck-mist { position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:0; }
+.ck-mist::before { content:""; position:absolute; inset:-10% -10% 40% -10%; opacity:.5;
+  background-image:radial-gradient(1px 1px at 12% 18%,rgba(255,255,255,.7),transparent 60%),radial-gradient(1px 1px at 33% 42%,rgba(220,240,255,.55),transparent 60%),radial-gradient(1.5px 1.5px at 58% 12%,rgba(255,246,220,.7),transparent 60%),radial-gradient(1px 1px at 77% 36%,rgba(255,255,255,.5),transparent 60%),radial-gradient(1px 1px at 91% 8%,rgba(210,235,255,.6),transparent 60%),radial-gradient(1.5px 1.5px at 46% 28%,rgba(255,255,255,.45),transparent 60%);
+  background-size:420px 300px; animation:ck-stars 180s linear infinite; }
+.ck-mist::after { content:""; position:absolute; left:50%; top:-20%; width:70vw; height:85%; margin-left:-35vw; opacity:.32; mix-blend-mode:screen;
+  background:conic-gradient(from 180deg at 50% 0%,transparent 160deg,rgba(200,236,226,.16) 176deg,rgba(255,244,214,.2) 180deg,rgba(200,236,226,.16) 184deg,transparent 200deg);
+  filter:blur(18px); -webkit-mask-image:linear-gradient(180deg,#000 10%,transparent 92%); mask-image:linear-gradient(180deg,#000 10%,transparent 92%); animation:ck-beam 24s ease-in-out infinite alternate; }
+.ck-mist i { position:absolute; border-radius:50%; filter:blur(48px); mix-blend-mode:screen; will-change:transform; animation:ck-veil 70s ease-in-out infinite alternate; }
+.ck-mist i:nth-child(1) { left:-8%; top:6%; width:46vw; height:22vh; background:radial-gradient(closest-side,rgba(120,200,190,.16),transparent); }
+.ck-mist i:nth-child(2) { right:-6%; top:14%; width:40vw; height:20vh; background:radial-gradient(closest-side,rgba(150,150,230,.12),transparent); animation-duration:90s; animation-delay:-30s; }
+.ck-mist i:nth-child(3) { left:18%; top:44%; width:64vw; height:12vh; background:radial-gradient(closest-side,rgba(210,232,226,.14),transparent); animation-duration:60s; animation-delay:-12s; }
+@keyframes ck-stars { to { background-position:420px 60px; } }
+@keyframes ck-beam { from { opacity:.22; translate:-2vw 0; } to { opacity:.36; translate:2vw 0; } }
+@keyframes ck-veil { from { transform:translate3d(-3vw,0,0) scale(1); } to { transform:translate3d(4vw,-1.5vh,0) scale(1.08); } }
+
+/* Home-Planeten: weit und ruhig über dem ganzen Himmel statt rechts gedrängt */
+@media (min-width:700px) {
+  html[data-dock='c'] .ck[data-view='home'] .ck-sys--compact { left:2% !important; right:2% !important; top:64px !important; bottom:322px !important; }
+  html[data-dock='c'] .ck[data-view='home'] .ck-sys__orbit ellipse { stroke:rgba(210,236,228,.05); }
+  html[data-dock='c'] .ck[data-view='home'] .ck-sys__core { font-size:0 !important; opacity:.6; }
+}
+/* Glasplaneten: Tiefe, weicher Hof, langsames Treiben. Nur der Name bleibt. */
+html[data-dock='c'] .ck-planet .glass-orb { animation:ck-drift 16s ease-in-out infinite; animation-delay:var(--drift,0s); }
+html[data-dock='c'] .ck-planet .glass-orb::before { content:""; position:absolute; inset:-38%; border-radius:50%; z-index:0; pointer-events:none;
+  background:radial-gradient(closest-side,rgba(190,232,224,.2),rgba(190,232,224,.06) 55%,transparent 72%); }
+html[data-dock='c'] .ck-planet .glass-orb::after { content:""; position:absolute; inset:0; border-radius:50%; z-index:2; pointer-events:none;
+  background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.34),transparent 26%),radial-gradient(circle at 70% 82%,rgba(140,220,210,.18),transparent 40%);
+  box-shadow:inset 0 -10px 18px rgba(4,14,22,.45),inset 0 2px 1px rgba(255,255,255,.18); }
+html[data-dock='c'] .ck-planet--active .glass-orb::before { background:radial-gradient(closest-side,rgba(242,200,128,.26),rgba(242,200,128,.07) 55%,transparent 72%); }
+html[data-dock='c'] .ck-planet b { font-weight:500; letter-spacing:.02em; color:rgba(238,246,242,.86); }
+html[data-dock='c'] .ck[data-view='home'] .ck-planet small { display:none; }
+html[data-dock='c'] .ck[data-view='home'] .ck-planet__signal { color:rgba(236,244,240,.72) !important; font-size:11.5px !important; font-weight:400 !important; max-width:180px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; justify-content:center; }
+html[data-dock='c'] .ck-planet[data-depth='far'] b { font-size:12px; color:rgba(230,240,236,.66); }
+html[data-dock='c'] .ck-planet[data-depth='near'] b { font-size:15px; }
+html[data-dock='c'] .ck-planet--active .glass-orb::before { animation:ck-pulse 5.5s ease-in-out infinite; }
+@keyframes ck-pulse { 0%,100% { opacity:.55; scale:.96; } 50% { opacity:1; scale:1.06; } }
+@keyframes ck-drift { 0%,100% { translate:0 0; } 33% { translate:3px -6px; } 66% { translate:-3px 3px; } }
+
+/* Info-Karte: Glas, leise, nur Name und Datum */
+html[data-dock='c'] .ck-focus__card { min-width:0; padding:12px 22px 13px; gap:4px; border-radius:18px; align-items:center;
+  border:.5px solid rgba(255,255,255,.16); background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02)),rgba(6,22,30,.28);
+  -webkit-backdrop-filter:blur(18px) saturate(140%); backdrop-filter:blur(18px) saturate(140%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 18px 40px -18px rgba(0,0,0,.55); }
+html[data-dock='c'] .ck-focus__card span { font:500 10px/14px var(--br-font,system-ui); letter-spacing:.16em; color:rgba(226,238,232,.5); max-width:220px; }
+html[data-dock='c'] .ck-focus__card b { font:400 19px/24px var(--br-font,system-ui); letter-spacing:.01em; color:rgba(243,248,245,.92); display:inline-flex; align-items:center; gap:8px; }
+html[data-dock='c'] .ck-focus__card[data-tone='amber'] b { color:#ecc98a; }
+html[data-dock='c'] .ck-focus__card[data-tone='amber'] b::before { content:""; width:6px; height:6px; border-radius:50%; background:#f2c06a; box-shadow:0 0 10px 2px rgba(242,192,106,.45); }
+html[data-dock='c'] .ck-focus__card[data-tone='red'] b { color:#f0a49a; }
+
+/* Handy: der Himmel bleibt Himmel – keine Kastenfläche, keine doppelten Zeilen */
+@media (max-width:699px) {
+  .ck[data-view='home'][data-phone='1'] .ck-panel { background:none !important; border-color:transparent !important; box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+  .ck[data-view='home'][data-phone='1'] .ck-panel .ck-list, .ck[data-view='home'][data-phone='1'] .ck-panel .mr-depts, .ck[data-view='home'][data-phone='1'] .ck-panel .widget-board { display:none !important; }
+}
+
+/* MÔRA: runde Jade, schwebt über dem See, atmet Licht, spiegelt sich weich */
+.bridge__mora:has(.jade-mora) { width:150px; height:180px; margin-top:-156px; -webkit-box-reflect:below 14px linear-gradient(transparent 55%,rgba(255,255,255,.22)); animation:jade-fly 8s ease-in-out infinite; }
+.jade-mora { display:block; image-rendering:auto; position:relative; }
+.jade-mora img { position:relative; z-index:1; display:block; width:100%; height:100%; image-rendering:auto; filter:drop-shadow(0 14px 22px rgba(0,0,0,.4)); }
+.jade-mora__glow { position:absolute; left:50%; top:58%; width:120%; height:96%; translate:-50% -50%; border-radius:50%; z-index:0;
+  background:radial-gradient(closest-side,rgba(130,240,190,.34),rgba(90,210,190,.12) 55%,transparent); filter:blur(12px); animation:jade-glow 6s ease-in-out infinite; }
+.bridge__heart[data-mood='thinking'] .jade-mora__glow, .bridge__heart[data-mood='speaking'] .jade-mora__glow, .bridge__heart[data-attention='true'] .jade-mora__glow { background:radial-gradient(closest-side,rgba(242,210,140,.4),rgba(130,230,190,.14) 55%,transparent); }
+@keyframes jade-fly { 0%,100% { translate:0 0; rotate:-1deg; } 50% { translate:0 -10px; rotate:1.2deg; } }
+@keyframes jade-glow { 0%,100% { opacity:.65; scale:1; } 50% { opacity:1; scale:1.06; } }
+@media (max-width:699px) { .bridge__mora:has(.jade-mora) { width:100px; height:118px; margin-top:-86px; } }
+
+/* ─── Arbeitsmodus (nur wenn html[data-os-work] gesetzt) ─────────────────
+   Oberer Dock-Rumpf gleitet weg: Karten, Wasser, Herz, Ask.
+   Zurückbleiben: Icon-Leiste + Uhr + Fokus. Ohne data-os-work: unverändert. */
+/* --os-dock-space bleibt 304px: sonst springt die See-Komposition in einem Frame. */
+html[data-os-work] .bridge__body {
+  height: 92px;
+  transition: height .3s cubic-bezier(0,0,.2,1);
+  overflow: visible;
+}
+html[data-os-work] .bridge__hull,
+html[data-os-work] .bridge__water,
+html[data-os-work] .bridge__plate,
+html[data-os-work] .bridge__day,
+html[data-os-work] .bridge__reflect,
+html[data-os-work] .bridge__sparkle,
+html[data-os-work] .bridge__ripple {
+  opacity: 0 !important;
+  transform: translateY(48px);
+  pointer-events: none;
+  transition: opacity .3s cubic-bezier(0,0,.2,1), transform .3s cubic-bezier(0,0,.2,1);
+}
+html[data-os-work] .bridge__deck,
+html[data-os-work] .bridge__inst,
+html[data-os-work] .bridge__heart,
+html[data-os-work] .bridge__field,
+html[data-os-work] .bridge__ask,
+html[data-os-work] .bridge__mora,
+html[data-os-work] .bridge__beam,
+html[data-os-work] .bridge__aura,
+html[data-os-work] .bridge__mora-reflect {
+  opacity: 0 !important;
+  visibility: hidden;
+  pointer-events: none !important;
+  transform: translateY(56px);
+  transition: opacity .3s cubic-bezier(0,0,.2,1), transform .3s cubic-bezier(0,0,.2,1), visibility 0s linear .3s;
+}
+html[data-os-work] .bridge__pill {
+  opacity: 1;
+  visibility: visible;
+  left: 50% !important;
+  /* left:50% braucht translateX(-50%) – transform:none schob die Leiste nach rechts in die Status-Chips */
+  transform: translateX(-50%) !important;
+  pointer-events: auto;
+  max-width: min(640px, calc(100vw - 520px));
+}
+html[data-os-work] .bridge__status {
+  opacity: 1;
+  visibility: visible;
+  transform: none !important;
+  pointer-events: auto;
+  z-index: 7;
+}
+html[data-os-work] .bridge__status[data-side='right'] { right: 24px; }
+html[data-os-work] .bridge__status[data-side='left'] { left: 24px; }
+@media (max-width: 1280px) {
+  html[data-os-work] .bridge__pill { max-width: min(560px, calc(100vw - 460px)); }
+}
+@media (max-width: 1100px) {
+  html[data-os-work] .bridge__pill { max-width: min(480px, calc(100vw - 380px)); gap: 4px; }
+  html[data-os-work] .bridge__status[data-side='right'] .bridge__legacy { display: none; }
+}
+@media (max-width: 1024px) {
+  html[data-os-work] .bridge__pill { max-width: min(420px, calc(100vw - 340px)); }
+}
+html[data-os-work] .bridge__status { pointer-events: none; }
+html[data-os-work] .bridge__status .bridge__chip,
+html[data-os-work] .bridge__status .bridge__legacy,
+html[data-os-work] .bridge__status a { pointer-events: auto; }
+html[data-os-work] .bridge__body::after {
+  opacity: .55;
+  height: 72px;
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .bridge__mora [data-testid=mora-mark]{transition:none!important}
+  .ck-mist::before, .ck-mist::after, .ck-mist i, html[data-dock='c'] .ck-planet .glass-orb, html[data-dock='c'] .ck-planet--active .glass-orb::before, .bridge__mora:has(.jade-mora), .jade-mora__glow, .ck-myc path, .ck-constellation i, .bridge__deck .bridge__inst { animation:none !important; } .ck-myc__pulse { display:none; } html[data-os-work] .bridge__body, html[data-os-work] .bridge__hull, html[data-os-work] .bridge__water, html[data-os-work] .bridge__deck, html[data-os-work] .bridge__heart { transition:none !important; }
+}
+
+/* Ruhe: Tagesmarken sind Punkte; Text nur beim Zeigen */
+.bridge__day .bridge__mark .bridge__mark-label { opacity:0 !important; transition:opacity .3s; pointer-events:none; }
+.bridge__day .bridge__mark:hover .bridge__mark-label, .bridge__day .bridge__mark:focus-visible .bridge__mark-label { opacity:1 !important; }
+
+/* q1 Dock: leichteres Glas, gleiche Höhen, ruhiger Kern */
+.bridge__inst[data-col='inner'] { margin-top:0 !important; }
+.bridge__inst { background:linear-gradient(180deg,rgba(255,255,255,.085),rgba(200,235,225,.035)) !important; backdrop-filter:blur(22px) saturate(1.25); -webkit-backdrop-filter:blur(22px) saturate(1.25); border-color:rgba(210,245,232,.14) !important; }
+/* q2 Ursache: Feld folgte im Spalten-Flex direkt auf MÔRA (margin-top:-30px, flex:0 0 auto) und klebte oben.
+   Fix: margin-top:auto schiebt es an die gemeinsame Unterkante der Kacheln; darüber Luft + Spiegelung. */
+@media (min-width:821px) { .bridge__heart > .bridge__field { flex:0 0 auto; margin-top:auto; justify-content:center; padding:22px 18px 14px; gap:8px; } }
+.bridge__facts { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; justify-content:center; gap:4px 14px; font:400 12.5px/16px var(--br-font); color:rgba(226,242,236,.78); }
+.bridge__facts li { white-space:nowrap; max-width:180px; overflow:hidden; text-overflow:ellipsis; }
+.bridge__mora { filter: drop-shadow(0 6px 14px rgba(0,0,0,.3)) drop-shadow(-2px -3px 6px rgba(190,236,220,.22)) drop-shadow(0 0 14px color-mix(in srgb,var(--br-accent) 24%,transparent)); }
+
+/* q2: kein Mittelfeld – MÔRA atmet, Spiegelung im See; Eingabe rechts unten; ruhige Zeilen in den Kacheln */
+.bridge__stage-lines { display:flex; flex-direction:column; gap:5px; width:100%; margin-top:10px; padding-right:4px; min-width:0; text-align:left; }
+.bridge__stage-lines > span { display:block; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font:400 12.5px/16px var(--br-font); color:rgba(228,242,237,.66); }
+.bridge__stage-lines b { font-weight:500; color:rgba(238,248,244,.86); margin-right:6px; font-variant-numeric:tabular-nums; }
+.bridge__stage-lines > span[data-tone='amber'] b { color:var(--br-amber); }
+.bridge__stage-lines > span[data-tone='muted'] { opacity:.6; }
+@media (max-width:820px) { .bridge__stage-lines { display:none; } }
+
+.bridge__mora-reflect { position:absolute; left:50%; top:calc(100% - 48px); width:132px; height:172px; pointer-events:none; z-index:-1;
+  transform:translateX(-50%) scaleY(-.7); transform-origin:50% 50%; opacity:.36; filter:blur(1.8px) saturate(.8) brightness(.8);
+  -webkit-mask:linear-gradient(0deg,#000 10%,rgba(0,0,0,.45) 45%,transparent 80%); mask:linear-gradient(0deg,#000 10%,rgba(0,0,0,.45) 45%,transparent 80%); }
+.bridge__mora-reflect img { display:block; width:100%; height:100%; }
+.bridge__mora[data-flying='true'] .bridge__mora-reflect { display:none; }
+.bridge__now[data-center='true'] i { opacity:0; }
+.bridge__now[data-center='true']:hover i { opacity:1; }
+/* q3: Mitte ruhig – kein Jetzt-Punkt unter dem Spiegelbild */
+.bridge__now[data-center='true'] { opacity:0; }
+.bridge__now[data-center='true']:hover { opacity:1; }
+/* q3: Kachel ohne Zeilen – Zahl ruht in der Mitte statt unten im Leeren */
+@media (min-width:821px) { .bridge__stage[data-bare='true'] { justify-content:space-between; } .bridge__stage[data-bare='true'] .bridge__stage-hero { margin-block:auto; } }
+/* q3 Handy: zweite Kachelreihe endet über der App-Leiste (Raster lief 67px unter die Leiste) */
+@media (max-width:699px) {
+  .bridge__heart .bridge__field { padding:10px 12px 6px; }
+  .bridge__deck { gap:4px; }
+  .bridge__heart .bridge__facts { display:none; }
+  .bridge__inst { padding:4px 8px; }
+  .bridge__stage { min-height:0; padding-block:8px; }
+}
+/* q3: Termine stehen in „Als Nächstes“ – einsame Punkte auf der Welle lasen sich als Artefakte */
+.bridge__mark:not([data-problem='true']) { display:none; }
+/* q4: keine Randlinie quer über den See – Wasser und Glas gehen weich ineinander */
+.bridge__hull path:not(:first-of-type) { display:none; }
+/* q4 Handy: Paneltext liegt auf ruhigem Glas, nicht auf MÔRAs Spiegelbild */
+@media (max-width:699px) { .bridge__heart .bridge__field { background:linear-gradient(180deg,rgba(10,30,40,.86),rgba(6,18,26,.9)); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); } }
+
+/* q4 Myzel: haarfeine Fäden, langsamer Atem */
+.ck-myc { position:absolute; inset:0; pointer-events:none; overflow:visible; z-index:0; }
+.ck-myc { filter:drop-shadow(0 0 3px rgba(170,240,210,.55)); }
+.ck-myc path { fill:none; stroke:rgba(205,240,224,1); stroke-width:1.1; stroke-linecap:round; opacity:calc(.4 + .25 * var(--w,.3)); animation:ck-myc-breathe 9s ease-in-out infinite; }
+@keyframes ck-myc-breathe { 0%,100% { opacity:calc(.32 + .15 * var(--w,.3)); } 50% { opacity:calc(.6 + .3 * var(--w,.3)); } }
+/* q4 Sternbild im oberen Himmel */
+.ck-constellation { position:absolute; left:0; right:0; top:0; pointer-events:none; z-index:0; }
+.ck-constellation__lines { position:absolute; inset:0; overflow:visible; }
+.ck-constellation__lines polyline { fill:none; stroke:rgba(220,240,232,.22); stroke-width:.6; stroke-dasharray:2 4; }
+.ck-constellation i { position:absolute; width:3px; height:3px; margin:-1.5px 0 0 -1.5px; border-radius:50%; background:#e9f4ef; box-shadow:0 0 8px 1px rgba(200,235,220,.7); animation:ck-star 11s ease-in-out infinite; }
+.ck-constellation i:nth-of-type(2n) { animation-delay:-5s; }
+@keyframes ck-star { 0%,100% { transform:scale(1); } 50% { transform:scale(1.5); } }
+
+/* q5 · MÔRA kleiner (130px), Spiegelung proportional */
+.bridge__mora:has(.jade-mora) { width:114px; height:136px; margin-top:-118px; }
+.bridge__mora-reflect { width:100px; height:130px; top:calc(100% - 36px); }
+@media (max-width:699px) { .bridge__mora:has(.jade-mora) { width:76px; height:90px; margin-top:-66px; } }
+
+/* q5 · Dock als ein fließendes Glasband: Kacheln schmelzen in eine weiche Welle */
+.bridge__deck::before { content:''; position:absolute; z-index:-1; left:-10px; right:-10px; top:-8px; bottom:-14px; pointer-events:none;
+  border-radius:56px 56px 34px 34px / 44px 44px 30px 30px;
+  background:radial-gradient(120% 90% at 50% -20%,rgba(190,240,222,.10),transparent 60%),linear-gradient(180deg,rgba(255,255,255,.07),rgba(160,215,200,.035) 45%,rgba(10,30,36,.28));
+  -webkit-backdrop-filter:blur(26px) saturate(150%); backdrop-filter:blur(26px) saturate(150%);
+  box-shadow:inset 0 .5px 0 rgba(255,255,255,.22),0 30px 60px -18px rgba(0,0,0,.45);
+  -webkit-mask:radial-gradient(ellipse 15% 42px at 50% 0,transparent 98%,#000 100%); mask:radial-gradient(ellipse 15% 42px at 50% 0,transparent 98%,#000 100%); }
+.bridge__deck .bridge__inst { border-color:transparent !important; border-radius:30px !important;
+  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.012) 55%,transparent) !important;
+  -webkit-backdrop-filter:none; backdrop-filter:none;
+  box-shadow:inset 0 .5px 0 rgba(255,255,255,.14) !important;
+  transition:transform .7s cubic-bezier(.22,1,.36,1),background .7s ease,box-shadow .7s ease; }
+.bridge__deck .bridge__inst::after { content:''; position:absolute; top:22%; bottom:22%; right:-14px; width:16px; pointer-events:none;
+  background:radial-gradient(closest-side,rgba(200,240,226,.10),transparent); }
+.bridge__deck .bridge__inst:hover { transform:translateY(-4px);
+  background:linear-gradient(180deg,rgba(255,255,255,.11),rgba(200,240,226,.04) 60%,transparent) !important;
+  box-shadow:inset 0 .5px 0 rgba(255,255,255,.24),0 0 40px -6px rgba(170,235,210,.22) !important; }
+.bridge__deck:has(.bridge__inst:hover)::before { box-shadow:inset 0 .5px 0 rgba(255,255,255,.3),0 30px 60px -18px rgba(0,0,0,.45),0 0 60px -20px rgba(170,235,210,.3); transition:box-shadow .7s ease; }
+@media (max-width:699px) {
+  .bridge__deck::before { left:-4px; right:-4px; top:auto; height:calc(100% - 0px); border-radius:30px; -webkit-mask:none; mask:none; }
+  .bridge__deck .bridge__inst { border-radius:20px !important; }
+  .bridge__deck .bridge__inst::after { display:none; }
+}
+.ck-myc path.ck-myc__fil { stroke-width:.5; animation-duration:13s; }
+.ck-myc path.ck-myc__pulse { stroke:#eafff5; stroke-width:2; stroke-dasharray:4 96; opacity:.9; animation:ck-myc-travel 14s linear infinite; }
+@keyframes ck-myc-travel { from { stroke-dashoffset:100; } to { stroke-dashoffset:0; } }
+
+
+/* Auf Arbeitsseiten gehört der Platz über der App-Leiste dem geöffneten Inhalt. */
+@media (min-width: 900px) {
+  html[data-dock='c'] .os-root:has(.os-shell:not([data-place='home'], [data-place='universe'])) {
+    --os-dock-space: 84px !important;
+  }
+  .os-shell:not([data-place='home'], [data-place='universe']) .bridge__body { height: 84px; }
+  html:not([data-mora-stage]) .os-shell:not([data-place='home'], [data-place='universe']) .bridge__body > :not(.bridge__pill) { display: none; }
+  html[data-mora-stage] .os-shell:not([data-place='home'], [data-place='universe']) .bridge__body { height: 304px; }
+}
+
+/* 2–3 Lichtpunkte auf dem Wasser statt der Glas-Kachelwand. */
+.bridge__light { display:flex; align-items:flex-end; justify-content:center; pointer-events:auto; align-self:end; margin-bottom:8px; }
+.bridge__light:first-child { justify-content:flex-start; padding-left:8px; }
+.bridge__glow { display:flex; flex-direction:column; align-items:center; gap:6px; padding:0; border:0; background:none; color:var(--br-text); cursor:pointer; min-width:56px; }
+.bridge__glow-orb { display:grid; place-items:center; width:28px; height:28px; border-radius:50%; color:#eef6f1; background:radial-gradient(circle at 35% 30%, rgba(238,246,241,.95), rgba(120,180,170,.35) 55%, rgba(8,24,30,.15) 100%); box-shadow:0 0 18px 6px rgba(180,230,210,.28), 0 0 2px rgba(255,255,255,.7); }
+.bridge__light[data-tone='amber'] .bridge__glow-orb { background:radial-gradient(circle at 35% 30%, rgba(255,236,200,.95), rgba(242,192,106,.45) 55%, rgba(8,24,30,.15) 100%); box-shadow:0 0 18px 6px rgba(242,192,106,.35); }
+.bridge__light[data-tone='red'] .bridge__glow-orb { background:radial-gradient(circle at 35% 30%, rgba(255,220,210,.95), rgba(245,140,125,.5) 55%, rgba(8,24,30,.15) 100%); box-shadow:0 0 18px 6px rgba(245,140,125,.35); }
+.bridge__glow strong { font:700 15px/1 var(--br-font); font-variant-numeric:tabular-nums; color:#fff; letter-spacing:-.02em; }
+.bridge__glow small { font:600 10px/1 var(--br-font); letter-spacing:.12em; text-transform:uppercase; color:rgba(238,246,241,.62); }
+/* See bleibt frei: keine Kachelwand mehr im Deck. */
+.bridge__deck .bridge__inst { display:none; }
+
+/* Helle Tagesphasen: Original-Erdaufgang der Website, ohne Eingriff ins Dock. */
+html[data-dock='c']:is([data-phase='flow'],[data-phase='build'],[data-phase='lounge']) {
+  --dw-top:#696481; --dw-mid:#49485e; --dw-bot:#272c43;
+  --dw-rim:#ffdcc6; --dw-rim-hi:#fff0dc;
+  --dw-plate:rgba(48,41,66,.37); --dw-plate-hi:rgba(255,215,181,.21);
+  --br-glass:rgba(46,43,64,.58); --br-line:rgba(255,240,217,.25);
+  --br-text:#fff8ee; --br-mute:#eee2e0; --br-faint:#e2d3d9;
+  --br-accent:#a8e7d6;
+}
+
+/* One fixed horizon for the Universe and its working surfaces. Night and Klar
+   still use their own settings; the old Pixel universe keeps its artwork. */
+html[data-dock='c'] .os-root[data-look='kosmos']:is([data-phase='flow'],[data-phase='build'],[data-phase='lounge']) {
+  --shared-horizon: url('/universe/hero-earthrise.webp');
+}
+html[data-dock='c'] .os-root[data-look='kosmos']:is([data-phase='flow'],[data-phase='build'],[data-phase='lounge'])
+  .os-atmo {
+  filter:none !important;
+  background:linear-gradient(180deg,#30233b4d 0%,#36274728 42%,#22243846 77%,#2925467a 100%),var(--shared-horizon) center 53% / cover no-repeat !important;
+  background-size:cover !important;
+}
+html[data-dock='c'] .os-root[data-look='kosmos']:is([data-phase='flow'],[data-phase='build'],[data-phase='lounge'])
+  .os-atmo :is(.os-atmo__living,.os-atmo__base,.os-atmo__motion,.os-atmo__veil) { opacity:0 !important; }
+html[data-dock='c'] .os-root[data-look='kosmos']:is([data-phase='flow'],[data-phase='build'],[data-phase='lounge'])
+  .ck-space:not(.ck-universe-unified[data-style='pixel'] .ck-space) { background:none !important; filter:none !important; }
+html[data-dock='c'] .os-root[data-look='kosmos']:is([data-phase='flow'],[data-phase='build'],[data-phase='lounge'])
+  .os-shell:not([data-place='home']):not([data-place='universe']) .os-shell__main {
+  background:linear-gradient(90deg,rgba(29,25,44,.68),rgba(40,34,53,.42) 60%,transparent);
+}
+html[data-dock='c'] .os-root[data-look='kosmos']:is([data-phase='flow'],[data-phase='build'],[data-phase='lounge'])
+  :is(.ck-planet b,.wd-planet .wd-name) { text-shadow:0 1px 5px #271c34,0 1px 2px #271c34; }
+
+.bridge__status:has(.bridge-windows__list) { z-index:12 !important; }
+.bridge-windows { position:relative; pointer-events:auto; }
+.bridge-windows__list {
+  position:absolute; bottom:calc(100% + 10px); right:0; z-index:1;
+  width: min(292px, 85vw); max-height: min(360px, 60dvh); overflow:auto;
+  color:#fff8ee; background:#272739; border:1px solid #c8b3cf66;
+  border-radius:14px; padding:6px; margin:0; list-style:none; box-shadow:0 12px 28px #15152480;
+}
+.bridge-windows__list button {
+  display:flex; text-align:left; align-items:center; justify-content:space-between; gap:10px;
+  min-height:44px; width:100%; padding:6px 10px; border:0; background:none; color:inherit; border-radius:9px;
+}
+.bridge-windows__list button:is(:hover,:focus-visible,[aria-current='true']) { background:#444056; }
+.bridge-windows__list small { color:#eee0ed; font-size:11px; flex:none; }
+.bridge-windows__list span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+@media (max-width: 1180px) { .bridge-windows .bridge__chip span { display:none; } }
+html[data-dock='c'] .os-root[data-look='kosmos']:is([data-phase='flow'],[data-phase='build'],[data-phase='lounge'])
+  .ck:not(.ck-universe-unified[data-style='pixel']) { background:transparent !important; }
+/* Arbeitsansichten dürfen das kompakte Dock verkleinern, aber nicht den
+   Rückweg zu einem minimierten Fenster verstecken. */
+@media (min-width: 700px) {
+  html:not([data-mora-stage]) .os-shell:not([data-place='home'], [data-place='universe'])
+    .bridge__body > .bridge__status[data-side='right']:has(.bridge-windows) { display:flex; bottom:14px; }
+  html:not([data-mora-stage]) .os-shell:not([data-place='home'], [data-place='universe'])
+    .bridge__status[data-side='right']:has(.bridge-windows) > :not(.bridge-windows) { display:none; }
+  .bridge__status .bridge-windows > .bridge__chip { display:inline-flex !important; }
+}
+
+/* One height budget for the horizon, curved display and both work queues. */
+.bridge-rail,.cockpit-module,.cockpit-agents,.bridge__curve-controls,.bridge-refresh {display:none}
+.ck-briefing-wrap {position:absolute;top:64px;left:24px;z-index:20;color:#fff}
+.ck-briefing-wrap summary{width:fit-content;cursor:pointer;font-size:13px;padding:10px 15px;border-radius:22px;}
+.ck-briefing-wrap > div{width:290px;background:#24223af5;padding:20px;border-radius:18px;margin-top:8px}
+@media(min-width:1000px) and (min-height:640px) {
+  html[data-dock='c'] .os-root {
+    --preview-space:0px;
+    --face:clamp(284px,33dvh,360px);
+    --foot:clamp(48px,6.2dvh,70px);
+    --row:clamp(42px,4.9dvh,54px);
+    --os-dock-space:var(--face) !important;
+  }
+  html[data-dock='c'] .os-root .os-preview-banner {
+    position:absolute;top:13px;left:50%;transform:translateX(-50%);z-index:45;
+    pointer-events:none; border:none; color:#fff6ee; background:#2821338a;border-radius:30px;font:500 12px/18px var(--br-font);
+  }
+  html[data-dock='c'] .os-root .os-brand {color:#fff8f1; font-weight:650;opacity:1}
+  html[data-dock='c'] .os-root .ck-scene--system .ck-sys.ck-sys--big:not(.ck-sys--strip){
+    inset:56px 4% calc(var(--face) + 35px) !important;
+  }
+  html[data-dock='c'] .ck-universe-unified[data-style='glas'] :is(.ck-window,.ck-mist) {display:none}
+  html[data-dock='c'] .os-root[data-look='kosmos']:is([data-phase='flow'],[data-phase='build'],[data-phase='lounge']) .os-atmo {
+    background:linear-gradient(180deg,#302541a1 0%,#48315826 23%,transparent 48%,#11243a20 72%),var(--shared-horizon) center 67% / cover no-repeat !important;
+  }
+  .ck-sys .ck-sys__identity::before {background:none}
+  .ck-sys .ck-sys__identity-text {gap:10px}
+  .ck-sys .ck-sys__identity-text strong {font-size:clamp(32px,3.55vw,66px);font-weight:560}
+  html:is([data-phase='flow'],[data-phase='build'],[data-phase='lounge']) .os-root[data-look='kosmos'] .ck-sys__identity-text {color:#2e263c;text-shadow:0 1px 14px #ffe2e490}
+  .ck-sys__identity-text small {order:-1;text-transform:uppercase;letter-spacing:.19em}
+  .ck-core-feed {font-size:13px;font-weight:500}
+  .os-root:has(.os-preview-banner) .ck-core-feed {display:none}
+  .ck-sys.ck-sys--big .ck-planet b.ck-planet__label {max-width:22vw!important}
+  .ck-planet__disclosure {display:none}
+  .ck-sys.ck-sys--big .ck-planet b.ck-planet__label:hover {background:#292234e0}
+  html[data-dock='c'] .os-root .ck-briefing-wrap summary {background:transparent!important;color:#fff;text-shadow:0 1px 5px #271536;font-weight:550;padding-left:0}
+  html[data-dock='c'] .os-root .ck-briefing-wrap {top:48px}
+  .ck-universe-unified:has(.ws-station) .ck-top {left:20px;top:62px!important}
+  .os-shell[data-place=universe]:has(.ws-station) .os-brand {visibility:hidden}
+  .os-shell[data-place=universe]:has(.ws-station) .ck-top {top:15px!important}
+  html[data-os-work=deck] .os-shell[data-place=universe] .bridge__deck {display:none}
+  html[data-os-work=deck] .os-shell[data-place=universe] .bridge__pill {visibility:visible;pointer-events:auto}
+  html[data-os-work] .os-shell[data-place=universe] .bridge__body {background:linear-gradient(transparent,#101529bd)}
+  .os-shell[data-place=universe] .bridge__field-card button {min-width:64px;min-height:40px!important}
+  .os-shell[data-place=universe] .bridge__field-card button[data-primary] {border-color:#94cbbc}
+  .bridge__curve-control strong {max-width:100%}
+  .bridge-rail .bridge__app:is(:hover,:focus-visible) .bridge__app-icon {background:#ffffff22}
+  .os-shell[data-place=universe] .bridge__curve-control svg:last-child {display:none}
+  @media(max-width:1279px) {
+    html[data-dock='c'] .os-root {--row:42px}
+    .os-shell[data-place=universe] .bridge__field-card button {padding:4px 9px}
+  }
+  .ck-sys:has(.ck-sys__identity) .ck-sys__orbit ellipse {stroke:#fffcf67a}
+  html[data-dock='c'] .ck-sys.ck-sys--big .ck-planet > .glass-orb {filter:brightness(1.13) saturate(1.23) drop-shadow(0 10px 10px #352a5042)}
+  html[data-dock='c'] .ck-sys.ck-sys--big .ck-planet b.ck-planet__label {
+    color:white;background:#2c263ebb;box-shadow:0 2px 6px #37203217;padding:6px 12px;
+    font:550 clamp(13px,1vw,17px)/1.28 var(--br-font);letter-spacing:0;
+  }
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge__body {height:var(--face); --line:#f9ecdf29; --ink:#fff9f4; --muted:#d0d4e4}
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge__body :is(.bridge__hull,.bridge__day) {inset:0;height:100%;width:100%;filter:none}
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge__body :is(.bridge__plate,.bridge__water,.bridge__light,.bridge__beam,.bridge__aura,.bridge__mora-reflect,.bridge__duplicate-control,.bridge__legacy,.bridge__now i) {display:none}
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge__body::after,.os-shell:is([data-place='home'],[data-place='universe']) .bridge__deck::before {display:none}
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge__hull {--dw-top:#49405d;--dw-mid:#282942;--dw-bot:#141c2c;--dw-rim-hi:#ffeedb;--dw-rim:#fbceaa}
+  .os-shell:is([data-place='home'],[data-place='universe']) #bridge-glass stop:first-child {stop-opacity:.85}
+  .os-shell:is([data-place='home'],[data-place='universe']) #bridge-glass stop:nth-child(2) {stop-opacity:.94}
+  .os-shell:is([data-place='home'],[data-place='universe']) #bridge-glass stop:last-child {stop-opacity:1}
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge__hull path:last-child {display:block;stroke-width:1.6;stroke-opacity:1}
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge__day .bridge__now {width:7px!important;height:7px!important;min-height:0!important;min-width:0!important;pointer-events:none;animation:none}
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge__curve-controls {display:contents}
+  .bridge__curve-control {
+    display:flex;align-items:center;gap:12px;position:absolute;top:8%;max-width:26%;text-align:left;
+    padding:4px 10px;min-height:44px;background:none;border:0;border-radius:12px;color:var(--ink);pointer-events:auto;
+  }
+  .bridge__curve-control--schedule {left:2%}
+  .bridge__curve-control--focus {right:2%}
+  .bridge__curve-control svg {flex:none;color:#ffd9bc}
+  .bridge__curve-control span {min-width:0}
+  .bridge__curve-control small {display:block;font:600 10px/1.5 var(--br-font);text-transform:uppercase;letter-spacing:.14em;color:#ffddc3}
+  .bridge__curve-control strong {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:540 clamp(13px,1vw,17px)/1.45 var(--br-font)}
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge__deck {
+    inset:auto 10% var(--foot);height:calc(3 * var(--row) + 44px);
+    display:grid;grid-template-columns: minmax(0,1fr) 25% minmax(0,1fr);grid-template-rows:1fr;gap:2.6vw;align-items:start;
+  }
+  .cockpit-module {display:block;min-width:0;color:var(--ink);pointer-events:auto;grid-area:1/1}
+  .cockpit-module--today {grid-area:1/3}
+  .cockpit-module h2,.cockpit-queue {margin:0;padding:0;list-style:none}
+  .cockpit-module button {
+    display:flex;align-items:center;gap:10px;padding:0 7px;min-height:var(--row);width:100%;border:0;
+    border-radius:8px;background:transparent;color:inherit;text-align:left;font:480 clamp(14px,1.09vw,18px)/1.27 var(--br-font)
+  }
+  .cockpit-module h2 button {min-height:44px;font-weight:610;font-size:clamp(17px,1.33vw,23px)}
+  .cockpit-module h2 button > svg:first-child {color:#b4e7da}
+  .cockpit-module h2 small {font-size:clamp(12px,.9vw,15px);font-weight:450;color:var(--muted)}
+  .cockpit-module button svg:last-child {margin-left:auto;opacity:.65;flex:none}
+  .cockpit-module button span {display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+  .cockpit-module p,.cockpit-module__feed {font:450 12px/1.3 var(--br-font);color:var(--muted);padding:4px 7px}
+  .cockpit-module__feed {display:block}
+  .os-root:has(.os-preview-banner) .cockpit-module[data-feed=preview] .cockpit-module__feed {display:none}
+  .cockpit-module__feed {font-size:11px}
+  .bridge__deck:has(.cockpit-module:not([data-feed=preview])) .cockpit-module__feed,
+  .os-root:not(:has(.os-preview-banner)) .cockpit-module__feed {position:static;align-self:center;white-space:nowrap;margin-left:auto}
+  .cockpit-module h2 {display:flex;align-items:center}
+  .cockpit-module h2 button {width:auto;flex:1}
+  .cockpit-module h2 .cockpit-module__feed {font-weight:450;font-size:11px;white-space:normal;max-width:35%;text-align:right}
+  .os-shell[data-place=universe] .cockpit-module h2 button {width:100%}
+  .cockpit-queue {
+    max-height:calc(3 * var(--row));
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+    scrollbar-color:#c3dfda85 transparent;
+    scroll-snap-type:y proximity;
+  }
+  .cockpit-queue li {border-top:1px solid var(--line);scroll-snap-align:start}
+  .cockpit-queue button:focus-visible {outline:2px solid #b4e7da;outline-offset:-3px}
+  .cockpit-queue li button {min-height:0;height:calc(var(--row) - 1px)}
+  .cockpit-queue i {flex:none;width:7px;height:7px;border-radius:50%}
+  .cockpit-queue i[data-unread=true]{background:#9befda;box-shadow:0 0 9px #88ecce60}
+  .cockpit-queue i[data-late]{width:11px;height:11px;border:1.5px solid #d5dae9}
+  .cockpit-queue i[data-late=true]{border-color:#ffba8d;background:#ffb98755}
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge__heart {grid-area:1/2;align-self:stretch;justify-content:center;min-height:0}
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge__heart > .bridge__field {
+    position:static;align-items:center;justify-content:center;gap:7px;width:100%;min-width:0;max-width:none;
+    padding:0;margin:0;margin-top:auto;margin-bottom:auto;background:none;box-shadow:none;border:0;backdrop-filter:none;
+  }
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge__heart > .bridge__mora:has(.jade-mora) {position:absolute;left:50%;margin:0 0 0 -57px;bottom:calc(100% - 11px);-webkit-box-reflect:unset}
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge__heart .bridge__voice {font:550 clamp(16px,1.33vw,23px)/1.3 var(--br-font);text-wrap:balance;color:var(--ink)}
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge__heart .bridge__facts {display:block;font-size:14px;color:var(--muted);max-width:100%;max-height:40px;overflow:auto;overflow-wrap:anywhere}
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge__field-card button {min-height:40px;font-size:13px;padding:5px 13px;border-radius:24px}
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge__field-card button[data-primary] {color:#15332f;background:#b8eadb}
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge__heart .bridge__ask {position:absolute;top:100%;margin:0;width:100%;left:0}
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge__ask > button {height:44px;border-radius:24px;background:#ffffff0b;border:1px solid #b4e7da6b;font-size:14px}
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge__pill {display:none}
+  .bridge-rail {
+    display:grid;grid-template-columns:repeat(2,58px);gap:6px;position:absolute;left:calc(5% - 62px);
+    bottom:calc(var(--foot) + (3 * var(--row) - 96px)/2);z-index:8;pointer-events:auto
+  }
+  .bridge-rail .bridge__app {width:58px;min-height:58px;margin:0;transform:none;transition:none}
+  .bridge-rail .bridge__app-icon {width:44px;height:44px;border-radius:50%;background:#f6eeff0b;border:0;box-shadow:none}
+  .bridge-rail .bridge__app-name {color:#d7e6df}
+  .bridge-rail .bridge__app[data-active] .bridge__app-icon {background:#d6f1e7;color:#243d39}
+  .bridge-rail .bridge__app[data-active] .bridge__app-name {color:#eaf7f1}
+  .bridge-rail .bridge__app::before {display:none}
+  .os-shell:is([data-place='home'],[data-place='universe']) .cockpit-agents {display:block;position:absolute;right:0;width:10%;bottom:calc(var(--foot) + 3.2dvh);z-index:7;pointer-events:auto}
+  .cockpit-agent {display:flex;flex-direction:column;align-items:center;width:100%;color:var(--ink);background:none;border:none;position:relative;font-size:13px;gap:13px}
+  .cockpit-agent img{position:relative;width:clamp(44px,4vw,70px);height:auto;z-index:1;filter:drop-shadow(0 0 10px #ffd78745)}
+  .cockpit-agent small {display:block;color:var(--muted);font-size:11px}
+  .cockpit-agent__perch{position:absolute;width:85%;left:4%;bottom:31%;color:#eab780;pointer-events:none}
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge__status {bottom:0;height:var(--foot);min-height:0;gap:12px}
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge__status[data-side=left] {left:2.5%}
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge__status[data-side=right] {right:2.5%}
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge__clock {align-items:baseline;gap:10px;flex-direction:row}
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge__clock b {font:450 22px/1.2 var(--br-font);font-variant-numeric:tabular-nums}
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge__clock small {font-size:13px;color:var(--muted)}
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge__clock-source {display:none}
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge-refresh {display:flex}
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge__chip {min-height:40px;color:var(--muted);font-size:12px}
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge :is(button,summary):focus-visible {outline:2px solid #a2f9da;outline-offset:1px}
+  .os-shell:is([data-place='home'],[data-place='universe']) .bridge :is(.cockpit-module button,.bridge__curve-control,.bridge-rail .bridge__app-icon,.bridge__chip):hover,
+  .bridge__curve-control[aria-pressed=true] {background-color:#ffffff18}
+  html[data-os-work] .os-shell:is([data-place='home'],[data-place='universe']) .bridge__body {height:76px}
+  .os-shell[data-place=universe] .bridge__heart .bridge__field-card button {height:40px!important}
+  .os-shell[data-place=universe] .bridge__heart .bridge__ask {top:calc(100% + 3px)}
+  .os-shell[data-place=universe] .bridge__heart .bridge__mora:has(.jade-mora) {bottom:calc(100% - 4px)}
+  .os-shell[data-place=universe] .bridge__heart .bridge__mora:not([data-flying]) > span:first-child {margin:0}
+  html[data-dock='c'] .os-root .ck-sys.ck-sys--big .ck-planet b.ck-planet__label {white-space:normal;overflow-wrap:anywhere;text-wrap:balance;max-width:19vw!important}
+  @media (max-height:740px) {
+    html[data-dock='c'] .os-root .ck-scene--system .ck-sys.ck-sys--big:not(.ck-sys--strip){top:40px!important;bottom:var(--face)!important}
+  }
+  html[data-os-work] .os-shell:is([data-place='home'],[data-place='universe']) :is(.bridge-rail,.cockpit-agents,.bridge__day,.bridge__hull) {display:none}
+  html[data-os-work] .os-shell:is([data-place='home'],[data-place='universe']) .bridge__pill {display:flex;bottom:8px;visibility:hidden;pointer-events:none}
+  html[data-mora-stage] .os-shell:is([data-place='home'],[data-place='universe']) :is(.cockpit-module,.bridge-rail,.cockpit-agents,.bridge__day) {visibility:hidden}
+}
+
+/* The existing calendar pane presents the selected day next to the full month. */
+.os-calendar-layout {flex:1;min-height:0;display:grid;grid-template-columns:1.28fr 1fr;overflow:auto;color:#f5f4ed}
+.os-calendar-layout > div {min-width:0}
+.os-calendar-layout [data-testid=calendar-day] {border-left:1px solid #fff2;padding:16px;overflow:auto}
+.os-calendar-layout [data-testid=calendar-day] > div:nth-child(2) {max-height:none}
+.os-calendar-layout [data-testid=calendar-day] p {overflow:visible;text-overflow:initial;white-space:normal;overflow-wrap:anywhere;line-height:1.4;font-size:14px}
+.os-calendar-layout [data-testid=calendar-day] p + div {font-size:13px;color:#a6e2d3}
+.os-calendar-layout [data-testid=calendar-day] span {font-size:15px}
+.os-calendar-layout button {min-width:36px;min-height:36px}
+.os-calendar-layout button[aria-pressed] {aspect-ratio:auto;min-width:0;align-items:center;justify-content:center;height:clamp(42px,5.7dvh,60px)}
+.os-calendar-layout button[aria-pressed] > span {font-size:14px}
+.os-calendar-layout button[aria-pressed=true] {outline:1px solid #a9e3ce;background:#a9e3ce24}
+.os-calendar-layout :focus-visible {outline:2px solid #b7ffe7;outline-offset:1px}
+[data-pane-id=os-calendar] .pane-control {width:38px;height:38px;color:#f6f1f0}
+[data-pane-id=os-calendar] [data-uv2-cal-status] span {font-size:11px;color:#dbdce3}
+@media(max-width:750px) { .os-calendar-layout {display:block} }
+@media(min-width:1000px) {
+  .os-shell[data-place=post] .os-post-grid .os-list-row {gap:10px;align-items:baseline}
+  .os-shell[data-place=post] .os-post-grid .os-list-row .truncate {white-space:normal;overflow-wrap:anywhere}
+  .os-shell[data-place=post] .os-post-grid .os-list-row > :last-child {flex-shrink:0;max-width:34%;text-align:right}
+  .os-shell[data-place=post] .os-post-grid .os-mail__pane-body {line-height:1.6;white-space:pre-line}
+  .os-shell[data-place=post] .os-post-grid .os-mail__subject {white-space:normal;line-height:1.35}
+  .os-shell[data-place=post] .os-post-grid .os-mail__pane {padding-inline:clamp(15px,1.8vw,40px)}
+  .os-shell[data-place=post] .os-post-grid .os-mail__pane-subject {text-wrap:balance}
+  .os-shell[data-place=post] .os-post-grid .os-mail__row {align-items:start}
+}
+.os-calendar-layout input {min-height:42px;font-size:15px;min-width:0;color:#fff}
+.os-calendar-layout [aria-label="Termin anlegen"]{min-height:42px;color:#b5f7df;font-size:14px}
+.os-calendar-layout [aria-label="Termin entwerfen"] svg{width:18px;height:18px}
+
+@font-face{font-family:Journal;src:url('/fonts/newsreader.woff2') format('woff2');font-display:swap;font-weight:300 800}
+.bridge-next {display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;pointer-events:auto}
+.bridge-next button,.bridge-letter button {
+  display:inline-flex;gap:9px;justify-content:center;align-items:center;
+  font:550 clamp(14px,1vw,17px)/1.2 var(--br-font,sans-serif);border-radius:24px;
+  min-height:42px;padding:5px 16px;cursor:pointer
+}
+.bridge-next button {background:#b4eddf;color:#16332f;margin-top:3px}
+.bridge-next button:hover {background:#eafff8}
+.bridge-next strong {font:550 clamp(17px,1.35vw,23px)/1.12 var(--br-font)}
+.bridge-next small {font-size:clamp(12px,.95vw,16px);color:var(--muted)}
+.bridge-letter {pointer-events:auto;grid-area:1/1;align-self:stretch;display:grid;grid-template-columns:auto 1fr;align-content:center;align-items:center;color:var(--ink);gap:3px 14px;overflow:auto}
+.bridge-letter button {background:none;border:0;color:#a6f2de;justify-self:start;padding:4px 2px}
+.bridge-letter strong {font-size:clamp(14px,1.08vw,19px);font-weight:550}
+.bridge-letter p,.bridge-letter button:last-child {grid-column:1/-1}
+.bridge-letter p {font:450 clamp(14px,1.08vw,19px)/1.46 var(--br-font)}
+.bridge__deck[data-reading] .cockpit-module--post {display:none}
+@media(min-width:1000px) and (min-height:640px) {
+  html[data-dock=c] .os-root[data-look=kosmos] .os-shell[data-place=universe]:has(.case-path) .os-atmo {
+    background:linear-gradient(180deg,#3025418c,#b87b6d06 24%,#ffb96a1c 46%,#20253633 71%), var(--shared-horizon) center 67% / cover no-repeat!important;
+  }
+  html[data-dock=c] .os-root .ck-sys.ck-sys--big .ck-planet b.ck-planet__label{
+    color:#fff9ef;background:linear-gradient(#392c436e,#2c283f9e);backdrop-filter:blur(16px);
+    border:1px solid #fff4e538;letter-spacing:.01em;text-shadow:0 1px 5px #1f113c;
+    font-weight:520;font-size:clamp(14px,1vw,18px);padding:6px 13px
+  }
+  html[data-dock=c] .os-root .ck-sys.ck-sys--big .ck-planet > .glass-orb {
+    filter:brightness(1.09) contrast(1.13) saturate(1.3) drop-shadow(0 11px 15px #47254036)
+  }
+  .os-shell[data-place=universe] .bridge__body .bridge__hull {
+    --dw-top:#423744;--dw-mid:#1e2939;--dw-bot:#101c29;--dw-rim-hi:#ffe7bd
+  }
+  .os-shell[data-place=universe] .bridge__deck .cockpit-module h2 button{letter-spacing:-.02em}
+  .os-shell[data-place=universe] .bridge__deck .cockpit-queue li{border-color:transparent}
+  .os-shell[data-place=universe] .bridge__deck .cockpit-module h2{border-bottom:1px solid var(--line)}
+  .os-shell[data-place=universe] .bridge__deck .cockpit-queue li button {border-radius:7px}
+  .os-shell[data-place=universe] .bridge__deck .cockpit-queue li button svg {opacity:0}
+  .os-shell[data-place=universe] .bridge__deck .cockpit-queue li button:is(:hover,:focus-visible) svg {opacity:1}
+  .os-shell[data-place=universe] .bridge__body .bridge__heart .bridge__ask > button {background:#c9fff412}
+  .os-shell[data-place=universe] .bridge__deck .bridge-next button {min-height:44px}
+  .os-shell[data-place=universe] .bridge-letter button:hover {text-decoration:underline}
+  .os-shell[data-place=universe] .bridge__deck[data-reading] .cockpit-module--post {display:none}
+  .os-shell[data-place=universe] .bridge__deck .bridge-next {gap:6px}
+}
+/* Only the explicit preview relation is highlighted, in place, while reading. */
+@media(min-width:1000px) and (min-height:640px) {
+  .os-shell[data-place=universe] .bridge__deck .cockpit-queue li[data-connected] button {
+    background:#bcf5dc14;color:#c2f6e5;box-shadow:inset 2px 0 #9de0c9
+  }
+  .os-shell[data-place=universe] .bridge__deck .cockpit-queue li[data-connected] button svg:first-child {opacity:1;flex:none}
+}
+/* Orbit of the current selection. The controls stay anchored to the same planet. */
+.ck-sys .ck-sys__identity:has(.case-path),.ck-sys .ck-sys__identity-text:has(.case-path),.case-path{
+  position:absolute;inset:0;width:100%;height:100%;transform:none;padding:0;pointer-events:none;display:block
+}
+.case-path > svg{width:100%;height:100%;fill:none;stroke:#fff8dfc7;stroke-width:1.5;filter:drop-shadow(0 1px 2px #40263455)}
+.case-path path{vector-effect:non-scaling-stroke}
+.case-path .path-stop,.case-path .path-event{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;
+  display:flex;align-items:center;gap:8px;white-space:nowrap;justify-content:center;min-height:44px;
+  color:#292737;font:550 clamp(13px,1vw,17px)/1.2 var(--br-font,system-ui);letter-spacing:0;text-shadow:0 1px 5px #fff3e799;
+  border:none;background:transparent;cursor:pointer}
+.case-path .path-stop{flex-direction:column;top:40%;margin-top:13px}
+.case-path .path-doc{top:42%}
+.path-stop i{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#fffaef78;backdrop-filter:blur(14px);border:1px solid #fff9efc2;box-shadow:0 5px 16px #42214024,inset 0 2px 6px #fff8}
+.case-path .path-task{top:55%;left:50%;margin:0;flex-direction:row;text-align:left;background:#fff9edab;backdrop-filter:blur(19px);border:1px solid #fff9edda;box-shadow:0 6px 25px #3a284122;gap:12px;padding:10px 20px 10px 10px;border-radius:40px;font-size:13px}
+.path-task b{display:block;font:560 clamp(18px,1.43vw,25px)/1.18 var(--br-font,system-ui);letter-spacing:-.025em}
+.path-task i {background:#335851;color:#fff4da;box-shadow:inset 0 1px 4px #fff5}
+.case-path .path-event{top:75%;left:50%;background:#392942a6;text-shadow:none;color:#fffaf0;border-radius:22px;padding:6px 15px;font-size:14px}
+.case-path button:hover i,.path-stop:focus-visible i{outline:2px solid #fff7db;outline-offset:3px}
+.case-path button.path-event:hover{background:#33243bde}
+html[data-dock=c] .os-root .ck-sys.ck-sys--big [data-context=true].ck-planet b.ck-planet__label{background:#dceee4;color:#183932;text-shadow:none}
+.ck-planet[data-context] .glass-orb{outline:1.5px solid #fff8eb;outline-offset:6px;border-radius:50%}
+@media(min-width:1000px) and (min-height:640px) {
+  html[data-dock=c] .os-root .ck-scene--system .ck-sys.ck-sys--big:not(.ck-sys--strip){inset:64px 4% calc(var(--face) + 10px) 7%!important}
+  .os-shell[data-place=universe] .bridge__body .bridge-rail{
+    position:fixed;inset:calc(47dvh - 60px) auto auto 18px;transform:translateY(-50%);
+    display:flex;flex-direction:column;border-radius:32px;padding:6px;gap:clamp(2px,.55vh,8px);
+    background:linear-gradient(180deg,#30213766,#20304499);backdrop-filter:blur(18px);border:1px solid #fff5;box-shadow:0 10px 40px #33304824
+  }
+  .os-shell[data-place=universe] .bridge-rail .bridge__app .bridge__app-icon {border-radius:50%;background:none;border:none;color:white}
+  .os-shell[data-place=universe] .bridge-rail .bridge__app[data-active] .bridge__app-icon{color:#243d39;background:#d6f1e7}
+  .os-shell[data-place=universe] .bridge-rail .bridge__app-name {color:#efe6d6}
+  .os-shell[data-place=universe] .bridge-rail .bridge__app[data-active] .bridge__app-name {color:#f6efe2}
+  .os-shell[data-place=universe] .bridge-rail .bridge__app:is(:hover,:focus-visible) .bridge__app-icon {background:#fff3}
+  .bridge-rail .bridge__app:hover::before,.bridge-rail .bridge__app:focus-visible::before {display:block;position:absolute;top:50%;left:115%;bottom:auto;transform:translateY(-50%);padding:7px 12px;color:#fff8ed;background:#24283df5;font-size:14px;border-radius:18px;content:attr(data-tip);white-space:nowrap}
+  .os-shell[data-place=universe] .bridge__body .bridge__hull{--dw-top:#806785;--dw-mid:#3c3854;--dw-bot:#152638;--dw-rim-hi:#ffebb9}
+  .os-shell[data-place=universe] .bridge__body .bridge__deck{
+    left:6%;right:9%;grid-template-columns:37% 23% 34%;gap:3%;grid-template-rows:minmax(0,1fr)
+  }
+  .os-shell[data-place=universe] .bridge__body .cockpit-module h2 {border:0}
+  .os-shell[data-place=universe] .bridge__body .cockpit-module h2 button {font-size:clamp(20px,1.6vw,29px);font-weight:500;gap:10px}
+  .os-shell[data-place=universe] .bridge__body .cockpit-module h2 small {margin-left:auto;font-size:clamp(13px,1vw,18px);color:#bfefdf}
+  .os-shell[data-place=universe] .bridge__body .cockpit-module h2 button svg:last-child{margin-left:0}
+  .os-shell[data-place=universe] .bridge__body .cockpit-module--post {transform:translateY(-.6dvh)}
+  .os-shell[data-place=universe] .bridge__body .cockpit-module--today {transform:translateY(1dvh)}
+  .os-shell[data-place=universe] .bridge__deck .cockpit-queue li{border-top:1px solid #fef6e623}
+  .os-shell[data-place=universe] .bridge__deck .cockpit-module--post li:nth-child(2){margin-left:4%}
+  .os-shell[data-place=universe] .bridge__deck .cockpit-module--post li:nth-child(3){margin-left:9%}
+  .os-shell[data-place=universe] .bridge__deck .cockpit-module--today li:nth-child(1){margin-left:6%}
+  .os-shell[data-place=universe] .bridge__deck .cockpit-module--today li:nth-child(2){margin-left:3%}
+  .os-shell[data-place=universe] .bridge__body .bridge__heart {transform:translateX(4.5%)}
+  .os-shell[data-place=universe] .bridge__body .bridge__heart .bridge__ask {width:140%;left:-20%}
+  .os-shell[data-place=universe] .bridge__body .bridge__heart .bridge__ask button{background:#15253596;border-color:#fff4}
+  .os-shell[data-place=universe] .bridge__body .bridge-next small {letter-spacing:.13em;text-transform:uppercase;font-size:11px;color:#ffddb4}
+  .os-shell[data-place=universe] .bridge__body .bridge-next strong {font:480 clamp(19px,1.65vw,31px)/1.08 Journal,serif;margin:4px 0}
+  .os-shell[data-place=universe] .bridge__body .bridge-next button {background:#c9f3df;min-height:41px;padding:5px 15px}
+  .os-shell[data-place=universe] .bridge__body .bridge__curve-control{top:5%}
+  .os-shell[data-place=universe] .bridge__body .cockpit-agents{width:9%;bottom:calc(var(--foot) + 1.7dvh)}
+  .os-shell[data-place=universe] .bridge__body .cockpit-agent img{width:clamp(43px,3.8vw,72px)}
+  .os-shell[data-place=universe] .bridge__body .cockpit-agent__perch{width:92%;bottom:34%;left:0}
+  html[data-os-work] .os-shell[data-place=universe] .bridge__body .bridge-rail,html[data-mora-stage] .os-shell[data-place=universe] .bridge__body .bridge-rail{display:none}
+  .bridge__body[data-guide] .bridge__mora[data-flying]{pointer-events:auto;cursor:pointer;animation:none}
+}
+.case-path .path-source{top:33%}
+.case-path .path-doc{top:34%}
+.case-path .path-task{top:58%}
+.case-path .path-event{top:79%}
+.case-path [data-source-anchor]{position:absolute;width:4px;height:4px;left:50%;top:-38px}
+@media(min-width:1000px) and (min-height:640px) {
+  .os-shell[data-place=universe] .bridge__body .cockpit-module--today{transform:none}
+  .os-shell[data-place=universe] .bridge__body .bridge__heart{transform:translateX(-1%)}
+  .os-shell[data-place=universe] .bridge__body .bridge__deck{grid-template-columns:37% 23% 34%;bottom:calc(var(--foot) + 2px)}
+  .os-shell[data-place=universe] .bridge__body .bridge__deck[data-reading] .cockpit-module--today li:not([data-connected]){opacity:.79}
+  .os-shell[data-place=universe] .bridge__body .bridge__deck .cockpit-module--today li[data-connected] button {color:#b8ffe6}
+  .os-shell[data-place=universe] .bridge__body .cockpit-queue li button {line-height:1.24}
+  .os-shell[data-place=universe] .bridge__body .bridge__mark,.os-shell[data-place=universe] .bridge__body .bridge__now {z-index:2}
+  .os-shell[data-place=universe] .bridge__body .bridge__day :is(.bridge__mark,.bridge__now){translate:0 -14px}
+  .os-shell[data-place=universe] .bridge__body .bridge-rail .bridge__badge {display:inline-block}
+  .os-shell[data-place=universe] .bridge__body .bridge__day .bridge__curve-control{top:5%;max-width:29%}
+  .os-shell[data-place=universe] .bridge__body .bridge__curve-control--schedule{left:4%}
+  .os-shell[data-place=universe] .bridge__body .bridge__curve-control--focus{right:4%}
+  .os-shell[data-place=universe] .bridge__body .bridge__deck[data-reading] .cockpit-module--today{transform:translateY(-3px)}
+  .os-shell[data-place=universe] .bridge__body .bridge__deck[data-reading] .bridge-letter{align-content:start}
+  .os-shell[data-place=universe] .bridge__body .bridge__deck[data-reading] .bridge-letter strong{color:#fff3dc}
+  .os-shell[data-place=universe] .bridge__body .bridge__deck[data-reading] .bridge-letter p{font-size:clamp(14px,1.12vw,20px)}
+}
+@media(min-width:1000px) and (min-height:640px) {
+  .os-shell[data-place=universe] .bridge__body .bridge__deck{grid-template-columns:37% 35% 22%}
+  .os-shell[data-place=universe] .bridge__body .bridge__deck .cockpit-module--today{grid-area:1/2;transform:translateY(.7dvh)}
+  .os-shell[data-place=universe] .bridge__body .bridge__deck .bridge__heart{grid-area:1/3;transform:none}
+  /* Heart starts at 6vw + 78% of the 85vw deck. Keep Jade and input at screen centre. */
+  .os-shell[data-place=universe] .bridge__body .bridge__heart > .bridge__mora:has(.jade-mora){left:-22.3vw}
+  .os-shell[data-place=universe] .bridge__body .bridge__heart .bridge__ask{left:-37.3vw;width:30vw}
+}
+@media(min-width:1000px) and (min-height:640px) and (pointer:coarse) {
+  /* 44px touch target and one pixel for the dividing line. */
+  html[data-dock='c'] .os-root {--row:clamp(45px,4.9dvh,54px)}
+}
+
+/* Quiet deck. Three visible rows remain independently scrollable. */
+@media(min-width:1000px) and (min-height:640px) {
+  html[data-dock='c'] .os-root {
+    --row:clamp(39px,4.35dvh,48px);
+    --foot:clamp(48px,5.6dvh,62px);
+    --face:calc(3 * var(--row) + var(--foot) + 99px);
+  }
+  .os-shell[data-place=universe] .bridge__body .cockpit-module h2 button{font-size:clamp(16px,1.18vw,21px)}
+  .os-shell[data-place=universe] .bridge__body .cockpit-module h2 small{font-size:clamp(12px,.85vw,15px)}
+  .os-shell[data-place=universe] .bridge__body .cockpit-queue li button{font-size:clamp(13px,.94vw,16px);border-radius:50% / 25%}
+  .os-shell[data-place=universe] .bridge__body .bridge-next strong{font-size:clamp(18px,1.36vw,24px)}
+  .os-shell[data-place=universe] .bridge__body .bridge-next button{border-radius:52% 48% 49% 51% / 48% 55% 45% 52%}
+  .os-shell[data-place=universe] .bridge__deck .cockpit-queue li{border-color:#fff8ee14}
+  .os-shell[data-place=universe] .bridge__body .bridge__curve-control{border-radius:50%;top:6%}
+  .case-path .path-stop{scale:.86}
+  .case-path svg{opacity:.68}
+  .bridge__mora [data-testid=mora-mark]{scale:.76;transition:scale .32s ease,opacity .32s ease}
+  .bridge__mora[data-presence=quiet] [data-testid=mora-mark]{scale:.59;opacity:.76}
+  .bridge__mora[data-presence=attentive] [data-testid=mora-mark]{scale:.87}
+  .bridge__mora[data-presence=travelling] [data-testid=mora-mark]{scale:.93}
+  .bridge__mora[data-presence=present] [data-testid=mora-mark]::after {
+    content:'';position:absolute;inset:auto 15% 11%;height:7%;border-radius:50%;pointer-events:none;
+    background:radial-gradient(ellipse,#bcffe870,transparent 71%);box-shadow:0 0 15px #8affe521;
+  }
+}
+@media(min-width:1000px) and (min-height:640px) and (pointer:coarse){
+  html[data-dock='c'] .os-root {--row:45px}
+}
+
+@media(min-width:1000px) and (min-height:640px) {
+  html[data-os-work=deck] .os-shell[data-place=universe] .bridge__deck{display:grid}
+  html[data-os-work=deck] .bridge__deck :is(.cockpit-module,.bridge-letter,.bridge__field > :not(.bridge__ask)){display:none!important}
+  html[data-os-work=deck] .bridge__heart :is(.bridge__field,.bridge__ask){
+    opacity:1!important;visibility:visible!important;transform:none!important;pointer-events:auto!important
+  }
+  html[data-os-work=deck] .os-root .os-shell[data-place=universe] .bridge__body .bridge__deck,
+  html[data-os-work=deck] .os-root .os-shell[data-place=universe] .bridge__body .bridge__deck .bridge__heart{opacity:1!important;visibility:visible!important}
+  html[data-os-work=deck] .os-root .os-shell[data-place=universe] .bridge__body .bridge__deck .bridge__heart .bridge__ask{
+    position:fixed;inset:auto auto 8px 50%!important;width:clamp(345px,33vw,540px)!important;height:52px;translate:-50% 0
+  }
+  html[data-os-work=deck] .ck-universe-unified .ck-scene--planet .mora-anchor--planet{
+    position:fixed;left:calc(50% - clamp(172.5px,16.5vw,270px) - 102px)!important;
+    top:calc(100dvh - 95px)!important
+  }
+  html[data-os-work=deck] .bridge__pill{display:none!important}
+  .ws-station .ws-day-list{max-height:clamp(160px,42dvh,520px)}
+  .ws-station .ws-day-list button small{max-width:clamp(150px,17vw,232px)}
+}
+
+/* ── Visual polish pass (2026-12-20) ─────────────────────────────────────────
+   1. Werkstatt/Home: the rail used to collapse into a 2×4 grid in the bottom-left
+      corner and sat on top of the "Kalender" control. Desktop now gets the same
+      floating vertical rail as Universe.
+   2. Werkstatt/Home planet labels were thin light text on the pink sky (barely
+      readable). They now use the Universe glass pill.
+   3. The local-preview note is a slim tag on the very top edge, so it no longer
+      covers room tabs, the room title plaque or the task-sheet tag.
+   4. MÔRA stage: long work contexts wrap evenly instead of leaving one word alone.
+   5. In a workroom the floating MÔRA orb hung half below the screen edge; the
+      work dock already carries MÔRA, so the orb steps back there. */
+@media (min-width:1000px) and (min-height:640px) {
+  .os-shell[data-place=home] .bridge__body .bridge-rail{
+    position:fixed;inset:calc(47dvh - 60px) auto auto 18px;transform:translateY(-50%);
+    display:flex;flex-direction:column;border-radius:32px;padding:6px;gap:clamp(2px,.55vh,8px);
+    background:linear-gradient(180deg,#30213766,#20304499);backdrop-filter:blur(18px);border:1px solid #fff5;box-shadow:0 10px 40px #33304824
+  }
+  .os-shell[data-place=home] .bridge-rail .bridge__app .bridge__app-icon {border-radius:50%;background:none;border:none;color:white}
+  .os-shell[data-place=home] .bridge-rail .bridge__app[data-active] .bridge__app-icon{color:#243d39;background:#d6f1e7}
+  .os-shell[data-place=home] .bridge-rail .bridge__app-name {color:#efe6d6}
+  .os-shell[data-place=home] .bridge-rail .bridge__app:is(:hover,:focus-visible) .bridge__app-icon {background:#fff3}
+  .os-shell[data-place=home] .bridge__body .bridge-rail .bridge__badge {display:inline-block}
+  html[data-os-work] .os-shell[data-place=home] .bridge__body .bridge-rail,html[data-mora-stage] .os-shell[data-place=home] .bridge__body .bridge-rail{display:none}
+}
+html[data-dock=c] .os-root .os-shell[data-place=home] .ck-sys--compact .ck-planet b{
+  color:#fff9ef;background:linear-gradient(#392c436e,#2c283f9e);backdrop-filter:blur(16px);
+  border:1px solid #fff4e538;border-radius:999px;padding:5px 12px;opacity:1;white-space:nowrap;
+  font-weight:540;font-size:clamp(13px,.9vw,16px);letter-spacing:.01em;text-shadow:0 1px 5px #1f113c
+}
+html[data-dock='c'] .os-root .os-preview-banner{
+  top:0;padding:2px 12px;border-radius:0 0 10px 10px;font:500 10.5px/16px var(--br-font);
+  background:#1d1826b3;color:#f3e8dccc;letter-spacing:.02em
+}
+.mora-stage__question{text-wrap:balance}
+html[data-os-work]:not([data-mora-stage]):has([data-testid=wk-dock]) .os-shell .bridge__mora{visibility:hidden!important;pointer-events:none}
+
+/* ── Glaskugel-Garderobe (lib/mora/orbWardrobe.ts) ───────────────────────────
+   Licht tönt Kugel und Schein, Ring legt einen Orbit/Lichtkranz um sie, Begleiter umkreisen sie.
+   Alles relativ zu --orb (Größe der Kugel), damit Zeichen, Dock und Bühne gleich aussehen. */
+.jade-mora{--orb-glow:rgba(130,230,190,.42);--orb-ring:#d8fff0}
+.jade-mora[data-light=bernstein]{--orb-glow:rgba(255,196,110,.45);--orb-ring:#ffe3b0}
+.jade-mora[data-light=bernstein] img{filter:hue-rotate(-92deg) saturate(1.35) brightness(1.06) drop-shadow(0 14px 22px rgba(0,0,0,.4))}
+.jade-mora[data-light=mond]{--orb-glow:rgba(220,228,240,.42);--orb-ring:#f2f5ff}
+.jade-mora[data-light=mond] img{filter:saturate(.12) brightness(1.18) contrast(1.05) drop-shadow(0 14px 22px rgba(0,0,0,.4))}
+.jade-mora[data-light=rose]{--orb-glow:rgba(255,170,200,.42);--orb-ring:#ffe0ec}
+.jade-mora[data-light=rose] img{filter:hue-rotate(178deg) saturate(.95) brightness(1.08) drop-shadow(0 14px 22px rgba(0,0,0,.4))}
+.jade-mora[data-light=nordlicht]{--orb-glow:rgba(110,230,240,.45);--orb-ring:#c8fbff}
+.jade-mora[data-light=nordlicht] img{filter:hue-rotate(38deg) saturate(1.45) drop-shadow(0 14px 22px rgba(0,0,0,.4))}
+.jade-mora:not([data-light=jade]) .jade-mora__glow{background:radial-gradient(closest-side,var(--orb-glow),transparent)!important}
+
+.jade-mora__ring{position:absolute;left:50%;top:52%;width:150%;height:38%;translate:-50% -50%;rotate:-14deg;border-radius:50%;pointer-events:none;
+  border:max(1px,calc(var(--orb,100px) * .018)) solid var(--orb-ring);box-shadow:0 0 calc(var(--orb,100px) * .08) var(--orb-glow);opacity:.85}
+.jade-mora__ring--back{z-index:0;clip-path:inset(0 0 50% 0)}
+.jade-mora__ring--front{z-index:2;clip-path:inset(50% 0 0 0)}
+.jade-mora[data-ring=doppel] .jade-mora__ring::after{content:'';position:absolute;inset:-22% 12%;border-radius:50%;border:inherit;rotate:28deg;opacity:.7}
+.jade-mora[data-ring=halo] .jade-mora__ring--back{display:none}
+.jade-mora[data-ring=halo] .jade-mora__ring--front{clip-path:none;top:2%;width:62%;height:16%;rotate:0deg;z-index:2;
+  border-width:max(1.5px,calc(var(--orb,100px) * .026));box-shadow:0 0 calc(var(--orb,100px) * .1) var(--orb-glow),inset 0 0 calc(var(--orb,100px) * .05) var(--orb-glow);animation:orb-halo 5s ease-in-out infinite}
+@keyframes orb-halo{50%{translate:-50% -62%}}
+
+.jade-mora__companions{position:absolute;inset:0;z-index:3;pointer-events:none}
+.jade-mora__companions i{position:absolute;left:50%;top:50%;border-radius:50%}
+.jade-mora[data-companion=mond] .jade-mora__companions i{width:18%;height:18%;margin:-9% 0 0 -9%;
+  background:radial-gradient(circle at 35% 30%,#fffdf6,#d9d4c8 55%,#8f8a80);box-shadow:0 0 calc(var(--orb,100px) * .06) #fff6;animation:orb-moon 9s linear infinite}
+@keyframes orb-moon{from{transform:rotate(0deg) translateX(calc(var(--orb,100px) * .72)) rotate(0deg) scale(1)}
+  25%{transform:rotate(90deg) translateX(calc(var(--orb,100px) * .72)) rotate(-90deg) scale(1.08)}
+  75%{transform:rotate(270deg) translateX(calc(var(--orb,100px) * .72)) rotate(-270deg) scale(.82)}
+  to{transform:rotate(360deg) translateX(calc(var(--orb,100px) * .72)) rotate(-360deg) scale(1)}}
+.jade-mora[data-companion=funken] .jade-mora__companions i{width:6%;height:6%;margin:-3% 0 0 -3%;background:#fff6d6;
+  box-shadow:0 0 calc(var(--orb,100px) * .06) calc(var(--orb,100px) * .02) #ffe39a;
+  animation:orb-spark calc(5s + var(--i) * 1.7s) linear infinite;animation-delay:calc(var(--i) * -1.9s)}
+@keyframes orb-spark{from{transform:rotate(0deg) translateX(calc(var(--orb,100px) * .64)) translateY(0)}
+  50%{transform:rotate(180deg) translateX(calc(var(--orb,100px) * .58)) translateY(calc(var(--orb,100px) * -.06));opacity:.55}
+  to{transform:rotate(360deg) translateX(calc(var(--orb,100px) * .64)) translateY(0)}}
+.jade-mora[data-companion=schnee] .jade-mora__companions{overflow:hidden;inset:-30% -25% -10%;border-radius:50%}
+.jade-mora[data-companion=schnee] .jade-mora__companions i{width:3.2%;height:3.2%;top:0;background:#fff;opacity:.9;box-shadow:0 0 4px #fff;
+  left:calc(8% + var(--i) * 13%);animation:orb-snow calc(4.2s + var(--i) * .45s) linear infinite;animation-delay:calc(var(--i) * -.83s)}
+@keyframes orb-snow{from{transform:translate(0,-10%)}50%{transform:translate(calc(var(--orb,100px) * .05),calc(var(--orb,100px) * .6))}to{transform:translate(0,calc(var(--orb,100px) * 1.25));opacity:0}}
+.bridge__mora:has(.jade-mora[data-ring]:not([data-ring=none])) { overflow: visible; }

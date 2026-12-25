@@ -12,7 +12,7 @@ jest.mock('@/lib/api/http', () => ({ coreGet: jest.fn(), coreRequest: jest.fn() 
 jest.mock('@/lib/api/filesClient', () => ({ listCompanyFiles: jest.fn().mockResolvedValue([]) }));
 jest.mock('@/lib/lea/dayStore', () => {
   const state = { phases: {}, loadCompany: jest.fn().mockResolvedValue(undefined) };
-  return { useDayStore: (select: (value: typeof state) => unknown) => select(state) };
+  return { useDayStore: (select: (value: typeof state) => unknown) => select(state), readDayShared: jest.fn() };
 });
 const request = coreRequest as jest.Mock;
 const get = coreGet as jest.Mock;
@@ -117,11 +117,18 @@ it('does not reuse an old principal’s pending response in the same company', a
   expect(result.current.events.map(event => event.id)).toEqual(['event-new-reader']);
 });
 
-it('uses the selected demo company rather than the session or navigation company', async () => {
+it('reads the selected demo world without querying real calendar sources, then resumes the session calendar', async () => {
   useDemoStore.setState({ demoCompanyId: 'demo' });
-  request.mockResolvedValue(snapshot('reader', 'demo'));
   const { result } = renderHook(() => useWorld(), { wrapper });
   await waitFor(() => expect(result.current.loading).toBe(false));
   expect(result.current.companyId).toBe('demo');
-  expect(request.mock.calls[0][0]).toContain('company_id=demo');
+  expect(get.mock.calls.some(([path]) => path === '/v3/tree?company_id=demo')).toBe(true);
+  expect(get.mock.calls.some(([path]) => path === '/v3/tasks?company_id=demo')).toBe(true);
+  expect(request).not.toHaveBeenCalled();
+  expect(result.current.events).toEqual([]);
+  expect(result.current.calendarUnavailable).toBe(true);
+  act(() => useDemoStore.setState({ demoCompanyId: null }));
+  await waitFor(() => expect(result.current.calendar?.complete).toBe(true));
+  expect(result.current.companyId).toBe('company');
+  expect(request.mock.calls[0][0]).toContain('company_id=company');
 });

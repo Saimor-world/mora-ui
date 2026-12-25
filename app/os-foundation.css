@@ -1,0 +1,239 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   SAIMÔR OS · Fundament (Block 1, 2026-12-20)
+
+   Neue Flächen werden NUR noch hier hinein gebaut, in Kaskaden-Ebenen statt
+   mit !important:
+
+     @layer os.tokens   Farben, Schriften, Radien, Abstände (eine Quelle)
+     @layer os.surface  neu gebaute Flächen (CommandDeck, …)
+
+   Wichtig: CSS außerhalb einer Ebene (das gesamte Alt-CSS) gewinnt immer gegen
+   Ebenen-CSS. Neue Flächen benutzen deshalb eigene Klassennamen (z. B. .cdeck)
+   und werden von Alt-Regeln nicht getroffen. Alt-CSS wird flächenweise
+   abgetragen, wenn die jeweilige Fläche neu gebaut ist (Goks Antwort 6).
+
+   Licht: tagsüber (flow, build) helle, warme Welt; abends und nachts
+   (lounge, night) Pflaume-Nachtblau. Formen bleiben organisch: Kiesel,
+   Linsen und Pillen, keine kantigen Rechtecke.
+   ───────────────────────────────────────────────────────────────────────── */
+
+@layer os.tokens, os.surface;
+
+@layer os.tokens {
+  :root {
+    --sa-font-display: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
+    --sa-font-mono: 'Space Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+    --sa-font-body: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+
+    /* Marke (saimor.world) */
+    --sa-cream: #fff4e8;
+    --sa-peach: #ffbb9f;
+    --sa-peach-deep: #c8684a;
+    --sa-plum: #2a1830;
+    --sa-plum-deep: #170d1c;
+    --sa-jade: #7fe0b8;
+    --sa-jade-deep: #1f7a5c;
+    --sa-amber: #f2c06a;
+
+    /* Formen: organisch */
+    --sa-r-pebble: 28px;
+    --sa-r-soft: 20px;
+    --sa-r-pill: 999px;
+    --sa-lens: 140px 140px 56px 56px / 72px 72px 56px 56px;
+
+    /* Abstände (8er-Raster) */
+    --sa-s1: 4px; --sa-s2: 8px; --sa-s3: 12px; --sa-s4: 16px; --sa-s5: 24px; --sa-s6: 32px;
+
+    --sa-ease: cubic-bezier(.22,.8,.24,1);
+
+    /* Tag (Standard): warmes, helles Glas */
+    --sa-glass: rgba(255, 247, 238, .62);
+    --sa-glass-strong: rgba(255, 249, 243, .86);
+    --sa-glass-quiet: rgba(255, 247, 238, .38);
+    --sa-glass-edge: rgba(255, 255, 255, .7);
+    --sa-ink: #3b2630;
+    --sa-ink-soft: #7d5f66;
+    --sa-ink-faint: #a88b8f;
+    --sa-line: rgba(122, 72, 72, .14);
+    --sa-accent: var(--sa-peach-deep);
+    --sa-accent-soft: rgba(224, 122, 95, .14);
+    --sa-shadow: 0 18px 50px -22px rgba(92, 40, 52, .45), 0 2px 8px -4px rgba(92, 40, 52, .18);
+    --sa-blur: blur(22px) saturate(150%);
+  }
+
+  .os-root[data-phase='lounge'], .os-root[data-phase='night'] {
+    --sa-glass: rgba(42, 24, 48, .58);
+    --sa-glass-strong: rgba(36, 20, 42, .84);
+    --sa-glass-quiet: rgba(42, 24, 48, .34);
+    --sa-glass-edge: rgba(255, 220, 200, .16);
+    --sa-ink: var(--sa-cream);
+    --sa-ink-soft: rgba(255, 244, 232, .7);
+    --sa-ink-faint: rgba(255, 244, 232, .46);
+    --sa-line: rgba(255, 220, 200, .12);
+    --sa-accent: var(--sa-peach);
+    --sa-accent-soft: rgba(255, 187, 159, .14);
+    --sa-shadow: 0 22px 60px -24px rgba(0, 0, 0, .7), 0 2px 10px -4px rgba(0, 0, 0, .4);
+  }
+}
+
+/* ── Übergang zum Alt-CSS (ohne Ebene, damit es gegen Alt-Regeln gewinnt) ──
+   Nur so viel wie nötig; entfällt, wenn die jeweilige Alt-Fläche abgetragen ist. */
+
+/* Die neue Brücke hat keine fliegende MÔRA: die Bühne zeigt ihre eigene Kugel. */
+html[data-dock]:has(.cdeck) .mora-stage .mora-stage__fallback { display: block; }
+
+/* Eine Eingabe: Bei offener Bühne fragt man weiter im Pult; die Bühne zeigt nur Antworten. */
+html[data-dock]:has(.cdeck[data-mode='deck']) .mora-stage .mora-stage__input { display: none; }
+html[data-dock]:has(.cdeck[data-mode='deck']) .mora-stage .mora-stage__answers { max-height: calc(100dvh - var(--os-dock-space, 304px) - 90px); overflow-y: auto; scrollbar-width: none; }
+
+/* Raum: Werkzeuge und App-Pille in einer Reihe (Goks Antwort 2). */
+html[data-dock]:has(.cdeck[data-room]) .wk-dock { bottom: 16px; }
+
+/* Cockpit-Streben verdecken sonst den Schriftzug oben links. */
+
+/* Nacht: dieselbe Erde wie tagsüber, tief abgedunkelt (der alte See-Hintergrund ist abgelöst).
+   .os-root doppelt, damit es gegen die Universe-Sonderregeln im Alt-CSS gewinnt. */
+html[data-dock='c'] .os-root[data-look='kosmos'][data-phase='night'] { --shared-horizon: url('/universe/hero-earthrise.webp'); }
+html[data-dock='c'] .os-root.os-root[data-look='kosmos'][data-phase='night'] .os-shell[data-place] .os-atmo,
+html[data-dock='c'] .os-root.os-root[data-look='kosmos'][data-phase='night'] .os-atmo {
+  filter: saturate(.7) !important;
+  background-blend-mode: normal !important;
+  background:
+    radial-gradient(ellipse 90% 22% at 50% 58%, rgba(120, 170, 255, .16), transparent 70%),
+    linear-gradient(180deg, rgba(3, 4, 18, .97) 0%, rgba(6, 8, 30, .93) 36%, rgba(10, 14, 40, .72) 56%, rgba(6, 8, 26, .7) 78%, rgba(4, 4, 16, .86) 100%),
+    var(--shared-horizon) center 53% / cover no-repeat !important;
+}
+/* Sterne nur im Himmel über der Erdkrümmung. */
+html[data-dock='c'] .os-root[data-look='kosmos'][data-phase='night'] .os-atmo::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(circle at 23px 41px, #fff 0 1.1px, transparent 1.8px),
+    radial-gradient(circle at 141px 97px, rgba(255,236,214,.9) 0 .9px, transparent 1.5px),
+    radial-gradient(circle at 211px 23px, rgba(220,235,255,1) 0 1.4px, transparent 2.2px),
+    radial-gradient(circle at 77px 173px, rgba(255,255,255,.8) 0 .8px, transparent 1.4px),
+    radial-gradient(circle at 183px 151px, rgba(255,255,255,.7) 0 .7px, transparent 1.3px),
+    radial-gradient(circle at 263px 211px, rgba(255,248,230,.9) 0 1px, transparent 1.7px),
+    radial-gradient(circle at 118px 236px, rgba(210,228,255,.8) 0 .8px, transparent 1.4px);
+  background-size: 290px 260px, 413px 371px, 537px 479px, 331px 293px, 619px 557px, 457px 409px, 701px 643px;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 34%, transparent 58%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 34%, transparent 58%);
+  opacity: 1; z-index: -1;
+}
+/* Abend (Lounge): dieselbe Erde im Abendlicht, der Himmel dunkelt nach oben ein. */
+html[data-dock='c'] .os-root.os-root[data-look='kosmos'][data-phase='lounge'] .os-shell[data-place] .os-atmo,
+html[data-dock='c'] .os-root.os-root[data-look='kosmos'][data-phase='lounge'] .os-atmo {
+  filter: saturate(.9) !important;
+  background-blend-mode: normal !important;
+  background:
+    linear-gradient(180deg, rgba(30, 16, 48, .82) 0%, rgba(70, 34, 70, .5) 34%, rgba(255, 140, 90, .14) 54%, rgba(40, 22, 50, .42) 76%, rgba(20, 12, 30, .7) 100%),
+    var(--shared-horizon) center 53% / cover no-repeat !important;
+}
+html[data-dock='c'] .os-root[data-look='kosmos'][data-phase='night'] .os-atmo :is(.os-atmo__living, .os-atmo__base, .os-atmo__motion, .os-atmo__veil) { opacity: 0 !important; }
+html[data-dock='c'] .os-root[data-look='kosmos'][data-phase='night'] .ck-space:not(.ck-universe-unified[data-style='pixel'] .ck-space) { background: none !important; filter: none !important; }
+html[data-dock='c'] .os-root[data-look='kosmos'][data-phase='night'] .ck:not(.ck-universe-unified[data-style='pixel']) { background: transparent !important; }
+html[data-dock='c'] .os-root[data-look='kosmos'][data-phase='night'] :is(.ck-planet b, .wd-planet .wd-name) { text-shadow: 0 1px 5px #120c1e, 0 1px 2px #120c1e; }
+
+/* Cockpit-Rahmen: Kopfzeile und Bedienelemente rücken aus den Scheibenstreben heraus. */
+html[data-dock]:has(.cdeck[data-mode='deck']) .os-root .os-shell__topbar { padding: 10px max(3.4vw, 46px) 0 !important; }
+html[data-dock]:has(.cdeck[data-mode='deck']) .os-root .ck-briefing-wrap { margin-left: max(3.4vw, 46px) !important; }
+
+/* Nachts bleiben die Wegmarken lesbar. */
+.os-root[data-phase='night'] .case-path :is(.path-stop, .path-event) { color: var(--sa-cream) !important; text-shadow: 0 1px 4px #0a0816, 0 0 2px #0a0816; }
+.os-root[data-phase='night'] .case-path .path-stop i { background: rgba(255, 244, 232, .16) !important; border-color: rgba(255, 244, 232, .45) !important; color: var(--sa-cream); }
+
+/* ── Universe im Cockpit: abgestaubt ───────────────────────────────────────── */
+/* Planeten-Puls: wo Aufmerksamkeit liegt, atmet ein Lichtring um die Kugel. */
+html:has(.cdeck[data-mode='deck']) .ck-planet[data-attention] .glass-orb { border-radius: 50%; box-shadow: 0 0 0 calc(var(--attention, 0) * 6px) rgba(255, 187, 159, .22), 0 0 calc(18px + var(--attention, 0) * 30px) rgba(255, 187, 159, calc(.2 + var(--attention, 0) * .35)); animation: sa-attention 3.6s ease-in-out infinite; }
+html:has(.cdeck[data-mode='deck']) .ck-planet[data-thread='on'] .glass-orb { border-radius: 50%; box-shadow: 0 0 0 7px rgba(191, 247, 228, .35), 0 0 46px rgba(127, 224, 184, .75) !important; }
+@keyframes sa-attention { 50% { filter: brightness(1.08) saturate(1.1); } }
+@media (prefers-reduced-motion: reduce) { html .ck-planet[data-attention] .glass-orb { animation: none; } }
+
+/* Planetennamen: leise Schrift statt dunkler Kästen. */
+html[data-dock]:has(.cdeck[data-mode='deck']) .ck-universe-unified .ck-planet .ck-planet__label {
+  background: none !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  padding: 2px 6px !important; font-family: var(--sa-font-display) !important; font-size: 21px !important; font-weight: 500 !important; font-style: italic;
+  letter-spacing: .005em !important; color: #fffaf2 !important; text-shadow: 0 1px 3px rgba(8, 24, 60, .55), 0 0 16px rgba(8, 24, 60, .38) !important;
+}
+html[data-dock]:has(.cdeck[data-tone='night'][data-mode='deck']) .ck-universe-unified .ck-planet .ck-planet__label {
+  color: var(--sa-cream) !important; text-shadow: 0 0 12px rgba(10, 8, 22, .95), 0 1px 3px rgba(10, 8, 22, .9) !important;
+}
+
+/* Den Tagesüberblick zeigt jetzt das Pult selbst. */
+html[data-dock]:has(.cdeck[data-mode='deck']) .ck-universe-unified .ck-briefing-wrap { display: none !important; }
+
+/* Kopfzeile: über der Szene (sonst nicht klickbar) und in Glas statt dunkler Kapseln. */
+html[data-dock] .os-root .os-shell__topbar { position: relative; z-index: 45; }
+/* Die Leiste liegt oben, ist aber nur dort greifbar, wo etwas zu greifen ist: ihre leere Fläche lässt Klicks durch (z. B. auf „Zurück zum Universe“). */
+html[data-dock] .os-root .os-shell__topbar, html[data-dock] .os-root .os-shell__topbar :is(div, span, nav, header) { pointer-events: none; }
+html[data-dock] .os-root .os-shell__topbar :is(button, a, input, select, textarea, label, [role=button], [role=menu], [role=menuitem], [role=dialog], [role=listbox], [role=option], [tabindex]),
+html[data-dock] .os-root .os-shell__topbar :is(button, a, [role=menu], [role=dialog], [role=listbox]) * { pointer-events: auto; } /* über .ck-universe-unified (fixed, z 40), unter der MÔRA-Bühne (z 58) */
+html[data-dock]:has(.cdeck[data-mode='deck']) .os-root .os-shell__topbar :is(button, [role='button']):not(.os-brand) {
+  background: var(--sa-glass) !important; color: var(--sa-ink) !important; border: 1px solid var(--sa-glass-edge) !important;
+  -webkit-backdrop-filter: var(--sa-blur); backdrop-filter: var(--sa-blur); box-shadow: 0 6px 18px -10px rgba(60, 30, 40, .35) !important;
+}
+html[data-dock]:has(.cdeck[data-mode='deck']) .os-root .os-shell__topbar .os-brand { color: var(--sa-ink) !important; opacity: .8; }
+
+/* Der Sommerjournal-Pfad: Glas statt Grau. */
+html[data-dock]:has(.cdeck[data-mode='deck']) .case-path .path-stop i { background: var(--sa-glass) !important; border-color: var(--sa-glass-edge) !important; color: var(--sa-ink) !important; }
+html[data-dock]:has(.cdeck[data-mode='deck']) .case-path .path-stop { color: var(--sa-ink) !important; font-family: var(--sa-font-body); }
+html[data-dock]:has(.cdeck[data-tone='night'][data-mode='deck']) .case-path .path-stop { color: var(--sa-cream) !important; }
+html[data-dock]:has(.cdeck[data-mode='deck']) .case-path button.path-task { background: var(--sa-glass-strong) !important; border: 1px solid var(--sa-glass-edge) !important; color: var(--sa-ink) !important; -webkit-backdrop-filter: var(--sa-blur); backdrop-filter: var(--sa-blur); }
+html[data-dock]:has(.cdeck[data-tone='night'][data-mode='deck']) .case-path .path-task { color: var(--sa-ink) !important; text-shadow: none; }
+
+/* Angepeilter Planet: Kugel hebt sich, Monde zeigen sich, die anderen treten leise zurück. */
+html:has(.cdeck[data-mode='deck']) .ck-planet[data-aimed] .glass-orb { transform: scale(1.08); box-shadow: 0 0 0 2px rgba(255, 246, 236, .85), 0 0 0 9px rgba(255, 187, 159, .28), 0 0 54px rgba(255, 187, 159, .6) !important; }
+html:has(.cdeck[data-mode='deck']) .ck-sys:has(.ck-planet[data-aimed]) .ck-planet:not([data-aimed]) { opacity: .62; transition: opacity .4s; }
+html:has(.cdeck[data-mode='deck']) .ck-daymoons:has(+ .ck-planet[data-aimed]) { opacity: 1; visibility: visible; }
+
+/* Ruhe in der Scheibe: keine Dauer-Striche. Orbitbahnen, Myzel, Journal-Pfad und Lichtfäden sind aus;
+   ein Faden erscheint nur, solange man auf etwas zeigt (data-hot). */
+/* Nur unsichtbar, nicht aus dem Layout: .ck-sys bekommt seine Höhe von der Orbit-Grafik (display:none ließ alle Planeten in eine Zeile oben fallen). */
+html[data-dock]:has(.cdeck[data-mode='deck']) .ck-universe-unified :is(.ck-sys__orbit, .ck-myc, .ck-constellation, .case-path > svg) { visibility: hidden !important; }
+html[data-dock] .cdeck__threads g:not([data-hot]) { display: none; }
+
+/* Journal: Originalmail und Angebot sind keine Dauergäste der Scheibe. Sie erscheinen mit ihrem Pfad,
+   sobald man auf die Journal-Pille zeigt (oder sie per Tastatur erreicht), und bleiben kurz stehen, damit man sie greifen kann. */
+html[data-dock]:has(.cdeck[data-mode='deck']) .ck-universe-unified .case-path :is(.path-source, .path-doc) {
+  opacity: 0; translate: 0 6px; pointer-events: none; transition: opacity .35s ease .5s, translate .35s ease .5s;
+}
+html[data-dock]:has(.cdeck[data-mode='deck']) .ck-universe-unified .case-path:has(:is(.path-task, .path-source, .path-doc):is(:hover, :focus-visible)) :is(.path-source, .path-doc) {
+  opacity: 1; translate: 0 0; pointer-events: auto; transition-delay: 0s;
+}
+html[data-dock]:has(.cdeck[data-mode='deck']) .ck-universe-unified .case-path > svg { opacity: 0; transition: opacity .35s ease .5s; }
+html[data-dock]:has(.cdeck[data-mode='deck']) .ck-universe-unified .case-path:has(:is(.path-task, .path-source, .path-doc):is(:hover, :focus-visible)) > svg { visibility: visible !important; opacity: .7; transition-delay: 0s; }
+
+/* ── Himmel nach Tageszeit (SkyScene) ─────────────────────────────────────
+   Ersetzt die vier festen Phasen-Hintergründe: Himmel, Sonne, Saum und Erde
+   kommen aus der Himmelsuhr und wechseln stetig. Höchste Spezifität, weil das
+   Alt-CSS .os-atmo je Phase mit !important bemalt. */
+html:root .os-root.os-root.os-root.os-root[data-look='kosmos'] .os-atmo.os-atmo.os-atmo {
+  background: #03060f !important; filter: none !important; background-blend-mode: normal !important;
+}
+html:root .os-root.os-root.os-root.os-root[data-look='kosmos'] .os-atmo.os-atmo.os-atmo::after { display: none !important; }
+html:root .os-root.os-root.os-root.os-root[data-look='kosmos'] .os-atmo.os-atmo.os-atmo > :not(.sky) { opacity: 0 !important; }
+.os-atmo > .sky.sky { display: block !important; position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; opacity: 1 !important; }
+.sky > * { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.sky__earth, .sky__lights { object-fit: cover; object-position: 50% 67%; user-select: none; }
+.sky__lights { mix-blend-mode: screen; transition: opacity 1.2s linear; }
+.dsky__milkyway { opacity: calc(var(--sky-stars, 1) * 1) !important; transition: opacity 1.2s linear; }
+
+/* Brücke: tagsüber warmes Elfenbein mit Messing, abends/nachts nimmt das Glas die Himmelsfarbe an. */
+.cdeck[data-mode='deck'] {
+  --cd-face-1: #fbf5ea; --cd-face-2: #f2e8d8; --cd-face-3: #e4d3bb;
+  --cd-alloy-1: #8a6f4f; --cd-alloy-2: #c8a978; --cd-alloy-3: #ead6b0;
+  --cd-rim-hi: #fff6e2; --cd-rim-mid: #cfb488; --cd-seam: rgba(138, 111, 79, .3);
+}
+.cdeck[data-mode='deck'][data-tone='night'] {
+  --cd-face-1: color-mix(in srgb, var(--sky-deck, #151831) 72%, #5a4a40);
+  --cd-face-2: var(--sky-deck, #151831);
+  --cd-face-3: color-mix(in srgb, var(--sky-deck, #151831) 55%, #000);
+  --cd-alloy-1: #14121a; --cd-alloy-2: #3d3542; --cd-alloy-3: #8a7458; --cd-rim-hi: #ffe2b8; --cd-rim-mid: #9b8a70;
+}
+/* Planetennamen tagsüber: tiefe Tinte mit hellem Hof – auf hellem Himmel lesbar. */
+html[data-sky='day'][data-dock]:has(.cdeck[data-mode='deck']) .ck-universe-unified .ck-planet .ck-planet__label {
+  color: #14223a !important; text-shadow: 0 0 14px rgba(255, 255, 255, .85), 0 0 3px rgba(255, 255, 255, .9) !important;
+  transition: color 1.5s ease, text-shadow 1.5s ease;
+}
+
+/* Planeten am rechten Rand: Der Name richtet sich nach seinem Text, nicht nach dem Rest bis zur Kante. */
+html .ck-scene--system .ck-planet { width: max-content; }

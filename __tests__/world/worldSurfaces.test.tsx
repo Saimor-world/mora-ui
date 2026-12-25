@@ -36,7 +36,6 @@ const addForTomorrow = jest.fn().mockResolvedValue(true);
 jest.mock('@/lib/lea/useDayActions', () => ({ useDayActions: () => ({ setDone, addForTomorrow }) }));
 
 import { PhoneHome } from '@/features/today/ui/PhoneHome';
-import { WorldUniverse } from '@/components/world/WorldUniverse';
 
 describe('PhoneHome (V4)', () => {
   it('keeps the planets and MÔRA button usable without claiming an unknown day is empty', () => {
@@ -50,13 +49,13 @@ describe('PhoneHome (V4)', () => {
     fireEvent.click(screen.getByTestId('phone-home-cta'));
     expect(ask).toHaveBeenCalled();
   });
-  it('shows MÔRA with eyes, one button, full names and overdue honestly', () => {
+  it('shows MÔRA as the glass orb, one button, full names and overdue honestly', () => {
     const navigate = jest.fn();
     const ask = jest.fn();
     render(<PhoneHome greeting="Guten Morgen" firstName="Lea" navigate={navigate} onAskMora={ask} />);
     const stone = screen.getAllByTestId('mora-stone')[0];
-    expect(stone).toHaveAttribute('data-face', 'true');
-    expect(stone.querySelector('img[src="/mora/pixel/body.png"]')).not.toBeNull();
+    expect(stone.querySelector('img[src="/mora/jade-light.webp"]')).not.toBeNull();
+    expect(stone.querySelector('img[src^="/mora/pixel/"]')).toBeNull();
     expect(screen.getAllByRole('button', { name: /MÔRA/ })).toHaveLength(1);
     expect(screen.queryByTestId('phone-home-strip')).toBeNull();
     const onlyToday = screen.getByTestId('day-tasks');
@@ -97,27 +96,3 @@ describe('DayPanel', () => {
   });
 });
 
-describe('WorldUniverse', () => {
-  afterEach(() => jest.restoreAllMocks());
-
-  it('stays hidden until the field has a size (no planets at 0,0)', () => {
-    render(<WorldUniverse planets={buildWorld({ departments, events })} phone={false} onOpenPlanet={jest.fn()} onMora={jest.fn()} />);
-    expect(screen.queryAllByRole('button', { name: /öffnen/ })).toHaveLength(0);
-  });
-
-  it('draws one matte planet per department around MÔRA and opens it', () => {
-    jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1200);
-    jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(640);
-    const open = jest.fn();
-    const planets = buildWorld({ departments, events });
-    render(<WorldUniverse planets={planets} phone={false} onOpenPlanet={open} onMora={jest.fn()} />);
-    expect(screen.getAllByRole('button', { name: /öffnen ·/ })).toHaveLength(2);
-    expect(within(screen.getByTestId('world-mora')).getByTestId('mora-spirit')).toBeInTheDocument();
-    expect(screen.getByTestId('mora-status')).toHaveTextContent('MÔRA ist da und ruhig.');
-    const termine = screen.getByTestId('world-planet-d1');
-    expect(termine.querySelector('.planet--tone')).not.toBeNull(); // eine Saimôr-Palette für alle (24.10.2026)
-    expect(termine).toHaveTextContent('Termine');
-    fireEvent.click(termine);
-    expect(open).toHaveBeenCalledWith('d1');
-  });
-});

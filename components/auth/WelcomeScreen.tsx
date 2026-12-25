@@ -19,7 +19,9 @@ import { isAdmin, roleLabel } from '@/lib/auth/roles';
 import { bridgeNextAuthSignIn } from '@/lib/auth/nextAuthBridge';
 import { OnboardingWizard } from './OnboardingWizard';
 import { StarCentral, useMoraFloat } from './StarCentral';
+import { JADE_MORA_SRC } from '@/components/world/JadeMora';
 import starCentralStyles from './StarCentral.module.css';
+import { DemoDoor, DemoSky } from './DemoDoor';
 import { fetchWorkspaceAccess } from '@/lib/api/workspaceClient';
 import { useSurfaceProfile } from '@/lib/hooks/useSurfaceProfile';
 import { buildWebsiteEntryContext, type WebsiteEntryContext } from '@/lib/websiteEntryContext';
@@ -129,23 +131,12 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onAuthenticated })
     const ambientMotionEnabled = false;
     const contextLabel = 'Organisation';
     const loginSubtitle = surfaceProfile.isPublicDemoSurface
-        ? 'Beispielinstanz erkunden oder mit Zugangsdaten weiter'
+        ? 'Mit deinem Demo-Zugang ins Beispielunternehmen'
         : surfaceProfile.isHqSurface
             ? 'Dein HQ. Môra ist schon da.'
             : surfaceProfile.isLocalTruthSurface
                 ? 'Interne Instanz mit echten Regeln und lokalem Arbeitskontext'
                 : 'Zugriff auf deine Organisation';
-    const demoEntryTitle = websiteEntryContext
-        ? `${websiteEntryContext.companyName} als HQ-Workspace öffnen`
-        : surfaceProfile.isLocalTruthSurface
-            ? 'Mit Zugangsdaten öffnen'
-            : 'Eintreten';
-    const demoEntrySubtitle = websiteEntryContext
-        ? 'Deinen Vorschau-Arbeitsraum mit den Ergebnissen des Website-Checks öffnen'
-        : surfaceProfile.isLocalTruthSurface
-            ? 'Kein öffentlicher Demo-Account: bitte bewusst anmelden.'
-            : 'Mit deinem Zugang anmelden. Für eine Vorschau starte den Security Check auf saimor.world.';
-
     const handleLogout = React.useCallback(async (showToast = true) => {
         await authLogout();
         clearClientSessionArtifacts();
@@ -830,20 +821,24 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onAuthenticated })
         );
     }
 
+    // Ohne laufende Sitzung und ohne Einladung zeigt die Demo ihre eigene, schlichte Tür.
+    const demoDoor = surfaceProfile.isPublicDemoSurface && !websiteEntryContext && (!sessionTier || sessionTier === 'neustart');
+
     return (
         <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className={`fixed inset-0 bg-[#dcefe3] flex items-center justify-center z-critical overflow-hidden ${starCentralStyles.light}`}
+            className={`fixed inset-0 bg-[#dcefe3] flex items-center justify-center z-critical overflow-hidden ${starCentralStyles.light}${surfaceProfile.isPublicDemoSurface ? ' ddoor-page' : ''}`}
         >
             {/* Star Central – zentrale Szene (nur Präsentation) */}
-            <StarCentral mode="login" showMora={false} focus={mode !== 'welcome'} firm={websiteEntryContext?.companyName ?? demoTrialContext?.companyName ?? null} />
+            {surfaceProfile.isPublicDemoSurface ? <DemoSky /> : <StarCentral mode="login" showMora={false} focus={mode !== 'welcome'} firm={websiteEntryContext?.companyName ?? demoTrialContext?.companyName ?? null} />}
 
             {/* Noise Texture Overlay for Organic Feel */}
             {/* Noise texture removed - asset not available */}
 
             <AnimatePresence mode="sync">
-                {mode === 'welcome' && (
+                {mode === 'welcome' && demoDoor && <DemoDoor key="demo-door" onLogin={() => setMode('login')} />}
+                {mode === 'welcome' && !demoDoor && (
                     <motion.div
                         key="welcome"
                         initial={{ opacity: 0, y: 8 }}
@@ -900,7 +895,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onAuthenticated })
                                     } : { duration: 0.4 }}
                                 >
                                     {/* eslint-disable-next-line @next/next/no-img-element -- small static brand asset, loaded eagerly on the first screen */}
-                                    <img ref={moraFloatRef} src="/star-central/mora.png" alt="MÔRA" width={80} height={80} className="h-full w-full select-none will-change-transform" draggable={false} />
+                                    <img ref={moraFloatRef} src={JADE_MORA_SRC} alt="MÔRA" width={80} height={80} className="h-full w-full select-none object-contain will-change-transform" draggable={false} />
                                 </motion.div>
                             </div>
 
@@ -922,7 +917,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onAuthenticated })
                                 >
                                     <div className="h-px w-8 bg-gradient-to-r from-transparent to-emerald-500/30" />
                                     <p className="text-xs text-emerald-500/60 tracking-[0.25em] uppercase font-light">
-                                        Der Raum ist bereit
+                                        Dein Arbeitsraum
                                     </p>
                                     <div className="h-px w-8 bg-gradient-to-l from-transparent to-emerald-500/30" />
                                 </motion.div>
@@ -1023,7 +1018,16 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onAuthenticated })
                                                     Abmelden
                                                 </button>
                                             </div>
-                                            {devLoginEnabled && (
+                                            {!websiteEntryContext && !demoTrialContext && !surfaceProfile.isLocalTruthSurface && (
+                                    <a
+                                        href="https://saimor.world/de/einstieg/security-check"
+                                        className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm text-emerald-100 underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-300"
+                                    >
+                                        Security Check und Vorschau
+                                    </a>
+                                )}
+
+                                {devLoginEnabled && (
                                                 <button
                                                     onClick={handleDevMasterLogin}
                                                     className="w-full py-2.5 px-4 bg-emerald-500/5 hover:bg-emerald-500/10 border border-emerald-500/20 hover:border-emerald-500/40 rounded-xl text-[10px] text-emerald-300/60 uppercase tracking-[0.2em] transition-all flex items-center justify-center gap-2 group"
@@ -1234,15 +1238,9 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onAuthenticated })
                                     <ChevronRight className="w-5 h-5 text-emerald-500/30 group-hover:text-emerald-400 group-hover:translate-x-1 transition-all" />
                                 </motion.button>
 
-                                {/* Website entry or explicit login. Never falls back to a shared demo account. */}
-                                <motion.button
-                                    onClick={() => {
-                                        if (websiteEntryContext) {
-                                            void handleWebsiteEntryLogin();
-                                        } else {
-                                            setMode('login');
-                                        }
-                                    }}
+                                {/* Nur mit Website-Einstieg ein zweiter Weg; sonst gibt es genau einen Knopf. Nie ein geteiltes Demo-Konto. */}
+                                {websiteEntryContext && <motion.button
+                                    onClick={() => void handleWebsiteEntryLogin()}
                                     whileHover={{ x: 2 }}
                                     whileTap={{ scale: 0.98 }}
                                     className="w-full p-6 bg-[#050d0a]/60 backdrop-blur-xl border border-white/10 hover:border-blue-500/40 rounded-2xl transition-colors duration-150 flex items-center gap-4 group relative overflow-hidden shadow-[0_4px_24px_0_rgba(0,0,0,0.3)]"
@@ -1253,14 +1251,14 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onAuthenticated })
                                     </div>
                                     <div className="flex-1 text-left relative z-10">
                                         <div className="text-sm font-medium text-emerald-50 tracking-wide group-hover:text-white transition-colors">
-                                            {demoEntryTitle}
+                                            {`${websiteEntryContext.companyName} als HQ-Workspace öffnen`}
                                         </div>
                                         <div className="text-xs text-blue-500/60 font-light tracking-wider group-hover:text-blue-400/80 transition-colors">
-                                            {demoEntrySubtitle}
+                                            Deinen Vorschau-Arbeitsraum mit den Ergebnissen des Website-Checks öffnen
                                         </div>
                                     </div>
                                     <ChevronRight className="w-5 h-5 text-blue-500/30 group-hover:text-blue-400 group-hover:translate-x-1 transition-all" />
-                                </motion.button>
+                                </motion.button>}
 
                                 {devLoginEnabled && (
                                     <div className="mt-8 pt-6 border-t border-white/5">
@@ -1291,7 +1289,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onAuthenticated })
                         {/* Glass Form Container */}
                         <div className="relative">
                             {/* eslint-disable-next-line @next/next/no-img-element -- Pixel-Sprite */}
-                            <img ref={cardMoraRef} src="/star-central/mora.png" alt="" aria-hidden="true" width={132} height={132} className={starCentralStyles.cardMora} draggable={false} />
+                            <img ref={cardMoraRef} src={JADE_MORA_SRC} alt="" aria-hidden="true" width={132} height={132} className={starCentralStyles.cardMora} draggable={false} />
                             <div className={starCentralStyles.card} data-star-central-card>
 
                                 <div className="relative z-10">

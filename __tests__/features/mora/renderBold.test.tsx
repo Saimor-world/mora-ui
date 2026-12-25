@@ -1,6 +1,6 @@
 import React from 'react';
 import { render } from '@testing-library/react';
-import { renderBold } from '@/features/mora/ui/MoraConsole';
+import { renderBold } from '@/features/mora/ui/renderBold';
 import { formatDeDate } from '@/components/os-shell/CommandPalette';
 import { daySentence } from '@/lib/lea/day';
 

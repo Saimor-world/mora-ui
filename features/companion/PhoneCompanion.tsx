@@ -11,7 +11,7 @@ import { usePostInbox } from '@/features/post/data/usePost';
 import { plainText } from '@/features/post/mailView';
 import { useMoraSend } from '@/features/mora/data/useMoraSend';
 import { useMoraConversation } from '@/features/mora/data/conversationStore';
-import { renderBold } from '@/features/mora/ui/MoraConsole';
+import { renderBold } from '@/features/mora/ui/renderBold';
 import { greetingFor } from '@/lib/os-prototype/scene';
 
 /**
@@ -48,7 +48,15 @@ export function PhoneCompanion({ onOpenUniverse }: { onOpenUniverse?: () => void
           </div>
           <div className="os-owl-chips pc-chips">{owlChips(s).slice(0, 4).map((c) => <StatusChip key={c.key} c={c} />)}</div>
         </section>
-      ) : owl.isLoading && live ? <section className="pc-card pc-card--ghost" aria-busy="true" /> : null}
+      ) : owl.isLoading && live ? <section className="pc-card pc-card--ghost" aria-busy="true" /> : (
+        <section className="pc-card pc-card--quiet" aria-label="Nightwatch" data-testid="pc-owl-quiet">
+          <div className="pc-owl">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/nightwatch/eule.png" alt="" width={40} height={40} />
+            <p className="pc-owl__line">Die Eule hält Wache. Sobald dich etwas braucht, steht es hier.</p>
+          </div>
+        </section>
+      )}
 
       {s && importantMails(s).length ? (
         <section className="pc-card pc-needs" data-testid="pc-needs">

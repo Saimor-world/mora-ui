@@ -1,0 +1,10 @@
+{
+  "account": "SAIMÔR HQ · lokal",
+  "members": [
+    { "id": "marius", "name": "Marius", "role": "owner", "about": "Entscheidet. Pusht, mergt und deployt – sonst niemand." },
+    { "id": "claude", "name": "Claude", "role": "agent", "tool": "Claude Code", "branch": "polish/os-visual-pass", "about": "Oberfläche, Universe, Himmel, MÔRA im OS." },
+    { "id": "astra", "name": "Astra", "role": "agent", "branch": "astra/music-library", "about": "Musikbibliothek, CORE-nahe Arbeit." },
+    { "id": "grok", "name": "Grok", "role": "agent", "aliases": ["Head"], "tool": "Head · Grok Bot", "about": "CORE, Infrastruktur und isolierte Lab-Abnahme." },
+    { "id": "mora", "name": "MÔRA", "role": "host", "about": "Fasst zusammen, erinnert, vermittelt. Schreibt nie Code." }
+  ]
+}

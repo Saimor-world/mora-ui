@@ -24,6 +24,7 @@ import { GLASS_SHEET_PRESENTATION } from '@/lib/os/glassSheet';
 import { usePaneStore } from '@/lib/store/paneStore';
 import { readMoraWorkspaceIntent, currentMoraIdentityKey } from '@/lib/os/openMoraWorkspace';
 import { currentMailDraftScope, useMailDraftStore, type MailReplyTarget } from '@/lib/mail/mailDraft';
+import { captureOpenPostOriginal } from './openPostOriginal';
 import { MoraFace } from '@/components/mora/MoraFace';
 import { isLikelyFileOperationIntent, shouldPreferAgenticLoop } from '@/lib/chat/intent';
 import { renderMarkdown, normalizeAgentResponse, extractPlanId } from '@/lib/chat/format';
@@ -36,7 +37,7 @@ import { useOrbStore } from '@/lib/store/orbStore';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import { useDepartments } from '@/lib/queries/useDepartments';
 import { CoreError, learnInsight, searchMemory } from '@/lib/api/coreClient';
-import { buildChatContext, moraAgentClient } from '@/lib/api/moraAgentClient';
+import { buildChatContext } from '@/lib/api/moraAgentClient';
 import { toast } from 'sonner';
 import { getMoraPresence, setMoraPresence } from '@/lib/universe/moraPresence';
 import { useMoraPerception } from '@/lib/queries/useMoraPerception';
@@ -46,7 +47,6 @@ import { useMoraFrameStream } from '@/lib/hooks/useMoraFrameStream';
 import { FramedMessage } from '@/components/mora/dialogue/FramedMessage';
 import { isMoraDialogueV1Enabled } from '@/lib/featureFlags';
 import type { MoraFrame } from '@/lib/types/moraFrame';
-import { executeAgenticLoop } from '@/lib/api/cognitionClient';
 import { ConfirmationCard } from '@/components/mora/ConfirmationCard';
 import { Send, Sparkles, Loader2, Bot, User, Brain, BookmarkPlus, Lightbulb, Check, Maximize2, Minimize2, LayoutList, WifiOff, RefreshCw, BarChart3 } from 'lucide-react';
 import { useMoraContext } from '@/lib/mora/useMoraContext';
@@ -76,6 +76,7 @@ import { SaveInsightButton, MemoryHint, RelevantMemories } from './components/Me
 import { MORA_MODES, sendModeMessage, type MoraMode, type MoraModeResult } from '@/lib/mora/moraModes';
 import { MoraModeAnswer } from '@/components/mora/MoraModeAnswer';
 import { SetupRequiredCard, InputLoadingPlaceholder, OfflineCard, ChatSuggestions, ChatSuggestionsMemo } from './components/ChatStatusCards';
+import { mora } from '@/lib/mora/core';
 
 interface PendingAction {
     tool_name: string;
@@ -240,7 +241,7 @@ export default function ChatApp({ paneId, initialData }: AppProps) {
     const messageScrollRef = useRef<HTMLDivElement>(null);
     const followConversationRef = useRef(true);
     const lastUserMessageRef = useRef<string | null>(null);
-    const [mailReplyRequest, setMailReplyRequest] = useState<{ target: MailReplyTarget; questionId: string; identity: string; companyId: string | null } | null>(null);
+    const [mailReplyRequest, setMailReplyRequest] = useState<{ target: MailReplyTarget; questionId: string; identity: string; companyId: string | null; openOriginal: (() => void) | null } | null>(null);
     const directRequest = useRef(0);
     useEffect(() => () => {
         ++directRequest.current;
@@ -648,7 +649,7 @@ export default function ChatApp({ paneId, initialData }: AppProps) {
             try {
                 // Use the conversation endpoint directly. Quoted mail must never pass
                 // through navigation, memory-write or agent/tool intent detection.
-                const result = await moraAgentClient.chat({ message: content, history: [], context: { pane_id: paneId } });
+                const result = await mora.chat({ message: content, history: [], context: { pane_id: paneId } });
                 if (scope !== currentMailDraftScope() || request !== directRequest.current) return;
                 if (!result.response?.trim()) throw new Error('Empty answer');
                 setMoraPresence({ state: 'done', target: paneId });
@@ -769,7 +770,7 @@ export default function ChatApp({ paneId, initialData }: AppProps) {
                                 ? { entityId: activeDepartmentId, entityType: 'department' as const }
                                 : { entityId: undefined, entityType: undefined };
 
-                    const agentResponse = await executeAgenticLoop(
+                    const agentResponse = await mora.agent(
                         content,
                         {
                             level: viewLevel,
@@ -1081,6 +1082,7 @@ export default function ChatApp({ paneId, initialData }: AppProps) {
                 setMailReplyRequest(launch?.source === 'mail' && launch.mailReply ? {
                     target: launch.mailReply, questionId: userMessage.id,
                     identity: launch.identityKey, companyId: launch.requestedCompanyId,
+                    openOriginal: captureOpenPostOriginal(launch, paneId),
                 } : null);
                 setMessages(prev => [...prev, userMessage]);
                 setInput('');
@@ -1370,7 +1372,12 @@ export default function ChatApp({ paneId, initialData }: AppProps) {
                                             {activeMailReply?.questionId === msg.id ? (
                                                 <div className="text-sm leading-relaxed">
                                                     <p>Bitte formuliere einen prüfbaren Antwortentwurf auf diese Mail.</p>
-                                                    <details className="mt-2 text-white/65"><summary className="cursor-pointer">Mail und Auftrag ansehen</summary><p className="mt-3 whitespace-pre-wrap break-words">{msg.content}</p></details>
+                                                    {activeMailReply.openOriginal && (
+                                                        <button type="button" className="mt-2 underline underline-offset-2" onClick={activeMailReply.openOriginal}>
+                                                            Originalmail öffnen
+                                                        </button>
+                                                    )}
+                                                    <details className="mt-2 text-white/65"><summary className="cursor-pointer">Zitat und Auftrag ansehen</summary><p className="mt-3 whitespace-pre-wrap break-words">{msg.content}</p></details>
                                                 </div>
                                             ) : <div
                                                 className={`${isFullscreen ? 'text-base' : 'text-sm'} leading-relaxed max-w-none`}

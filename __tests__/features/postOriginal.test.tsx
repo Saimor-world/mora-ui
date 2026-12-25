@@ -5,11 +5,17 @@ import { MailClient } from '@/features/post/MailClient';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 import { coreGet } from '@/lib/api/http';
 
-jest.mock('@/lib/api/http', () => ({ coreGet: jest.fn() }));
-jest.mock('@/lib/store/sessionStore', () => ({
-  useSessionStore: (select: (s: unknown) => unknown) => select({ user: { id: 'mira', tenant_id: 'test' } }),
-}));
-jest.mock('@/lib/demo/demoStore', () => ({ useScopeCompanyId: () => 'test' }));
+jest.mock('@/lib/api/http', () => ({ coreGet: jest.fn(), corePost: jest.fn() }));
+jest.mock('@/lib/store/sessionStore', () => {
+  const state = { user: { id: 'mira', tenant_id: 'test' }, sessionGeneration: 1 };
+  // Use a real isolated Zustand store: mailDraft subscribes to session changes at import time.
+  const { create } = jest.requireActual<typeof import('zustand')>('zustand');
+  return { useSessionStore: create(() => state) };
+});
+jest.mock('@/lib/demo/demoStore', () => {
+  const state = { demoCompanyId: null, scopeGeneration: 0 };
+  return { useScopeCompanyId: () => 'test', useDemoStore: Object.assign((select: (s: unknown) => unknown) => select(state), { getState: () => state }) };
+});
 jest.mock('@/lib/os-prototype/legacyApps', () => ({ openLegacyApp: jest.fn() }));
 
 const read = jest.mocked(coreGet);
@@ -26,29 +32,29 @@ beforeEach(() => {
 
 it('keeps the selected original when two subjects match and the older request finishes last', async () => {
   let finish!: (value: unknown) => void;
-  read.mockImplementation(async path => path.endsWith('/a')
+  read.mockImplementation(async path => String(path).includes('/messages/a')
     ? new Promise(resolve => { finish = resolve; })
-    : { id: 'b', subject: 'Angebot', body_text: 'Text B' });
+    : { id: 'b', company_id: 'test', subject: 'Angebot', body_text: 'Text B' });
   const pane = show();
   const rows = screen.getAllByTestId('post-mail-row');
   fireEvent.click(rows[0]);
   fireEvent.click(rows[1]);
   expect(await pane.findByText('Text B')).toBeVisible();
-  await act(async () => { finish({ id: 'a', subject: 'Angebot', body_text: 'Text A' }); });
+  await act(async () => { finish({ id: 'a', company_id: 'test', subject: 'Angebot', body_text: 'Text A' }); });
   expect(pane.queryByText('Text A')).toBeNull();
   expect(pane.getByText('Text B')).toBeVisible();
 });
 
 it('opens a linked ID outside the first page even with an empty inbox', async () => {
   useOsShellStore.getState().setPostOpenId('mail/42');
-  read.mockResolvedValue({ id: 'mail/42', subject: 'Quelle', body_text: 'Original Mira' });
+  read.mockResolvedValue({ id: 'mail/42', company_id: 'test', subject: 'Quelle', body_text: 'Original Mira' });
   expect(await show([]).findByText('Original Mira')).toBeVisible();
-  expect(read).toHaveBeenCalledWith('/v3/mail/messages/mail%2F42', { throwAuthErrors: true });
+  expect(read).toHaveBeenCalledWith('/v3/mail/messages/mail%2F42?company_id=test', { throwAuthErrors: true, dedupeScope: expect.any(String) });
 });
 
 it('shows an unavailable source when CORE returns a different message', async () => {
   useOsShellStore.getState().setPostOpenId('missing');
-  read.mockResolvedValue({ id: 'b', subject: 'Angebot', body_text: 'Anderer Inhalt' });
+  read.mockResolvedValue({ id: 'b', company_id: 'test', subject: 'Angebot', body_text: 'Anderer Inhalt' });
   const pane = show();
   expect(await pane.findByText('Diese Nachricht ist nicht verfügbar.')).toBeVisible();
   expect(pane.queryByText('Anderer Inhalt')).toBeNull();

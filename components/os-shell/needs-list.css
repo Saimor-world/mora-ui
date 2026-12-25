@@ -1,0 +1,36 @@
+/* „Brauchen dich“ – eine Liste für Pult und Heute (NeedsList.tsx). Ungelayert wie command-deck.css. */
+ul.needs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+ul.needs > li {
+  display: flex; align-items: center; gap: 10px; min-width: 0;
+  padding: 8px 8px 8px 16px; border-radius: var(--sa-r-soft);
+  background: var(--sa-glass-quiet); border: 1px solid var(--sa-line);
+  transition: opacity .3s;
+}
+ul.needs > li[data-done] { opacity: .62; }
+ul.needs .cdeck__need { display: grid; flex: 1; min-width: 0; }
+ul.needs .cdeck__need strong { font: 500 13.5px/1.3 var(--sa-font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+ul.needs .cdeck__need small { font-size: 12px; color: var(--sa-ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+ul.needs .cdeck__act {
+  flex: none; display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12.5px; font-weight: 600; padding: 7px 14px; border-radius: var(--sa-r-pill); border: 0;
+  background: var(--sa-accent); color: var(--sa-cream);
+}
+[data-tone='night'] ul.needs .cdeck__act { color: var(--sa-plum-deep); }
+ul.needs .cdeck__act[data-effect='aussenwirkung'] { background: transparent; color: var(--sa-accent); box-shadow: inset 0 0 0 1.5px var(--sa-accent); }
+ul.needs .cdeck__act[data-quiet] { background: transparent; color: var(--sa-ink-soft); box-shadow: inset 0 0 0 1px var(--sa-line); }
+ul.needs .cdeck__ok { color: var(--sa-jade-deep); margin-right: 8px; }
+[data-tone='night'] ul.needs .cdeck__ok { color: var(--sa-jade); }
+p.cdeck__quiet { margin: 0; font: italic 400 18px/1.3 var(--sa-font-display); color: var(--sa-ink-soft); }
+/* Art des Signals: ein kleiner Farbpunkt links */
+ul.needs > li { position: relative; padding-left: 26px; transition: opacity .3s, transform .3s var(--sa-ease), box-shadow .3s, border-color .3s; }
+ul.needs .cdeck__kind { position: absolute; left: 11px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: var(--sa-ink-faint); }
+ul.needs > li[data-kind='incident'] .cdeck__kind { background: #e0503c; box-shadow: 0 0 0 3px rgba(224, 80, 60, .2); }
+ul.needs > li[data-kind='mail'] .cdeck__kind { background: var(--sa-accent); }
+ul.needs > li[data-kind='task'] .cdeck__kind { background: var(--sa-amber); }
+ul.needs > li[data-kind='event'] .cdeck__kind { background: #7aa7ff; }
+ul.needs > li[data-kind='team'] .cdeck__kind, ul.needs > li[data-kind='department'] .cdeck__kind { background: #b78ce6; }
+ul.needs > li[data-kind='gap'] .cdeck__kind { background: transparent; box-shadow: inset 0 0 0 1.5px var(--sa-ink-faint); }
+@media (prefers-reduced-motion: reduce) { ul.needs > li { transition: none; } }
+ul.needs .needs__pick { padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; font: 500 13.5px/1.3 var(--sa-font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+ul.needs .needs__pick:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cdeck-planet__facts { margin: 0; font: 500 13px/1.4 var(--sa-font-body); color: var(--sa-ink-soft); }

@@ -1,0 +1,209 @@
+/* Zwei Nahansichten im selben Raum. Bedienung und Inhalt liegen über den Fotos. */
+.ws-world .droom {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  color: #fff9ea;
+  background: #372b20;
+  --droom-ink: #392b20;
+  --droom-muted: #705e4c;
+  --droom-light: #ffe2a1;
+  --droom-serif: var(--sa-font-display, Georgia, serif);
+}
+.droom__stage {
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(20px, 4vh, 52px);
+  padding: clamp(62px, 9vh, 114px) max(5vw, 22px) max(100px, 12vh);
+  background: linear-gradient(#1b150edb, #2618097a 24%, transparent 46%),
+    var(--shade), var(--scene) center / cover;
+}
+.droom__stage[data-view=werkstatt] {
+  --scene: url('/universe/worlds/raum-tisch.webp');
+  --shade: linear-gradient(90deg, transparent 26%, #2616092e 48%, #251505d6 78%);
+}
+.droom__stage[data-view=gedaechtnis] {
+  --scene: url('/universe/worlds/raum-buero.webp');
+  --shade: linear-gradient(90deg, #201408e0, #241504b8 50%, #28190119 90%);
+}
+/* Nur in den beiden Nahansichten: Der Raum selbst liegt auch in .droom und bringt eigenes Papier mit. */
+.droom__stage :is(h2,h3,p) { margin: 0; overflow-wrap: anywhere; }
+.droom__stage button {
+  font: 550 14px/1.35 var(--sa-font-body, system-ui);
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.droom__stage :is(button,textarea):focus-visible { outline: 2px solid var(--droom-light); outline-offset: 3px; }
+.droom__stage button:disabled { opacity: .6; cursor: default; }
+.droom__head, .droom__body { width: min(1120px,100%); margin-inline: auto; }
+.droom__head { display: flex; align-items: center; gap: 16px; text-shadow: 0 2px 6px #160c04a8; }
+.droom__mora { flex: none; padding: 0; }
+.droom__title { flex: 1; min-width: 0; }
+.droom__title h2 { font: 500 clamp(28px, 3vw, 44px)/1.1 var(--droom-serif); outline: none; }
+.droom__title p { margin-top: 5px; font-size: 15px; }
+.droom__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 32px;
+  background: #20170ebf;
+  box-shadow: inset 0 0 0 1px #fff3d436;
+}
+.droom__tabs button, .droom .droom__go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 8px 16px;
+  border-radius: 32px;
+}
+.droom__tabs button:hover { background: #fff1d820; }
+.droom__tabs button[aria-pressed=true], .droom .droom__go {
+  background: #ffebc5;
+  color: var(--droom-ink);
+  text-shadow: none;
+}
+.droom .droom__go:enabled:hover { box-shadow: 0 0 0 2px #b58b51; }
+.droom__body { flex: 1 0 auto; display: grid; align-items: center; }
+.droom__stage h3 { font: 500 24px/1.15 var(--droom-serif); }
+
+/* Warmes Papier, sichtbare Faserkante und eine schmale Leinenbindung. */
+.droom__paper, .droom__letter {
+  position: relative;
+  min-width: 0;
+  padding: clamp(25px, 3vw, 48px);
+  color: var(--droom-ink);
+  border-radius: 2px 8px 24px 4px / 8px 3px 8px 6px;
+  background: linear-gradient(100deg, #e6d3ae, #fcf4e3 7%, #fffaf0 55%, #f3e5ca);
+  box-shadow: 0 2px #b8a589, 2px 5px #f4e6cd, 3px 6px #b9a17c, 0 16px 30px #170e0566;
+}
+.droom__paper::before, .droom__letter::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 12px;
+  border-left: 1px solid #9a582c40;
+  box-shadow: 2px 0 #fff8;
+}
+.droom__shop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(245px, 31%);
+  gap: 6%;
+  align-items: center;
+}
+.droom__paper { display: grid; grid-template-rows: 1fr auto; gap: 20px; min-height: clamp(320px, 52vh, 680px); }
+.droom__paper small { font-size: 13px; color: var(--droom-muted); }
+.droom__paper textarea {
+  width: 100%;
+  resize: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  color: var(--droom-ink);
+  caret-color: #9e4219;
+  font: 400 19px/34px Georgia, serif;
+  background: repeating-linear-gradient(transparent 0 33px, #a18a6238 33px 34px);
+}
+.droom__paper textarea::placeholder { color: var(--droom-muted); }
+.droom .droom__paper textarea:focus-visible { outline: 1px dashed #876b4966; outline-offset: 8px; }
+.droom__shop aside { display: grid; gap: 4px; min-width: 0; text-shadow: 0 1px 5px #241400; }
+.droom__shop aside h3 { margin-bottom: 12px; }
+.droom__shop aside p { font-size: 15px; }
+.droom__shop aside .droom__go { justify-self: start; margin-top: 18px; }
+
+/* Jede Abteilung hat ein Regalfach. Das gewählte Dokument liegt daneben offen. */
+.droom__memory {
+  display: grid;
+  grid-template-columns: minmax(0, 1.36fr) minmax(0, 1fr);
+  gap: 5%;
+  align-items: start;
+}
+.droom__isles { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 18px 26px; }
+.droom__isles > div {
+  padding: 2px 4px 12px;
+  border-bottom: 3px solid #ad7945;
+  box-shadow: 0 7px 6px -6px #120900;
+  text-shadow: 0 1px 5px #160d04;
+}
+.droom__isles h3 { font-size: 21px; margin-bottom: 5px; }
+.droom__isles [data-here] h3 { color: var(--droom-light); }
+.droom__isles small { font-size: 13px; color: #f5e0bb; }
+.droom__shop aside button:not(.droom__go), .droom__isles button {
+  display: block;
+  width: 100%;
+  padding: 9px 5px;
+  min-height: 39px;
+  text-align: left;
+  border-top: 1px solid #f6dab03d;
+  text-shadow: inherit;
+}
+.droom__shop aside button:not(.droom__go):enabled:hover, .droom__isles button:hover { color: var(--droom-light); text-decoration: underline; text-underline-offset: 4px; }
+.droom__isles button[aria-pressed=true] {
+  color: #ffedb9;
+  box-shadow: inset 3px 0 #f4cb7c;
+  padding-left: 14px;
+  background: linear-gradient(90deg,#af773b70,transparent);
+}
+.droom__letter, .droom__calm { position: sticky; top: 10px; align-self: start; }
+.droom__letter { display: grid; gap: 16px; }
+.droom__letter small { font-size: 13px; color: var(--droom-muted); }
+.droom__letter h3 { font-size: 29px; }
+.droom__letter .droom__text { white-space: pre-line; font: 17px/1.6 Georgia,serif; max-height: 32vh; overflow: auto; }
+.droom__letter .droom__go { background: #254c40; color: #fff9ec; }
+.droom__letter .droom__go:focus-visible { outline-color: #684023; }
+.droom__calm { text-align: center; font: italic 22px var(--droom-serif); background: #221909c9; padding: 16px; border-radius: 48px; }
+@media(max-width: 960px) {
+  .droom__head { flex-wrap: wrap; }
+  .droom__tabs { margin-inline: auto; }
+  .droom__title { flex-basis: calc(100% - 68px); }
+  .droom__tabs button { padding: 8px 10px; }
+  .droom__memory { grid-template-columns: 1fr 1fr; }
+  .droom__isles { grid-template-columns: 1fr; }
+}
+@media(max-width: 700px) {
+  .droom__stage {
+    /* Keep scrolling controls clear of the mobile OS navigation. */
+    border-block: 84px solid transparent;
+    border-bottom-width: calc(92px + env(safe-area-inset-bottom));
+    background-origin: border-box;
+    padding: 4px 16px 20px;
+    gap: 14px;
+  }
+  .droom__stage[data-view] { --shade: linear-gradient(#25190350,#1f1308ed 65%); }
+  .droom__head { gap: 12px; }
+  .droom__tabs { border-radius: 25px; width: 100%; }
+  .droom__tabs button { font-size: 13px; padding: 6px 9px; flex: 1 1 40%; }
+  .droom__memory, .droom__shop { grid-template-columns: minmax(0,1fr); gap: 24px; }
+  .droom__isles { max-height: 23vh; overflow: auto; padding: 6px; background: #180d0580; }
+  .droom__letter, .droom__calm { position: static; }
+  .droom__paper { min-height: 218px; }
+  .droom__letter { gap: 9px; padding: 20px 24px; }
+  .droom__letter h3 { font-size: 24px; }
+  .droom__shop aside .droom__go { margin-top: 6px; }
+  .droom__shop aside button, .droom__isles button { min-height: 44px; }
+}
+
+.ws-station.ws-world .ws-deck__tools .ws-back-room { pointer-events: auto; text-decoration: none; border: 0; border-radius: 999px; padding: 8px 18px; min-height: 36px; background: var(--sa-accent, #c8664a); color: #fff; font: 600 13px var(--sa-font-body, system-ui); cursor: pointer; }
+/* Der Rückweg bleibt über der bildfüllenden Szene erreichbar. */
+.ck-universe-unified:has(.droom) .ck-top { z-index: 40; pointer-events: none; }
+.ck-universe-unified:has(.droom) .ck-top :is(button,a) { pointer-events: auto; }
+
+/* Arbeit: ruhige Fläche in den Farben des OS, kein Foto. */
+.droom__stage[data-view='arbeit'] { overflow: hidden; gap: 16px; padding: 62px max(3vw, 20px) 84px; background: linear-gradient(180deg, #f6e7dc, #efd9cf); color: var(--sa-ink); }
+.os-root:is([data-phase='lounge'], [data-phase='night']) .droom__stage[data-view='arbeit'] { background: linear-gradient(180deg, #1c1024, #2a1830); }
+.droom__stage[data-view='arbeit'] :is(.droom__head, .droom__body) { width: min(1440px, 100%); }
+.droom__stage[data-view='arbeit'] .droom__head { text-shadow: none; }
+.droom__stage[data-view='arbeit'] .droom__title p { color: var(--sa-ink-soft); }
+.droom__stage[data-view='arbeit'] .droom__tabs { color: #fff9ea; }
+.droom__stage[data-view='arbeit'] .droom__body { flex: 1; min-height: 0; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
+@media (max-width: 1080px) { .droom__stage[data-view='arbeit'] { overflow: auto; } .droom__stage[data-view='arbeit'] .droom__body { flex: none; } }
+/* In der Abteilung sitzt dort der Weg zurück ins Universe. */
+html:has(.droom) .os-brand { display: none; }

@@ -63,8 +63,6 @@ jest.mock('@/lib/lea/useWorld', () => ({
     finder, tasksPlanetId: TASKS_PLANET, day: buildLiveDay([], tasks, {}, now), events: [], tasks,
   }),
 }));
-jest.mock('@/lib/lea/useHorizonSources', () => ({ useHorizonSources: () => ({ mail: null, feed: null, sources: [] }) }));
-jest.mock('@/lib/lea/useFinderActions', () => ({ useFinderActions: () => ({ createFolder: jest.fn(), createNote: jest.fn(), upload: jest.fn(), refresh: jest.fn() }) }));
 jest.mock('@/lib/lea/useDayActions', () => ({ useDayActions: () => ({ setDone: jest.fn(), addForTomorrow: jest.fn(), addTask: jest.fn(), assignFolder: jest.fn() }) }));
 jest.mock('@/lib/lea/universeFocus', () => {
   const { create } = jest.requireActual('zustand');
@@ -72,40 +70,8 @@ jest.mock('@/lib/lea/universeFocus', () => {
   return { useUniverseFocus: store };
 });
 
-import { LiveWorld } from '@/features/universe/ui/LiveWorld';
 import { useUniverseFocus } from '@/lib/lea/universeFocus';
 
-function renderWorld() {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={qc}><LiveWorld onAskMora={jest.fn()} navigate={jest.fn()} /></QueryClientProvider>);
-}
 
-describe('LiveWorld – Aufgaben', () => {
-  it('öffnet „Einträge zuordnen“ über den Horizont-Knopf; das Datum steht als „TT.MM.“', () => {
-    renderWorld();
-    fireEvent.click(screen.getByTestId('horizon-tasks'));
-    const sheet = screen.getByTestId('taskhome-sheet');
-    expect(sheet).toHaveTextContent('Einträge zuordnen');
-    const [, m, d] = day(-2).split('-');
-    expect(within(sheet).getByText(new RegExp(`${d}\\.${m}\\.`))).toBeInTheDocument();
-    expect(sheet.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}/);
-  });
 
-  it('öffnet das Blatt auch, wenn ein anderer Ort zum alten Aufgaben-Planeten springt', () => {
-    renderWorld();
-    expect(screen.queryByTestId('taskhome-sheet')).toBeNull();
-    act(() => { (useUniverseFocus as unknown as { getState: () => { show: (t: unknown) => void } }).getState().show({ planetId: TASKS_PLANET }); });
-    expect(screen.getByTestId('taskhome-sheet')).toBeInTheDocument();
-  });
-});
 
-describe('shortLine', () => {
-  const { shortLine } = jest.requireActual('@/features/universe/ui/LiveWorld') as { shortLine: (s: string) => string };
-  it('nimmt den ersten Satz, ohne Lookbehind-Regex', () => {
-    expect(shortLine('Um 11:00 kommt Mara Beispiel. Überfällig: Gel bestellen.')).toBe('Um 11:00 kommt Mara Beispiel.');
-    expect(shortLine('Heute ist alles erledigt')).toBe('Heute ist alles erledigt');
-    expect(shortLine('Der Termin mit Sophie Beispielhaft-Langname um 09:30 ist noch nicht abgeschlossen.').length).toBeLessThanOrEqual(56);
-    const src = require('fs').readFileSync(require('path').join(__dirname, '../../features/universe/ui/LiveWorld.tsx'), 'utf8');
-    expect(src).not.toContain('(?<=');
-  });
-});

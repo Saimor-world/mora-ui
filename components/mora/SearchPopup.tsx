@@ -30,12 +30,13 @@ import { useDepartments } from '@/lib/queries/useDepartments';
 import { useOrbStore } from '@/lib/store/orbStore';
 import { usePaneStore } from '@/lib/store/paneStore';
 import { dispatchMoraPresence } from '@/lib/mora/presenceEvents';
-import { searchGlobal, corePost } from '@/lib/api/coreClient';
+import { searchGlobal } from '@/lib/api/coreClient';
 import { buildChatContext } from '@/lib/api/moraAgentClient';
 import { mapRawSearchResult, openSearchResult } from '@/lib/utils/searchOpen';
 import { AmbiguityChoiceSurface } from '@/components/ui/AmbiguityChoiceSurface';
 import { MORA_MODES, sendModeMessage, type MoraMode, type MoraModeResult } from '@/lib/mora/moraModes';
 import { MoraModeAnswer } from './MoraModeAnswer';
+import { mora } from '@/lib/mora/core';
 
 interface SearchResult {
     id: string;
@@ -216,7 +217,7 @@ export const SearchPopup: React.FC<SearchPopupProps> = ({
                 setOrbState('idle');
                 return;
             }
-            const response = await corePost('/v3/chat', {
+            const response = await mora.raw({
                 message: message,
                 context: buildChatContext({ session_id: 'search_popup' })
             }) as { reply?: string; response?: string; message?: string };

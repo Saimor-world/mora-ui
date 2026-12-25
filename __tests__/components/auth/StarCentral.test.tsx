@@ -7,6 +7,8 @@ describe('StarCentral', () => {
         for (const mode of ['login', 'lock', 'pause', 'screensaver'] as const) {
             const { container, unmount } = render(<StarCentral mode={mode} firm="Blumen Lindner" />);
             expect(container.querySelector(`[data-star-central="${mode}"]`)).not.toBeNull();
+            expect(container.querySelector('img[src="/mora/jade-light.webp"]')).not.toBeNull();
+            expect(container.querySelector('img[src="/star-central/mora.png"]')).toBeNull();
             unmount();
         }
     });

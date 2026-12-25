@@ -1,0 +1,22 @@
+.today { display: flex; flex-direction: column; gap: 14px; }
+.today__head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.today__head > div:nth-child(2) { flex: 1 1 320px; min-width: 0; }
+.today__head h1 { margin: 0; font: 600 34px/1.1 var(--sa-font-display); color: var(--sa-ink); }
+.today__head p { margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font: 400 14.5px/1.4 var(--sa-font-body); color: var(--sa-ink-soft); }
+.today__head p b { font-weight: 600; color: var(--sa-ink); }
+.today__head > button { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 7px 16px; border-radius: 99px; border: 0; background: var(--sa-glass-strong); color: var(--sa-ink); font: 600 14px/1.3 var(--sa-font-body); cursor: pointer; }
+.today__head > button:focus-visible { outline: 2px solid var(--sa-accent); outline-offset: 2px; }
+.today__more { display: grid; gap: 14px; }
+.today__more:empty { display: none; }
+/* Die Fläche reicht bis über die Leiste und wird nirgends ausgeblendet. Der Ton des Papiers ist derselbe wie auf der Arbeitsfläche. */
+.today__head { padding: 12px 18px; border-radius: 20px; background: rgba(255, 249, 243, .96); }
+.os-root:is([data-phase='lounge'], [data-phase='night']) .today__head { background: rgba(36, 20, 42, .94); }
+.today__head > button { box-shadow: inset 0 0 0 1px var(--sa-ink-faint); }
+@media (min-width: 700px) {
+  html[data-dock='c'] .os-shell.os-shell:not([data-place='universe']):not([data-place='home']) .os-shell__content:has(.today) { max-width: 1440px; height: calc(100% - 134px) !important; padding-top: 14px; padding-bottom: 4px !important; -webkit-mask-image: none; mask-image: none; }
+}
+@media (min-width: 1081px) {
+  /* Gescrollt wird in den Spalten. */
+  .today__board { height: max(400px, calc(100dvh - 246px)); }
+  .today__board > .board { height: 100%; }
+}

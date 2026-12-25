@@ -30,6 +30,6 @@ describe('HQ Premium: visuelle Ruhe', () => {
     const layer = css.split('/* Runde 4 · Premium')[1];
     expect(layer).toBeDefined();
     expect(layer).toMatch(/@media \(prefers-reduced-motion: ?reduce\)/);
-    expect(layer).not.toMatch(/\.webp/);
+    expect(layer.match(/url\([^)]*\.webp/g)).toEqual(["url('/universe/hero-earthrise.webp"]);
   });
 });

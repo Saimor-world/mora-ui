@@ -1,0 +1,66 @@
+{
+  "license": "CC0-1.0",
+  "credit": "FreePats Spanish classical guitar, 2019-06-18",
+  "homepage": "https://freepats.zenvoid.org/Guitar/acoustic-guitar.html",
+  "source": "https://freepats.zenvoid.org/Guitar/SpanishClassicalGuitar/SpanishClassicalGuitar-SFZ+FLAC-20190618.7z",
+  "sha256": "903916921a21662d2237ade7f0e98e55de93cb7b86da219e4e10f4ad385b8f5e",
+  "seconds": 3,
+  "samples": [
+    {
+      "midi": 33,
+      "name": "A1.flac"
+    },
+    {
+      "midi": 36,
+      "name": "C2.flac"
+    },
+    {
+      "midi": 40,
+      "name": "E2.flac"
+    },
+    {
+      "midi": 43,
+      "name": "G2.flac"
+    },
+    {
+      "midi": 47,
+      "name": "B2.flac"
+    },
+    {
+      "midi": 50,
+      "name": "D3.flac"
+    },
+    {
+      "midi": 53,
+      "name": "F3.flac"
+    },
+    {
+      "midi": 57,
+      "name": "A3.flac"
+    },
+    {
+      "midi": 60,
+      "name": "C4.flac"
+    },
+    {
+      "midi": 64,
+      "name": "E4.flac"
+    },
+    {
+      "midi": 67,
+      "name": "G4.flac"
+    },
+    {
+      "midi": 71,
+      "name": "B4.flac"
+    },
+    {
+      "midi": 74,
+      "name": "D5.flac"
+    },
+    {
+      "midi": 76,
+      "name": "E5.flac"
+    }
+  ]
+}

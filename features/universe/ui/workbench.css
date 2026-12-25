@@ -810,3 +810,181 @@ html .ws-surface summary{background:transparent!important;color:var(--ink-muted)
 /* v15: der Planet selbst ist die Tür in den Raum der Abteilung */
 .ws-enter{position:absolute;left:50%;top:30%;translate:-50% -50%;border:0;padding:0;border-radius:50%;background:transparent;cursor:pointer;z-index:3;transition:box-shadow .5s}
 .ws-enter:hover,.ws-enter:focus-visible{box-shadow:0 0 0 1px rgba(236,244,240,.18),0 0 60px rgba(200,236,222,.16);outline:none}
+
+/* A department is a destination; its files are visible only inside their own folder. */
+.ws-deck{max-height:calc(82% - 115px);overflow:auto;overscroll-behavior:contain}
+.ws-deck__tools{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 15px}
+.ws-deck__tools button,.ws-map-switch,.ws-file-map__pager button{border:1px solid rgba(214,232,226,.24);border-radius:999px;background:rgba(195,222,215,.06);color:#e1eee9;font-size:12px;padding:7px 12px;cursor:pointer}
+.ws-folder-map{display:flex;flex-wrap:wrap;gap:5px 16px;justify-content:center;padding:8px 0;border-block:1px solid rgba(214,232,226,.12)}
+.ws-folder-map button{display:inline-flex;align-items:center;min-height:40px;gap:8px;padding:4px 8px;max-width:100%;text-align:left;color:#eef6f2;font-size:13px;border-radius:8px}
+.ws-folder-map button:hover,.ws-loose button:hover{background:#eef6f217}
+.ws-folder-map button:disabled,.ws-file-map__pager button:disabled{opacity:.5;cursor:default}
+.ws-folder-map__node,.ws-file-map__node{width:12px;height:12px;border-radius:50%;border:1px solid #d3eee3;background:radial-gradient(circle at 30% 25%,#e0efe9,#588e7e);flex:none}
+.ws-folder-map__node[data-watch]{border-color:#e7bc83}
+.ws-loose{font-size:13px;color:#dce9e3}
+.ws-loose summary{cursor:pointer;width:fit-content;margin-inline:auto;padding:6px}
+.ws-loose__items{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px}
+.ws-loose__items button{border-radius:6px;min-height:36px;padding:4px 8px;text-align:left}
+.ws-map-switch{align-self:flex-start;margin:0 0 8px}
+.ws-file-map__sky{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(58px,auto) 45px minmax(58px,auto);position:relative;isolation:isolate;align-items:center;padding:6px 3px}
+.ws-file-map__sky::before{content:'';position:absolute;inset:15px 15%;border:1px solid #cceede38;border-radius:50%;transform:rotate(-9deg);z-index:-1}
+.ws-file-map__center{grid-area:2/1/3/3;justify-self:center;text-align:center;max-width:75%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid #cceede60;border-radius:999px;background:#203d39;color:#eef6f2;padding:6px 12px;font-size:12px}
+.ws-file-map__sky button{display:grid;justify-items:center;gap:3px;min-width:0;padding:2px 6px;border-radius:10px;font-size:12px;color:#edf4ef;text-align:center}
+.ws-file-map__sky button:hover,.ws-file-map__sky button:focus-visible{background:#2c4b44}
+.ws-file-map__sky button>span:last-child{max-width:100%;display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.ws-file-map__node{display:grid;place-items:center;width:22px;height:22px;color:#102c23}
+.ws-file-map__sky button[data-slot="0"]{grid-area:1/1}
+.ws-file-map__sky button[data-slot="1"]{grid-area:1/2}
+.ws-file-map__sky button[data-slot="2"]{grid-area:3/1}
+.ws-file-map__sky button[data-slot="3"]{grid-area:3/2}
+.ws-file-map__pager{display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px}
+.ws-file-map input{display:block;width:100%;border:1px solid #cceede38;border-radius:8px;background:#ffffff0b;padding:6px 9px;color:#eef6f2;font-size:13px}
+.ws-file-map [role="status"]{font-size:13px;color:#d4e4de;margin:9px 0}
+.ws-surface .ws-map-switch,.ws-surface .ws-file-map__pager button,.ws-surface .ws-file-map input{background:#e8ede7;color:#243b33;border-color:#516e6355}
+.ws-surface .ws-file-map [role="status"],.ws-surface .ws-file-map__pager{color:var(--ink-muted,#3e4a44)}
+.ws-surface .ws-file-map__sky::before{border-color:#55766765;inset:15px 9%}
+.ws-surface .ws-file-map__sky button{color:#243b33;font-weight:550;min-height:44px}
+.ws-surface .ws-file-map__sky button:hover,.ws-surface .ws-file-map__sky button:focus-visible{background:#dbe5dc}
+.ws-file-map__sky button[data-slot="1"]:last-child{grid-area:3/2}
+
+/* One overview after arriving; work still opens on the existing surface. */
+.ws-deck__head{align-items:flex-start;text-align:left}
+.ws-deck__title{align-items:flex-start}
+.ws-deck__title h2{color:#f4f7f5;font-size:clamp(23px,2.4vw,36px);line-height:1.12;letter-spacing:-.035em;font-weight:650;margin:0}
+.ws-deck__body{display:grid;grid-template-columns:1.05fr 1fr;gap:18px;align-items:start}
+.ws-deck__body .ws-room-door{height:100%;flex-direction:column;align-items:flex-start;gap:10px;padding:13px 15px}
+.ws-deck__body .ws-room-door__meta{flex-direction:row;align-items:center;justify-content:space-between;width:100%;gap:8px;text-align:left}
+.ws-deck__body .ws-room-door__meta>span:first-child{max-width:160px;font-size:11px}
+.ws-deck__body .ws-deck__tools{justify-content:flex-start;gap:6px}
+.ws-deck__body .ws-folder-map{flex-direction:column;align-items:stretch;gap:2px;max-height:160px;overflow:auto;margin-top:8px;padding:3px 0}
+.ws-deck__body .ws-folder-map button{min-height:44px}
+.ws-deck__body .ws-deck__folders{min-width:0}
+@media (max-width:820px){.ws-deck__body{grid-template-columns:1fr}}
+@media (min-width:1000px){
+  .ws-surface--full .ws-desk:has(.ws-file-map){grid-template-columns:minmax(0,1.15fr) minmax(270px,.85fr)}
+  .ws-file-map__sky{grid-template-rows:minmax(76px,auto) 52px minmax(76px,auto)}
+}
+/* Keep the folder view state and scroll rail mounted while reading a file. */
+.ws-retained-moon:not([hidden]){display:contents}
+.ws-retained-moon[hidden]{display:none}
+
+.ws-file-tools { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin:0 0 9px; }
+.ws-file-tools input,.ws-file-tools select {
+  min-height:36px; min-width:0; max-width:100%; padding:6px 9px; border-radius:8px;
+  border:1px solid #516e6355; background:#e8ede7; color:#243b33; font-size:13px;
+}
+.ws-file-tools input { flex:1 1 124px; }
+.ws-file-tools .ws-map-switch { margin:0; }
+.ws-file-tools small,.ws-file-empty { width:100%; font-size:12px; }
+.ws-file-empty p { margin:0 0 7px; }
+.ws-file-tools :is(input, select, button):focus-visible {
+  outline:2px solid #3c7263; outline-offset:2px;
+}
+@media(min-width:1000px) {
+  .ws-surface.ws-surface--full[data-view="moon"] .ws-desk {grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+  .ws-surface.ws-surface--full[data-view="moon"] .ws-col--docs {min-height:0;overflow:auto;overscroll-behavior:contain}
+  .ws-surface :is(.ws-back,.ws-file-tools input,.ws-file-tools select,.ws-map-switch,.ws-file-map__pager button) {min-height:40px}
+  .ws-surface .ws-back {min-width:40px}
+  .ws-surface .ws-task-context li button {display:block;background:#fcfaf760;border:1px solid #c6c9bf;border-radius:10px;padding:10px 14px;min-height:44px;width:100%;text-align:left}
+  .ws-task-context li button::after {content:'↗';float:right}
+  .ws-surface .ws-task-context li button:is(:hover,:focus-visible) {background:#fffaf0;color:#174e3c}
+  .ws-surface .ws-task-context ul {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .ws-surface.ws-surface--full,.ws-surface.ws-surface--task {border-radius:18px}
+  .ws-surface .ws-file-map__node {width:32px;height:32px;background:#d1e8dc}
+  .ws-surface .ws-file-map__sky button {font-size:13px}
+}
+
+/* Aufgaben nutzen dieselbe Arbeitsfläche wie ihre Dokumente. */
+@media(min-width:900px){
+  .ws-surface.ws-surface--task{width:min(1020px,84vw);top:max(10vh,var(--ws-top,64px));max-height:calc(100dvh - max(10vh,var(--ws-top,64px)) - 108px);padding:clamp(25px,3vw,48px)}
+  .ws-surface--task .ws-head .ws-head__ctx{font-size:16px;font-weight:510;color:#43554e}
+  .ws-surface--task .ws-task{gap:17px;margin:26px 0;align-items:flex-start}
+  .ws-surface--task .ws-task .ws-task__title{font-size:clamp(25px,2.1vw,36px);line-height:1.26;max-height:5.2em;overflow:auto;letter-spacing:-.026em;field-sizing:content;min-height:1.35em}
+  .ws-surface--task .ws-task__title:focus-visible{outline:2px solid #679280;outline-offset:4px;border-radius:4px}
+  .ws-surface--task .ws-task .ws-check{width:32px;height:32px;min-width:32px;margin-top:3px}
+  .ws-surface--task .ws-facts{background:#405d4c0d;border-block:1px solid #34463c1c;padding:18px 22px;gap:12px}
+  .ws-surface--task .ws-facts dt{color:#4b5c53;font-size:14px}
+  .ws-surface--task .ws-facts dd{font-size:18px;min-height:40px;font-weight:540;overflow-wrap:anywhere}
+  .ws-surface--task .ws-facts .ws-due-btn{font-size:17px;min-height:40px;padding-inline:12px}
+  .ws-surface--task .ws-task-actions{gap:12px;margin:24px 0}
+  .ws-surface--task .ws-action{display:inline-flex;gap:9px;align-items:center;font-size:16px;font-weight:540;min-height:46px;padding-inline:18px}
+  .ws-surface--task .ws-task-context:empty{display:none}
+  .ws-surface--task .ws-task-context h3{font-size:14px;letter-spacing:.045em;font-weight:560;margin:10px 0 16px}
+  .ws-surface.ws-surface--task .ws-task-context li button{display:flex;align-items:center;gap:12px;min-height:62px;font-size:16px;overflow-wrap:anywhere}
+  .ws-task-context li svg{flex:none;color:#37685b}
+  .ws-task-context li button::after{margin-left:auto}
+  .ws-surface .ws-row--task .ws-row__t{font-size:16px;line-height:1.35;min-height:42px}
+  .ws-surface .ws-col h3{font-size:16px}
+  .ws-surface .ws-new input{min-height:44px;font-size:16px;min-width:0}
+  .ws-surface .ws-new button[type=submit]{height:42px;padding:8px 12px;color:white;background:#235c4c}
+  .ws-surface .ws-new button:disabled{opacity:.55}
+  .ws-surface button:focus-visible{outline:2px solid #266955;outline-offset:2px}
+  .ws-surface [role=alert]{color:#963e1b}
+}
+.ws-retained-doc:not([hidden]){display:contents}
+.ws-retained-doc[hidden]{display:none}
+.ws-surface:not(.ws-surface--folio) .ws-head{touch-action:none;cursor:grab;user-select:none}
+.ws-surface .ws-head:active{cursor:grabbing}
+.ws-surface .ws-doc__title[readonly]{pointer-events:none}
+.ws-workbar .ws-restore{color:#c3f4df;max-width:180px;background:#95dfc91a}
+.ws-workbar .ws-restore span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:140px}
+@media(min-width:900px){
+ .ws-surface.ws-surface--full[data-view=moon]{top:max(10dvh,68px);max-height:calc(100dvh - max(10dvh,68px) - 96px)}
+ .ws-surface.ws-surface--folio{width:calc(100% - 32px);top:54px;bottom:80px;max-width:none;max-height:none}
+ .ws-surface .ws-head[data-actions]::before{display:none}
+ .ws-workbar{max-width:calc(100vw - 460px);overflow:visible}
+}
+@media(max-width:1180px){
+ .ws-workbar .ws-restore span{display:none}
+ .ws-workbar__group .ws-workbar__btn{padding-inline:8px;font-size:14px}
+}
+
+/* The department uses the planet’s reflected colour across the horizon. */
+.ws-station.ck-open--orbit{
+  --day-top:clamp(74px,10dvh,132px);
+  background:radial-gradient(ellipse at 50% 108%,var(--pg,#7788aa55),transparent 72%),linear-gradient(165deg,#262333db,#302838ef 56%,#243043e6);
+}
+.ws-station.ck-open--orbit .ck-open__core>.glass-orb,.ws-station.ck-open--orbit .ws-enter{
+  top:calc(var(--day-top) + 32px)!important;
+  left:max(11%,calc(50% - 477px));z-index:7
+}
+.ws-station.ck-open--orbit .ck-open__core>.glass-orb{transform:translate(-50%,-50%) scale(.91)!important}
+.ws-station .ws-deck{
+  top:var(--day-top);width:min(1024px,86%);max-height:calc(100% - var(--day-top) - 92px);
+  background:none;border:0;border-radius:0;box-shadow:none;padding:0 6px 12px;gap:clamp(14px,3.8vh,40px);color:#fff7eb;
+}
+.ws-station .ws-deck__head{flex-direction:row;align-items:center;min-height:68px;padding-left:86px;gap:18px}
+.ws-station .ws-deck__eyebrow{display:none}
+.ws-station .ws-deck__title{flex:1;min-width:0;overflow-wrap:anywhere}
+.ws-station .ws-deck__title h2{font-size:clamp(21px,2.1vw,30px);font-weight:550}
+.ws-station .ws-deck__title small{font-size:12px;color:#ddd5dc}
+.ws-station .ws-deck__body{grid-template-columns:minmax(0,2.3fr) minmax(190px,1fr);gap:5%;flex:none}
+.ws-station .ws-day-work{min-width:0}
+.ws-day-search,.ws-day-room,.ws-day-filters button,.ws-day-list button{
+  font:inherit;font-size:13px;color:inherit;background:none;border:0;border-radius:32px;cursor:pointer;padding:7px 13px;min-height:40px
+}
+.ws-day-search{cursor:text;background:#fff9fc13;width:min(25vw,300px);border:1px solid #fff3}
+.ws-day-search::placeholder{color:#e1dce4}
+.ws-day-room,.ws-day-filters button[aria-pressed=true]{background:#e5efdf;color:#25382e}
+.ws-day-filters{display:flex;align-items:center;gap:2px;flex-wrap:wrap;margin-bottom:12px}
+.ws-day-list{overflow:auto;max-height:clamp(148px,35dvh,410px);overscroll-behavior:contain;scrollbar-width:thin}
+.ws-day-list button{display:grid;grid-template-columns:82px 1fr auto;width:100%;gap:8px;align-items:center;text-align:left;min-height:46px;font-size:14px}
+.ws-day-list button span,.ws-day-list button small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ws-day-list button small,.ws-day-list p{color:#e2dbe3;font-size:12px;max-width:145px}
+.ws-day-list p{max-width:none;padding:13px}
+.ws-station .ws-deck button:enabled:hover{background:#ffffff1a;color:white}
+.ws-station .ws-deck :focus-visible{outline:2px solid #f6dab3;outline-offset:-2px}
+.ws-station .ws-deck .ws-folder-map{max-height:34dvh}
+.ws-station .ws-deck .ws-folder-map button{background:none;color:#fff4ef;border:0;text-align:left}
+.ws-station .ws-crew{justify-content:flex-start;overflow:auto;flex-wrap:nowrap;min-height:48px;flex-shrink:0}
+.ws-station .ws-crew__chip{flex:none;background:none;border:0}
+@media(max-width:820px){
+ .ws-station .ws-deck__body{display:flex;flex-direction:column;gap:16px}
+ .ws-station .ws-deck__body>*{width:100%}
+ .ws-station .ws-deck__head{flex-wrap:wrap;gap:8px;padding-left:0}
+ .ws-station .ws-deck__title{min-width:100%;padding-left:70px;min-height:64px;justify-content:center}
+ .ws-station .ws-day-search{width:100%}
+ .ws-station .ws-day-list button{grid-template-columns:1fr auto;gap:3px}
+ .ws-station .ws-day-list button span{grid-row:1;grid-column:1/-1}
+ .ws-station.ck-open--orbit .ck-open__core>.glass-orb,.ws-station.ck-open--orbit .ws-enter{left:calc(7% + 28px)}
+}

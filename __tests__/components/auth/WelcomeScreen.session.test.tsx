@@ -149,7 +149,8 @@ describe('WelcomeScreen — Mora Erwachen tiers', () => {
 
         await waitFor(() => {
             expect(screen.getByText('Anmelden')).toBeInTheDocument();
-            expect(screen.getByText('Eintreten')).toBeInTheDocument();
+            // Genau ein Weg hinein, kein zweiter Knopf mit demselben Ziel.
+            expect(screen.queryByText('Eintreten')).not.toBeInTheDocument();
             expect(screen.queryByText('Account Erstellen')).not.toBeInTheDocument();
         });
     });
@@ -322,10 +323,10 @@ describe('WelcomeScreen — Mora Erwachen tiers', () => {
         renderWithStore();
 
         await waitFor(() => {
-            expect(screen.getByText('Eintreten')).toBeInTheDocument();
+            expect(screen.getByText('Anmelden')).toBeInTheDocument();
         });
 
-        fireEvent.click(screen.getByText('Eintreten'));
+        fireEvent.click(screen.getByText('Anmelden'));
 
         await waitFor(() => {
             expect(screen.getByPlaceholderText('name@firma.de')).toBeInTheDocument();
@@ -499,11 +500,11 @@ describe('WelcomeScreen — Mora Erwachen tiers', () => {
         renderWithStore();
 
         await waitFor(() => {
-            expect(screen.getByText('Eintreten')).toBeInTheDocument();
+            expect(screen.getByText('Anmelden')).toBeInTheDocument();
             expect(screen.queryByText('Account Erstellen')).not.toBeInTheDocument();
         });
 
-        fireEvent.click(screen.getByText('Eintreten'));
+        fireEvent.click(screen.getByText('Anmelden'));
 
         await waitFor(() => {
             expect(screen.getByPlaceholderText('name@firma.de')).toBeInTheDocument();

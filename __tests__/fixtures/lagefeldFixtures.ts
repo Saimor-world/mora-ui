@@ -1,4 +1,4 @@
-import type { UiToolCall } from './types';
+import type { UiToolCall } from '@/lib/lagefeld/types';
 
 /** Test-only fixture — never used as production fallback. */
 const fieldId = 'landessozialgericht-demo';

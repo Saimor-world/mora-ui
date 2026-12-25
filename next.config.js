@@ -24,6 +24,8 @@ const STATIC_ASSET_SOURCE = '/:asset((?!api/|_next/).+\\.(?:png|jpe?g|webp|avif|
 
 const nextConfig = {
   reactStrictMode: false,
+  // Prüf-Builds (NEXT_DIST_DIR=.next-build) dürfen die laufende Vorschau in .next nicht zerschießen.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   // Kein Next-Dev-Abzeichen: es lag als „N“ unten links über der Dock-Uhr und verfälschte jede Bildprüfung.
   devIndicators: false,
   allowedDevOrigins: [

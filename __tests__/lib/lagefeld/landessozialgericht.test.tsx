@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { LagefeldCanvas } from '@/components/lagefeld/LagefeldCanvas';
-import { LANDESSOZIALGERICHT_FIELD } from '@/lib/lagefeld/fixtures';
+import { LANDESSOZIALGERICHT_FIELD } from '@/__tests__/fixtures/lagefeldFixtures';
 import { reduceUiActions } from '@/lib/lagefeld/reduceUiActions';
 
 test('the canned scenario reduces to 7 cards including a locked action', () => {

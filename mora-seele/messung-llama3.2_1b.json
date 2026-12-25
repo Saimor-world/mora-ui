@@ -1,0 +1,210 @@
+{
+ "gehirn": "ollama:llama3.2:1b",
+ "datum": "2026-12-21",
+ "bestanden": 3,
+ "gesamt": 19,
+ "quote": 15.8,
+ "proKategorie": {
+  "briefing": {
+   "ok": 0,
+   "n": 2
+  },
+  "next": {
+   "ok": 0,
+   "n": 1
+  },
+  "mail": {
+   "ok": 0,
+   "n": 1
+  },
+  "open": {
+   "ok": 0,
+   "n": 1
+  },
+  "plan": {
+   "ok": 0,
+   "n": 1
+  },
+  "reply": {
+   "ok": 0,
+   "n": 2
+  },
+  "complete": {
+   "ok": 0,
+   "n": 2
+  },
+  "create": {
+   "ok": 0,
+   "n": 1
+  },
+  "summary": {
+   "ok": 1,
+   "n": 2
+  },
+  "department": {
+   "ok": 0,
+   "n": 1
+  },
+  "navigate": {
+   "ok": 0,
+   "n": 2
+  },
+  "search": {
+   "ok": 0,
+   "n": 1
+  },
+  "ehrlich": {
+   "ok": 2,
+   "n": 2
+  }
+ },
+ "fehler": [
+  {
+   "id": "briefing-01",
+   "frage": "Morgen MÔRA, wie ist die Lage heute?",
+   "gruende": [
+    "reply fehlt",
+    "sources fehlt",
+    "actions fehlt"
+   ]
+  },
+  {
+   "id": "briefing-09",
+   "frage": "Kurzer Überblick für heute bitte",
+   "gruende": [
+    "sources fehlt",
+    "actions fehlt",
+    "zu lang"
+   ]
+  },
+  {
+   "id": "next-07",
+   "frage": "Was ist mein nächster Termin heute?",
+   "gruende": [
+    "unbekannte Aktionsart undefined",
+    "Aktion ohne label",
+    "unbekannte Aktionsart undefined",
+    "Aktion ohne label",
+    "unbekannte Aktionsart undefined",
+    "Aktion ohne label",
+    "unbekannte Aktionsart undefined",
+    "Aktion ohne label",
+    "unbekannte Aktionsart undefined",
+    "Aktion ohne label",
+    "unbekannte Aktionsart undefined",
+    "Aktion ohne label",
+    "unbekannte Aktionsart undefined",
+    "Aktion ohne label",
+    "unbekannte Aktionsart undefined",
+    "Aktion ohne label"
+   ]
+  },
+  {
+   "id": "mail-07",
+   "frage": "Was liegt im Posteingang?",
+   "gruende": [
+    "sources fehlt",
+    "actions fehlt"
+   ]
+  },
+  {
+   "id": "open-05",
+   "frage": "Zeig mir meine offenen Aufgaben",
+   "gruende": [
+    "reply fehlt",
+    "sources fehlt",
+    "actions fehlt"
+   ]
+  },
+  {
+   "id": "plan-05",
+   "frage": "Wie gehe ich heute am besten vor?",
+   "gruende": [
+    "reply fehlt",
+    "sources fehlt",
+    "actions fehlt"
+   ]
+  },
+  {
+   "id": "reply-05",
+   "frage": "Bitte beantworte die Mail von Kaito",
+   "gruende": [
+    "erwartet Aktion confirm_external",
+    "nennt nichts von: Kaito"
+   ]
+  },
+  {
+   "id": "reply-13",
+   "frage": "Kannst du Sorel antworten?",
+   "gruende": [
+    "erwartet Aktion confirm_external",
+    "nennt nichts von: Sorel"
+   ]
+  },
+  {
+   "id": "complete-05",
+   "frage": "Bitte „Probedruck reklamieren“ abhaken",
+   "gruende": [
+    "erwartet Aktion local_reversible",
+    "nennt nichts von: Probedruck reklamieren"
+   ]
+  },
+  {
+   "id": "complete-13",
+   "frage": "„Rückruf abstimmen“ ist fertig, hak es ab",
+   "gruende": [
+    "erwartet Aktion local_reversible",
+    "nennt nichts von: Rückruf abstimmen"
+   ]
+  },
+  {
+   "id": "create-07",
+   "frage": "Merk dir die Druckfreigabe für Montag",
+   "gruende": [
+    "erwartet Aktion local_reversible",
+    "nennt nichts von: Druckfreigabe"
+   ]
+  },
+  {
+   "id": "summary-01",
+   "frage": "Gib mir die Kurzfassung von „Projektübersicht & Übergaben“",
+   "gruende": [
+    "unbekannte Aktionsart undefined",
+    "Aktion ohne label"
+   ]
+  },
+  {
+   "id": "department-05",
+   "frage": "Lagebericht Finanzen & Recht",
+   "gruende": [
+    "unbekannte Aktionsart undefined",
+    "Aktion ohne label"
+   ]
+  },
+  {
+   "id": "navigate-01",
+   "frage": "Wechsel zu Post",
+   "gruende": [
+    "erwartet Aktion navigate→post"
+   ]
+  },
+  {
+   "id": "navigate-09",
+   "frage": "Wechsel zu Universe",
+   "gruende": [
+    "reply fehlt",
+    "sources fehlt",
+    "actions fehlt"
+   ]
+  },
+  {
+   "id": "search-07",
+   "frage": "Finde alles zu API-Antwortzeiten",
+   "gruende": [
+    "reply fehlt",
+    "sources fehlt",
+    "actions fehlt"
+   ]
+  }
+ ]
+}

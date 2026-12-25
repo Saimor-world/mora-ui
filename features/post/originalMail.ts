@@ -1,8 +1,9 @@
+import { openDeskPost, hideDeskPost } from '@/lib/os/deskWindows';
 import { useUniverseFocus, type UniverseTarget } from '@/lib/lea/universeFocus';
 import { useOsShellStore, type PostReturn } from '@/lib/os-prototype/shellStore';
 
-/** Bezug eines abgeleiteten Eintrags auf seine Quelle, wie CORE ihn liefert (nur dem Postfach-Inhaber). */
-export interface MailSource { kind: 'mail'; mail_id: string }
+export type { MailSource } from '@/lib/links/mailSource';
+import type { MailSource } from '@/lib/links/mailSource';
 
 /** Mailkennung des Eintrags – nur aus CORE `source`, nie aus Titel oder Betreff erraten. */
 export function mailSourceId(raw: unknown): string | null {
@@ -15,10 +16,11 @@ export function openOriginalMail(mailId: string, focus?: UniverseTarget | null) 
   const shell = useOsShellStore.getState();
   shell.setPostReturn({ featureId: shell.activeFeatureId, focus: focus ?? null });
   shell.setPostOpenId(mailId);
-  shell.setActiveFeature('post');
+  if (shell.activeFeatureId !== 'universe' || !openDeskPost()) shell.setActiveFeature('post');
 }
 
 export function returnFromOriginalMail(back: PostReturn) {
+  if (back.featureId === 'universe' && hideDeskPost()) return;
   if (back.focus) useUniverseFocus.getState().show(back.focus);
   useOsShellStore.getState().setActiveFeature(back.featureId);
 }

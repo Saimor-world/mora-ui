@@ -131,6 +131,7 @@ describe('Ein Universe statt zwei + MÔRA-Größe im Dock', () => {
     expect(screen.getByTestId('universe-unified')).toBeInTheDocument();
     expect(screen.getByTestId('universe-unified')).toHaveAttribute('data-style', 'glas');
     expect(screen.getByTestId('planet-system')).toBeInTheDocument();
+    expect(screen.getByTestId('universe-company-core')).toHaveTextContent('Café Morgenrot');
     unmountUniverse();
 
     // 2. Einstieg Home (LiveCockpit mit initialView="universe" delegiert zur zentralen UniverseSurface)
@@ -192,8 +193,9 @@ describe('Ein Universe statt zwei + MÔRA-Größe im Dock', () => {
     const stone = screen.getByTestId('dock-mora');
     expect(stone).toBeInTheDocument();
     expect(stone.querySelector('.os-dock__stage')).toBeNull();
-    expect(screen.getByTestId('dock-ask-open')).toBeInTheDocument();
-    expect(within(screen.getByTestId('dock-ask-open')).getByText('MÔRA')).toBeInTheDocument();
+    // Block 1: eine MÔRA-Eingabe direkt im Pult.
+    expect(screen.getByTestId('deck-ask')).toBeInTheDocument();
+    expect(screen.getByLabelText('Sag MÔRA, was du willst')).toBeInTheDocument();
     expect(screen.queryByTestId('dock-active-count')).not.toBeInTheDocument();
     expect(screen.queryByTestId('dock-attention')).not.toBeInTheDocument();
     expect(screen.queryByTestId('dock-last-active')).not.toBeInTheDocument();

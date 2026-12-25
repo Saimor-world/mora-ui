@@ -3,6 +3,7 @@
 
 import type { OperationalState } from '@/lib/types/session';
 import { coreGet, corePost, isLocalDemoFallback, isLocalhost, readCookie } from './http';
+import { isLocalPreview } from '@/lib/os-prototype/flags';
 
 type AccountRole = 'admin' | 'owner' | 'system_owner' | 'manager' | 'member' | 'demo';
 
@@ -114,7 +115,7 @@ export async function fetchUserProfile(): Promise<UserProfile> {
     if (hasLocalDemoFallbackSession()) return localDemoFallbackProfile();
     const profile = await coreGet('/v3/auth/session', { isOptional: true, timeoutMs: 3000 });
     if (profile) return profile as UserProfile;
-    if (hasLocalDemoFallbackSession() || (isLocalhost() && process.env.NODE_ENV !== 'test')) {
+    if (hasLocalDemoFallbackSession() || (isLocalPreview() && process.env.NODE_ENV !== 'test')) {
         return localDemoFallbackProfile();
     }
     return profile as UserProfile;

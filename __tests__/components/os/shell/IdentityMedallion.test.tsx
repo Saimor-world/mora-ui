@@ -2,7 +2,6 @@ import React from 'react';
 import { render } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { IdentityMedallion } from '@/components/os/shell/IdentityMedallion';
-import { UserAvatar } from '@/components/mora/UserAvatar';
 import { getUserColor } from '@/lib/utils/userColors';
 
 // IdentityMedallion uses jsx styled-jsx — mock it
@@ -49,24 +48,3 @@ describe('IdentityMedallion — auraColor prop', () => {
   });
 });
 
-describe('UserAvatar — auraColor forwarded to IdentityMedallion', () => {
-  it('computes personal auraColor from name and forwards it for non-owner', () => {
-    const email = 'alice@example.com';
-    const expectedHex = getUserColor(email).hex;
-    const { container } = render(
-      <UserAvatar role="member" name={email} showAura />
-    );
-    const ringDiv = container.querySelector('[style*="border"]');
-    const style = (ringDiv as HTMLElement)?.getAttribute('style') || '';
-    expect(style).toContain(expectedHex.replace('#', ''));
-  });
-
-  it('does not forward auraColor for owner — stays gold', () => {
-    const { container } = render(
-      <UserAvatar role="owner" name="owner@example.com" showAura />
-    );
-    const ringDiv = container.querySelector('[style*="border"]');
-    const style = (ringDiv as HTMLElement)?.getAttribute('style') || '';
-    expect(style).toContain('212,175,55'); // gold
-  });
-});

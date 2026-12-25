@@ -11,7 +11,6 @@ jest.mock('@/components/os/shell/ShellStaticBackdrop', () => ({ ShellStaticBackd
 jest.mock('@/components/mora/MoraLivingBackground', () => ({ MoraLivingBackground: () => require('react').createElement('div', { 'data-testid': 'legacy-living-background' }) }));
 jest.mock('@/components/os/RitualSceneStyler', () => ({ RitualSceneStyler: ({ muted }: { muted?: boolean }) => require('react').createElement('div', { 'data-testid': 'legacy-ritual-styler', 'data-muted': String(Boolean(muted)) }) }));
 jest.mock('@/components/home/UniverseView', () => ({ __esModule: true, default: () => require('react').createElement('div', { 'data-testid': 'legacy-universe-view' }) }));
-jest.mock('@/features/universe/ui/LiveWorld', () => ({ LiveWorld: () => require('react').createElement('div', { 'data-testid': 'live-world' }) }));
 jest.mock('@/features/today/index', () => ({
   __esModule: true,
   default: ({ navigate }: { navigate: (id: string) => void }) => require('react').createElement('button', { 'data-testid': 'today-universe-card', onClick: () => navigate('universe') }, 'Den Raum deines Unternehmens betreten'),

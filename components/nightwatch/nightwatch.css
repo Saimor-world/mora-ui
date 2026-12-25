@@ -1,0 +1,28 @@
+/* Die Nachtwache: der eine Pixel-Charakter im OS. Die Figur ist verspielt, was sie sagt, steht ruhig auf Papier. */
+.nwatch { position: fixed; right: 24px; bottom: calc(var(--os-dock-space, 96px) + 12px); z-index: 90; width: min(420px, calc(100vw - 24px)); max-height: calc(100dvh - var(--os-dock-space, 96px) - 90px); display: flex; flex-direction: column; gap: 14px; padding: 18px 20px 18px; border-radius: 22px; color: var(--sa-ink); background: #fff9f3; box-shadow: 0 0 0 1px rgba(120, 72, 52, .14), 0 30px 60px -24px rgba(30, 10, 20, .6); animation: nwatch-in .35s ease both; }
+.os-root:is([data-phase='lounge'], [data-phase='night']) .nwatch { background: #26152c; box-shadow: 0 0 0 1px rgba(255, 235, 220, .14), 0 30px 60px -20px #000; }
+@keyframes nwatch-in { from { opacity: 0; transform: translateY(14px); } }
+.nwatch[data-crit] { box-shadow: 0 0 0 2px #c0452c, 0 30px 60px -24px rgba(30, 10, 20, .6); }
+.nwatch__owl { position: absolute; left: 14px; top: -52px; width: 76px; height: auto; image-rendering: pixelated; pointer-events: none; }
+.nwatch h2 { margin: 0 40px 0 88px; font: 600 21px/1.2 var(--sa-font-display); color: inherit; outline: none; }
+.nwatch button { cursor: pointer; color: inherit; font-family: inherit; }
+.nwatch__close { position: absolute; right: 10px; top: 10px; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; }
+.nwatch__ask { display: flex; flex-wrap: wrap; gap: 6px; }
+.nwatch__ask button { min-height: 36px; padding: 6px 13px; border: 0; border-radius: 999px; background: none; box-shadow: inset 0 0 0 1px var(--sa-ink-faint); font-size: 13.5px; font-weight: 500; }
+.nwatch__ask button[aria-pressed='true'] { color: #fff9f3; background: #3d2430; box-shadow: none; }
+.os-root:is([data-phase='lounge'], [data-phase='night']) .nwatch__ask button[aria-pressed='true'] { color: #2a1830; background: #fff3e4; }
+.nwatch__says { display: grid; gap: 8px; min-height: 0; overflow-y: auto; font-size: 15px; line-height: 1.45; }
+.nwatch__says :is(p, ul) { margin: 0; padding: 0; list-style: none; }
+.nwatch__says li button { display: flex; align-items: flex-start; gap: 10px; width: 100%; min-height: 44px; padding: 8px; border: 0; border-radius: 12px; background: none; text-align: left; }
+.nwatch__says li button:is(:hover, :focus-visible), .nwatch__close:hover { background: rgba(168, 74, 48, .12); }
+.nwatch__says li svg { flex: none; margin-top: 3px; color: var(--sa-ink-soft); }
+.nwatch__says li span { flex: 1; min-width: 0; }
+.nwatch__says li b { display: block; font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
+.nwatch__says li :is(small, time) { font-size: 13px; color: var(--sa-ink-soft); }
+.nwatch__says li time { flex: none; margin-top: 1px; }
+.nwatch__more { justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 8px; border: 0; background: none; font-size: 14px; font-weight: 600; }
+.nwatch__acts { display: flex; flex-wrap: wrap; gap: 8px; } .nwatch__acts:empty { display: none; }
+.nwatch__acts button { min-height: 40px; padding: 8px 16px; border: 0; border-radius: 999px; background: none; box-shadow: inset 0 0 0 1px var(--sa-ink-faint); font-size: 14px; font-weight: 600; }
+.nwatch button:focus-visible { outline: 2px solid var(--sa-accent); outline-offset: 2px; }
+@media (max-width: 767px) { .nwatch { left: 12px; right: 12px; width: auto; } }
+@media (prefers-reduced-motion: reduce) { .nwatch { animation: none; } }

@@ -38,10 +38,12 @@ import { useCompanies } from "@/lib/queries/useCompanies";
 import { useTree } from "@/lib/queries/useTree";
 import { dispatchMoraPresence } from "@/lib/mora/presenceEvents";
 import { usePaneStore } from "@/lib/store/paneStore";
+import { universeNavigationScope } from '@/lib/lea/universeFocus';
+import { flyToPlanet } from '@/lib/mora/planetFlight';
 import { executeCoreUiActions } from "@/lib/mora/coreUiActions";
 import { Loader2, Sparkles, Bot, User } from "lucide-react";
-import { executeAgenticLoop } from "@/lib/api/cognitionClient";
 import { openMoraCenter } from '@/lib/utils/openMoraCenter';
+import { mora } from '@/lib/mora/core';
 
 /**
  * SPOTLIGHT - Global Command Palette (Cmd+K)
@@ -154,7 +156,8 @@ export const Spotlight: React.FC<Props> = ({ isOpen, onClose }) => {
                         ? { entityId: activeDepartmentId, entityType: 'department' as const }
                         : { entityId: undefined, entityType: undefined };
 
-            const response = await executeAgenticLoop(message, {
+            const requestedScope = universeNavigationScope();
+            const response = await mora.agent(message, {
                 level: viewLevel || 'company',
                 entityId: activeContext.entityId,
                 entityType: activeContext.entityType,
@@ -164,7 +167,13 @@ export const Spotlight: React.FC<Props> = ({ isOpen, onClose }) => {
             if (response?.final_message) {
                 // UI control comes only from CORE's structured ui_actions,
                 // never from markers in model text.
-                executeCoreUiActions(response.ui_actions);
+                if (requestedScope !== universeNavigationScope()) return;
+                const route = response.ui_actions?.length === 1 ? response.ui_actions[0] : null;
+                if (route?.type === 'navigate_department' && document.querySelector('.ck-universe-unified .ck-scene--system')) {
+                    if (response.final_state !== 'S4_CONFIRM' && typeof route.target_id === 'string' && flyToPlanet(route.target_id, requestedScope, () => {})) onClose();
+                } else {
+                    executeCoreUiActions(response.ui_actions);
+                }
                 const cleanContent = response.final_message;
 
                 if (response.final_state === 'S4_CONFIRM' && response.pending_confirmations.length > 0) {
@@ -182,7 +191,7 @@ export const Spotlight: React.FC<Props> = ({ isOpen, onClose }) => {
         } finally {
             setIsMoraThinking(false);
         }
-    }, [activeCompanyId, activeDepartmentId, activeFolderId, activeSpaceId, viewLevel]);
+    }, [activeCompanyId, activeDepartmentId, activeFolderId, activeSpaceId, viewLevel, onClose]);
 
     const handleUniversalSubmit = useCallback((rawValue: string) => {
         const value = rawValue.trim();

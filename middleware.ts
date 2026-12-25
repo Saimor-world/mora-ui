@@ -89,6 +89,11 @@ export async function middleware(request: NextRequest) {
     if (pathname === "/os" && isLocalhost && process.env.NEXT_PUBLIC_OS_PREVIEW === "local") {
         return NextResponse.next();
     }
+    // Crew-Funk (Marius, Claude, Astra im selben Konto): nur lokal in derselben Vorschau.
+    // Liest/schreibt ausschließlich crew/*.json(l) im Arbeitsordner, keine Kundendaten.
+    if (pathname === "/api/crew" && isLocalhost && process.env.NEXT_PUBLIC_OS_PREVIEW === "local") {
+        return NextResponse.next();
+    }
 
     const isApiRoute = pathname.startsWith("/api/");
 

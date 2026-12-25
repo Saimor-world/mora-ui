@@ -35,6 +35,13 @@ describe('Nightwatch night report', () => {
     expect(pts[0]).toEqual({ tone: 'crit', text: 'Kritisch: CORE-API langsam.' });
     expect(pts[2].text).toContain('über Nacht gelöst');
   });
+  it('übersteht leere Einträge, zählt Zukünftiges nicht und nennt eine Nacht mit Alarm nicht ruhig', () => {
+    const solved = { id: '1', title: 'Kühlung', severity: 'critical', status: 'resolved', updated_at: '2026-10-26T02:00:00Z' };
+    const text = nightReport([null, solved, { ...solved, id: '2', title: 'Morgen', updated_at: '2026-10-27T02:00:00Z' }], now).map((p) => p.text).join(' ');
+    expect(text).toContain('1 Vorfall über Nacht gelöst: Kühlung.');
+    expect(text).not.toContain('ruhig');
+    expect(text).not.toContain('Morgen');
+  });
   it('reports a quiet night', () => {
     expect(nightReport([], now, 95).map((p) => p.tone)).toEqual(['ok', 'ok', 'ok']);
   });

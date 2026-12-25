@@ -1,4 +1,5 @@
 ﻿'use client';
+import { RelatedHere } from '@/features/board/RelatedHere';
 import { AppHero, AppEmpty, uv2 } from '@/components/universe/app/AppStage';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -525,6 +526,7 @@ export default function DocumentApp({ paneId, initialData = {} }: AppProps) {
             </div>
 
             <div className="flex-1 overflow-auto">{renderContent()}</div>
+            {nodeId && !isEditing ? <div className="px-4 pb-3 text-white/85"><RelatedHere thingKey={`doc:${nodeId}`} /></div> : null}
 
             {(() => {
                 const breadcrumb = [graphCtx?.department, graphCtx?.space, graphCtx?.folder].filter(Boolean) as string[];

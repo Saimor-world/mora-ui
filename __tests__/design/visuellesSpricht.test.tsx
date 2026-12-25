@@ -22,11 +22,9 @@ const HQ_COPY_FILES = [
   'components/os-shell/BridgeConcept.tsx',
   'lib/mora/bridgeData.ts',
   'features/mora/ui/MoraStage.tsx',
-  'features/mora/ui/MoraConsole.tsx',
   'components/os/shell/ShellStatusScreens.tsx',
   'components/auth/WelcomeScreen.tsx',
   'components/mora/MoraGreetingBubble.tsx',
-  'components/mora/AmbientVoicePill.tsx',
 ];
 const BANNED = [
   /Quellen sind derzeit nicht verfügbar/,
@@ -49,11 +47,12 @@ describe('Visuelles spricht, Text schweigt', () => {
     for (const re of BANNED) expect({ file, hit: src.match(re)?.[0] ?? null }).toEqual({ file, hit: null });
   });
 
-  it('MÔRA-Eingabe zeigt nur „MÔRA“ als Platzhalter', () => {
-    for (const f of ['features/mora/ui/MoraStage.tsx', 'features/mora/ui/MoraConsole.tsx']) {
+  // Block 1 (Gok): eine Eingabe, die sagt, wozu sie da ist.
+  it('MÔRA-Eingabe auf Bühne und Brücke lädt mit „Sag MÔRA, was du willst“ ein', () => {
+    for (const f of ['features/mora/ui/MoraStage.tsx', 'components/os-shell/CommandDeck.tsx']) {
       const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
       const ph = [...src.matchAll(/placeholder=(?:"([^"]*)"|\{([^}]*)\})/g)].map((m) => m[1] ?? m[2]);
-      expect(ph).toEqual(['MÔRA']);
+      expect(ph).toEqual(['Sag MÔRA, was du willst …']);
     }
   });
 

@@ -1,3 +1,5 @@
+import { complaint,question,forTask } from './caseSamples';
+import { journal, originalOffer } from './journalSample';
 import type { FFolder, FNode } from '@/lib/lea/finder';
 import type { WorldDepartment, WorldTask } from '@/lib/lea/world';
 import type { DeptMember } from '@/features/universe/ui/Workbench';
@@ -86,8 +88,9 @@ export const CANONICAL_SHIP_DEPARTMENTS: ShipDepartmentSeed[] = [
       },
     ],
     tasks: [
-      { id: 'ship-task-k1', title: 'Abteilungsräume & Deck-Ansicht live abnehmen', folderId: 'f-strategie', assignee: 'Marius', dueOffsetDays: 0, priority: 'high' },
+      { id: 'ship-task-k1', title: 'Quartalsplanung im Team abstimmen', folderId: 'f-strategie', assignee: 'Marius', dueOffsetDays: 0, priority: 'high' },
       { id: 'ship-task-k2', title: 'Quartalsziele mit allen Captains abstimmen', folderId: 'f-strategie', assignee: 'Elena V.', dueOffsetDays: 2, priority: 'medium' },
+      {id:question.task,title:question.title,folderId:question.folder,assignee:'Marius',dueOffsetDays:1,priority:'high'},
       { id: 'ship-task-k3', title: 'Kooperationsvertrag Pilotkunde gegenlesen', folderId: 'f-vertraege', assignee: 'Marius', dueOffsetDays: 4, priority: 'medium' },
     ],
     crew: [
@@ -139,7 +142,7 @@ export const CANONICAL_SHIP_DEPARTMENTS: ShipDepartmentSeed[] = [
       },
     ],
     tasks: [
-      { id: 'ship-task-t1', title: 'Feste Abteilungen und Raum-Navigation verifizieren', folderId: 'f-os-v15', assignee: 'Kaito R.', dueOffsetDays: 0, priority: 'high' },
+      { id: 'ship-task-t1', title: 'Navigation im Kundenportal testen', folderId: 'f-os-v15', assignee: 'Kaito R.', dueOffsetDays: 0, priority: 'high' },
       { id: 'ship-task-t2', title: 'Lokalen Dev-Master-Zugang ohne Blocker sichern', folderId: 'f-os-v15', assignee: 'Milan S.', dueOffsetDays: 1, priority: 'high' },
       { id: 'ship-task-t3', title: 'API-Antwortzeiten für Ordner & Dokumente prüfen', folderId: 'f-core-api', assignee: 'Nora T.', dueOffsetDays: 3, priority: 'medium' },
     ],
@@ -155,6 +158,10 @@ export const CANONICAL_SHIP_DEPARTMENTS: ShipDepartmentSeed[] = [
     spaceId: 'sp-studio',
     spaceName: 'Atelier & Formgebung',
     folders: [
+      {
+        id: journal.folder, name: 'Haus am See · Sommerjournal',
+        docs: [{ id: journal.doc, title: 'Angebot · Sommerjournal', content: originalOffer }],
+      },
       {
         id: 'f-origin',
         name: 'SAIMÔR // ORIGIN',
@@ -192,6 +199,7 @@ export const CANONICAL_SHIP_DEPARTMENTS: ShipDepartmentSeed[] = [
       },
     ],
     tasks: [
+      { id: journal.task, title: 'Angebot fürs Sommerjournal anpassen', folderId: journal.folder, assignee: 'Marius', dueOffsetDays: 0, priority: 'high' },
       { id: 'ship-task-s1', title: 'ORIGIN // 001 Basalt- und Quarz-Fassung abnehmen', folderId: 'f-origin', assignee: 'Sorel M.', dueOffsetDays: 0, priority: 'high' },
       { id: 'ship-task-s2', title: 'Holzboden und Lichtstimmung in Werkstatt & Studio prüfen', folderId: 'f-raumdesign', assignee: 'Lina H.', dueOffsetDays: 1, priority: 'medium' },
     ],
@@ -206,6 +214,10 @@ export const CANONICAL_SHIP_DEPARTMENTS: ShipDepartmentSeed[] = [
     spaceId: 'sp-betrieb',
     spaceName: 'Deck-Betrieb & Projekte',
     folders: [
+      {
+        id: complaint.folder, name: complaint.client,
+        docs: [{id:complaint.doc!,title:complaint.paper+' · '+complaint.project,content:complaint.scope}],
+      },
       {
         id: 'f-projekte',
         name: 'Aktuelle Projekte',
@@ -240,6 +252,7 @@ export const CANONICAL_SHIP_DEPARTMENTS: ShipDepartmentSeed[] = [
       },
     ],
     tasks: [
+      {id:complaint.task,title:complaint.title,folderId:complaint.folder,assignee:'Marius',dueOffsetDays:0,priority:'high'},
       { id: 'ship-task-b1', title: 'Pilot-Onboarding für erstes Partner-Team vorbereiten', folderId: 'f-kunden', assignee: 'Tarek B.', dueOffsetDays: 1, priority: 'medium' },
       { id: 'ship-task-b2', title: 'Wochenübergabe für die Bar zusammenstellen', folderId: 'f-projekte', assignee: 'Lena K.', dueOffsetDays: 2, priority: 'low' },
     ],
@@ -617,7 +630,7 @@ function buildWorldFromSeeds(seeds: ShipDepartmentSeed[], now = new Date()): {
           id: doc.id,
           name: doc.title,
           title: doc.title,
-          type: 'document',
+          type: doc.id === 'ship-doc-charta' ? 'note' : 'document',
           folder_id: folder.id,
           created_at: now.toISOString(),
         });
@@ -628,6 +641,7 @@ function buildWorldFromSeeds(seeds: ShipDepartmentSeed[], now = new Date()): {
       const iso = `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, '0')}-${String(due.getDate()).padStart(2, '0')}`;
       tasks.push({
         id: t.id,
+        ...(forTask(t.id) ? {source: {kind: 'mail' as const, mail_id: forTask(t.id)!.mail}} : {}),
         title: t.title,
         status: 'open',
         due_date: iso,
@@ -662,7 +676,7 @@ export function getShipNodeById(nodeId: string): { id: string; title: string; na
             id: doc.id,
             title: doc.title,
             name: doc.title,
-            type: 'document',
+            type: doc.id === 'ship-doc-charta' ? 'note' : 'document',
             folder_id: folder.id,
             content: doc.content,
           };
@@ -997,15 +1011,21 @@ export function buildShipTodaySnapshot(
     scope: { level: 'company' as const, tenant_id: tenantId, user_id: userId, company_id: companyId },
   });
   const at = (h: string) => `${date}T${h}:00`;
-  const mails: Array<[string, string, string, string]> = [
-    ['OS v15 Abteilungs-Decks & Räume bereit zur Abnahme', 'Kaito R. · Produkt & Technik', 'dept-produkt', '09:15'],
-    ['ORIGIN // 001 Material-Manifest finalisiert', 'Sorel M. · Design & Studio', 'dept-studio', '08:40'],
-    ['Pilotkunde Kooperationsvertrag zur Freigabe', 'Elena V. · Leitung', 'dept-kommando', '08:05'],
+  const mails = [
+    { ...journal, time:'09:15' },
+    { ...complaint,time:'09:10' },
+    { mail:'ship-mail-2',subject:'Pilotkunde Kooperationsvertrag zur Freigabe',sender:'Elena V. · Leitung',planet:'dept-kommando',time:'08:05',
+      request:'Hallo Marius,\n\nkannst du den Kooperationsvertrag für den Pilotkunden prüfen? Mir geht es vor allem um den Starttermin und den Umfang der ersten Testphase.\n\nGib mir bitte kurz Bescheid, ob beides für dich passt.\n\nElena' },
+    {...question,time:'08:00'},
+    {mail:'ship-mail-1',subject:'ORIGIN // 001 Material-Manifest finalisiert',sender:'Sorel M. · Design & Studio',planet:'dept-studio',time:'07:55',
+      request:'Hallo Marius, die Materialliste für ORIGIN ist fertig. Bitte prüfe noch die Fassung mit Basalt und Quarz, bevor wir die Auswahl abschließen.'},
+    {mail:'ship-mail-0',subject:'OS v15 Abteilungs-Decks & Räume bereit zur Abnahme',sender:'Kaito R. · Produkt & Technik',planet:'dept-produkt',time:'07:45',
+      request:'Hallo Marius, die Abteilungsräume sind bereit für die Abnahme. Kannst du vor dem Review prüfen, ob man aus einem Dokument wieder im richtigen Ordner landet?'},
   ];
   const events: Array<[string, string, string]> = [
-    ['Captains-Runde auf der Brücke', '10:00', 'dept-kommando'],
-    ['Review: OS v15 Abteilungsräume (Werkstatt & Studio)', '14:30', 'dept-produkt'],
-    ['Übergabe in der Bar (alle Abteilungen)', '17:30', 'dept-betrieb'],
+    ['Teamrunde', '10:00', 'dept-kommando'],
+    [complaint.event!.title, complaint.event!.before, complaint.planet],
+    ['Redaktionsschluss besprechen', '17:30', 'dept-betrieb'],
   ];
   const allTasks = CANONICAL_SHIP_DEPARTMENTS.flatMap((dept) =>
     dept.tasks.map((t) => {
@@ -1013,6 +1033,7 @@ export function buildShipTodaySnapshot(
       const dueIso = `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, '0')}-${String(due.getDate()).padStart(2, '0')}`;
       return {
         id: t.id,
+        ...(forTask(t.id) ? {source: {kind: 'mail' as const, mail_id: forTask(t.id)!.mail}} : {}),
         title: t.title,
         status: 'open',
         due_date: dueIso,
@@ -1034,15 +1055,10 @@ export function buildShipTodaySnapshot(
       inbox_loaded: mails.length,
       sample_limit: 20,
       unread_count: mails.length,
-      total: 18,
-      items: mails.map(([subject, from, department_id, t], i) => ({
-        id: `ship-mail-${i}`,
-        subject,
-        from,
-        from_addr: from,
-        read: false,
-        received_at: at(t),
-        department_id,
+      total: mails.length,
+      items: mails.map(m=>({
+        id:m.mail, subject:m.subject, from:m.sender, from_addr:m.sender, read:false,
+        received_at:at(m.time), body_text:m.request, department_id:m.planet,
       })),
     },
     calendar: {
@@ -1061,7 +1077,7 @@ export function buildShipTodaySnapshot(
     },
     tasks: {
       ...meta('local-hq'),
-      counts: { open: allTasks.length, in_progress: 3, due_today: dueToday.length, overdue: 0 },
+      counts: { open: allTasks.length, in_progress: allTasks.filter(task => task.status === 'in_progress').length, due_today: dueToday.length, overdue: 0 },
       due_today: dueToday,
       overdue: [],
       items: restItems,

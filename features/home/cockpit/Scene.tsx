@@ -5,12 +5,16 @@ import { activityScale } from '@/lib/universe/planetActivity';
 import { skyLayout } from '@/lib/universe/skyLayout';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { GlassOrb, glassVariantFor } from '@/components/world/GlassOrb';
+import { useJournal } from '@/lib/os/JournalPreview';
+import { FileText, Mail, MailPlus, CheckCheck, CalendarClock } from 'lucide-react';
+import { openOriginalMail } from '@/features/post/originalMail';
 import { PixelSphere } from '@/components/universe/PlanetSphere';
 import type { DemoPlanet } from '@/lib/demo/morgenrot/structure';
 import { stripFiktiv } from '@/lib/demo/morgenrot/stripFiktiv';
 import { layoutOrbits, placeOnOrbit, type PlanetLabel } from '@/lib/universe/worldOrbits';
 import { PixelPlanet, PixelMoon } from '@/components/world/PixelPlanet';
-import type { DayMoon } from '@/lib/universe/dayMoons';
+import { planetDayActivity, type DayMoon } from '@/lib/universe/dayMoons';
+import { aimOrEnter, usePlanetAim } from '@/lib/universe/planetAim';
 import { planetKind, seedOf } from '@/lib/universe/pixelArt';
 import { toneSlot } from '@/lib/universe/matteTone';
 
@@ -135,6 +139,39 @@ export function computePlanetSlots(
   return slots;
 }
 
+/** Flanks leave the solar disk and firm name clear at every viewport. */
+export function companyCoreSlots(count: number, width: number, height: number): PlanetSlot[] {
+  const perSide = Math.ceil(count / 2);
+  const rows = Math.min(4, perSide);
+  const bands = Math.ceil(perSide / 4);
+  const tight = width < 820;
+  // Breiter, niedriger Himmel: nebeneinander statt übereinander, sonst bleiben nur Murmeln übrig.
+  if (count > 2 && perSide <= 3 && height < 460 && width >= 1100) {
+    const size = Math.round(Math.min(112, height * .32));
+    return Array.from({ length: count }, (_, index) => {
+      const right = index % 2 === 1, ordinal = Math.floor(index / 2);
+      const x = .5 + (right ? 1 : -1) * (.15 + ordinal * .13);
+      return { x: width * x, y: height * (ordinal % 2 ? .34 : .6), size: ordinal % 2 ? Math.round(size * .88) : size };
+    });
+  }
+  const rowGap = rows > 1 ? height * .64 / (rows - 1) : height;
+  const diameter = Math.round(Math.max(34, Math.min(tight ? 76 : 146, rowGap - 39, width * .23 / Math.max(1, bands))));
+  return Array.from({ length: count }, (_, index) => {
+    const right = index % 2 === 1;
+    const ordinal = Math.floor(index / 2);
+    const band = Math.floor(ordinal / 4);
+    const row = ordinal % 4;
+    const onSide = right ? Math.floor(count / 2) : perSide;
+    const inBand = Math.min(4, onSide - band * 4);
+    const t = inBand === 1 ? 0 : (row / (inBand - 1) - .5) * (count === 5 && right ? 1.25 : 2);
+    const rx = (tight ? .32 : .349) + band / Math.max(1, bands - 1) * .13;
+    return {
+      x: width * (.5 + (right ? 1 : -1) * rx * (1 - .30 * t * t)),
+      y: height * (.55 + .31 * t + (right ? .04 : 0)),
+      size: Math.round(diameter * (1 - .21 * Math.abs(t))),
+    };
+  });
+}
 function tintForGlass(glass: DemoPlanet['glass']): string {
   switch (glass) {
     case 'champagne': return '#F4D694';
@@ -145,11 +182,40 @@ function tintForGlass(glass: DemoPlanet['glass']): string {
   }
 }
 
+function SessionPoint({company,slots,planets,width,height}: {company:string;slots:PlanetSlot[];planets:DemoPlanet[];width:number;height:number}) {
+  const trial=useJournal();
+  const origin=trial && slots[planets.findIndex(p=>p.id===trial.item.planet)];
+  if (!trial || !origin || !width || !height) return <small>{company}</small>;
+  const { desk, item, change, open } = trial;
+  const fresh=desk.received && !desk.reviewed;
+  const side=origin.x<width/2?1:-1;
+  const x=origin.x/width*100, y=origin.y/height*100;
+  const sourceX=50-13.5*side, paperX=50+13.5*side;
+  const source=fresh?item.reply:item.mail;
+  return <div className="case-path" aria-label={item.client+' · '+item.project}>
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+      <path d={`M${x} ${y} Q${sourceX-8*side} 28 ${sourceX} 33 Q${sourceX+9*side} 35 50 58`}/>
+      {item.doc && <path d={`M50 58 Q${paperX-3*side} 61 ${paperX} 34`}/>}
+    </svg>
+    <button className="path-stop path-source" type="button" style={{left:sourceX+'%'}} data-testid="case-source"
+      onClick={()=>openOriginalMail(source)}><span data-source-anchor="" aria-hidden/><i><Mail size={20}/></i>{fresh?'Neue Mail':'Originalmail'}</button>
+    <button className="path-stop path-task" type="button" onClick={open} data-testid="journal-continue">
+      <i><CheckCheck size={19}/></i><span>{item.client}<b>{item.project}</b></span>
+    </button>
+    {item.doc && <button className="path-stop path-doc" type="button" style={{left:paperX+'%'}}
+      onClick={()=>{change({layout:'paper'});open();}}><i><FileText size={20}/></i>{item.paper}</button>}
+    {desk.started && !desk.received && <button type="button" className="path-event" data-testid="journal-simulate"
+      onClick={()=>change({received:new Date().toISOString()})}><MailPlus size={16}/> Rückmeldung simulieren</button>}
+    {item.event && desk.received && <span className="path-event"><CalendarClock size={17}/>{item.event.before} → {item.event.after} Uhr</span>}
+  </div>;
+}
+
 export function PlanetSystem({
   planets,
   onOpen,
   attention,
   company,
+  coreDataLabel,
   compact,
   strip,
   style = 'glas',
@@ -160,9 +226,11 @@ export function PlanetSystem({
   onOpenTask,
   threads,
   marks,
+  quiet = false,
   scale = 1,
   skyScale = 1,
 }: {
+  quiet?: boolean;
   threads?: MyceliumThread[];
   /** Leise Zeichen je Planet aus echten Daten: Zahl überfälliger Aufgaben, Ring bei offener Nachtwache. */
   marks?: Map<string, { overdue: number; watch: boolean }>;
@@ -178,11 +246,14 @@ export function PlanetSystem({
   onOpen: (id: string) => void;
   attention: Set<string>;
   company: string;
+  coreDataLabel?: string;
   compact?: boolean;
   strip?: boolean;
   style?: 'glas' | 'pixel';
   signals?: Map<string, { isAlarm: boolean; reason: string }>;
 }) {
+  const aimEnabled = usePlanetAim((s) => s.enabled) && !strip;
+  const aimed = usePlanetAim((s) => s.aimed);
   const containerRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ width: number; height: number }>({
     width: compact ? 600 : 1200,
@@ -193,10 +264,8 @@ export function PlanetSystem({
     const el = containerRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
     const update = () => {
-      const rect = el.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        setSize({ width: Math.round(rect.width), height: Math.round(rect.height) });
-      }
+      // Layoutmaß statt Bildschirmmaß: Beim Rückflug ist der Himmel noch vergrößert, und danach meldet sich der Beobachter nicht mehr.
+      if (el.offsetWidth > 0 && el.offsetHeight > 0) setSize({ width: el.offsetWidth, height: el.offsetHeight });
     };
     update();
     const ro = new ResizeObserver(update);
@@ -204,21 +273,24 @@ export function PlanetSystem({
     return () => ro.disconnect();
   }, []);
 
+  const focusCase = useJournal()?.item;
+  const coreVisible = quiet && !compact && !strip;
   const slots = useMemo(() => {
+    if (coreVisible) return companyCoreSlots(planets.length, size.width, size.height);
     return computePlanetSlots(planets, {
       width: size.width,
       height: size.height,
       phone: size.width <= 820,
       compact,
     });
-  }, [planets, size.width, size.height, compact]);
+  }, [planets, size.width, size.height, compact, coreVisible]);
 
-  // Desktop-Home: ganzer Himmel, Tiefe nach echter Aktivität (Signal > Aufmerksamkeit > Ordner).
+  // Keep spatial memory: daily work changes the light, not the department's location.
   const skySlots = useMemo(() => {
     if (!compact || strip || size.width < 600) return null;
-    const weights = planets.map((p) => (signals?.get(p.id) ? 2 : 0) + (attention.has(p.id) ? 1 : 0) + Math.min(8, p.moons?.length ?? 0) / 8);
+    const weights = planets.map((p) => Math.min(8, p.moons?.length ?? 0) / 8);
     return skyLayout(weights, size.width, size.height, skyScale);
-  }, [planets, signals, attention, compact, strip, size.width, size.height, skyScale]);
+  }, [planets, compact, strip, size.width, size.height, skyScale]);
 
   return (
     <div
@@ -232,18 +304,30 @@ export function PlanetSystem({
         <ellipse className="ck-sys__orbit2" cx="50" cy="49" rx="44" ry="37" />
       </svg>
       {skySlots ? <SkyWeave planets={planets} slots={skySlots} threads={threads} width={size.width} height={size.height} /> : null}
-      {skySlots ? null : <div className="ck-sys__core" aria-hidden><span />{stripFiktiv(company) || company}</div>}
+      {!skySlots && !strip ? (
+        coreVisible ? (
+          <div className="ck-sys__identity" data-testid="universe-company-core">
+            <div className="ck-sys__identity-text">
+              <SessionPoint slots={slots} planets={planets} width={size.width} height={size.height} company={stripFiktiv(company) || company} />
+              {coreDataLabel && <span className="ck-core-feed" data-testid="universe-core-feed">{coreDataLabel}</span>}
+            </div>
+          </div>
+        ) : <div className="ck-sys__core" aria-hidden><span />{stripFiktiv(company) || company}</div>
+      ) : null}
       {planets.map((p, i) => {
         const sky = skySlots?.[i];
         const s = sky ?? slots[i] ?? { x: size.width / 2, y: size.height / 2, size: 100 };
         const folderCount = p.moons?.length ?? 0;
         const tint = tintForGlass(p.glass);
         const cleanTitle = stripFiktiv(p.title) || p.title;
-        const active = !!(signals?.get(p.id) || attention.has(p.id));
-        const orbSize = strip ? 48 : Math.round((sky ? sky.size : (compact ? s.size * 0.9 : s.size) * activityScale(folderCount, active)) * scale);
+        const activity = planetDayActivity(moons?.get(p.id));
+        const signal = signals?.get(p.id);
+        const quietStatus = signal?.isAlarm ? 'Vorfall' : activity === 'overdue' || Boolean(marks?.get(p.id)?.overdue) ? 'Überfällig' : marks?.get(p.id)?.watch ? 'Prüfen' : null;
+        const active = quiet ? Boolean(quietStatus) : !!(signal || attention.has(p.id) || activity === 'overdue' || activity === 'today');
+        const orbSize = strip ? 48 : coreVisible ? s.size : Math.round((sky ? sky.size : (compact ? s.size * 0.9 : s.size) * activityScale(folderCount, active)) * scale);
         const mark = marks?.get(p.id);
 
-        const pm = !strip ? moons?.get(p.id) : undefined;
+        const pm = !quiet && !strip ? moons?.get(p.id) : undefined;
         return (
           <React.Fragment key={p.id}>
           {pm?.length ? <DayMoons moons={pm} x={s.x} y={s.y} r={orbSize / 2 + 16} onTaskDone={onTaskDone} onOpen={onMoonOpen} onOpenTask={onOpenTask} /> : null}
@@ -251,8 +335,9 @@ export function PlanetSystem({
             type="button"
             className={active ? 'ck-planet ck-planet--active' : 'ck-planet'}
             data-active={active ? 'true' : undefined}
-            data-watch={mark?.watch ? 'true' : undefined}
-            data-planet-key={p.id}
+            data-activity={activity}
+            data-watch={!quiet && mark?.watch ? 'true' : undefined}
+            data-planet-key={p.id} data-planet-name={cleanTitle} data-context={coreVisible && focusCase?.planet===p.id ? 'true' : undefined}
             data-depth={sky ? (sky.depth >= 0.5 ? 'near' : 'far') : undefined}
             style={{
               left: `${s.x}px`,
@@ -263,7 +348,13 @@ export function PlanetSystem({
               ['--orb' as string]: `${orbSize}px`,
               ...(skyScale > 1 ? planetColor(i) : null),
             }}
-            onClick={() => onOpen(p.id)}
+            data-aimed={aimed === p.id ? 'true' : undefined}
+            aria-expanded={aimEnabled ? aimed === p.id : undefined}
+            onClick={() => { if (aimOrEnter(p.id)) onOpen(p.id); }}
+            onMouseEnter={aimEnabled ? () => usePlanetAim.getState().hover(p.id) : undefined}
+            onMouseLeave={aimEnabled ? () => usePlanetAim.getState().hover(null) : undefined}
+            onFocus={aimEnabled ? (e) => { if (e.currentTarget.matches(':focus-visible')) usePlanetAim.getState().hover(p.id); } : undefined}
+            onBlur={aimEnabled ? () => usePlanetAim.getState().hover(null) : undefined}
             data-testid={`open-${p.id}`}
           >
             {style === 'pixel' ? (
@@ -290,11 +381,20 @@ export function PlanetSystem({
             ) : (
               <GlassOrb size={orbSize} variant={glassVariantFor(cleanTitle)} />
             )}
-            {mark?.watch ? <span className="ck-planet__ring" data-testid={`planet-ring-${p.id}`} aria-hidden /> : null}
-            {mark?.overdue ? <span className="ck-planet__count" data-testid={`planet-count-${p.id}`} aria-label={`${mark.overdue} überfällig`}>{mark.overdue}</span> : null}
-            <b>{cleanTitle}</b>
+            {!quiet && mark?.watch ? <span className="ck-planet__ring" data-testid={`planet-ring-${p.id}`} aria-hidden /> : null}
+            {!quiet && mark?.overdue ? <span className="ck-planet__count" data-testid={`planet-count-${p.id}`} aria-label={`${mark.overdue} überfällig`}>{mark.overdue}</span> : null}
+            <b className={coreVisible ? 'ck-planet__label' : undefined}>
+              {cleanTitle}
+              {coreVisible ? (
+                <svg className="ck-planet__disclosure" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                  <path d="m4.5 2.5 3.5 3.5-3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              ) : null}
+            </b>
+            {quiet && quietStatus ? <span className="ck-planet__activity ck-planet__activity--quiet"><i aria-hidden />{quietStatus}</span> : null}
+            {!quiet && activity ? <span className="ck-planet__activity" data-testid={`planet-activity-${p.id}`}><i aria-hidden />{activity === 'overdue' ? 'Überfällig' : activity === 'today' ? 'Heute' : 'Offen'}</span> : null}
             {(() => {
-              const sig = signals?.get(p.id) ?? null;
+              const sig = quiet ? null : signal;
               if (!sig) return null;
               return (
                 <span
@@ -368,7 +468,7 @@ export function DayMoons({ moons, x, y, r, onTaskDone, onOpen, onOpenTask }: { m
         const isDone = done.has(m.id);
         const isOpen = open === m.id;
         return (
-          <div key={m.id} className="ck-daymoon" data-kind={m.kind} data-open={isOpen ? 'true' : undefined} data-done={isDone ? 'true' : undefined}
+          <div key={m.id} className="ck-daymoon" data-kind={m.kind} data-urgency={m.urgency} data-open={isOpen ? 'true' : undefined} data-done={isDone ? 'true' : undefined}
             style={{ ['--mx' as string]: `${Math.cos(a) * r}px`, ['--my' as string]: `${Math.sin(a) * r}px`, ['--md' as string]: `${-i * 1.3}s` }}>
             <button type="button" className="ck-daymoon__orb" aria-label={m.title} aria-expanded={isOpen}
               data-testid={`day-moon-${m.id}`} onClick={() => setOpen(isOpen ? null : m.id)} />

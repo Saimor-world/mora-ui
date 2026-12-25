@@ -1,5 +1,5 @@
 import React from 'react';
-import { PixelMoraMark } from '@/components/world/PixelMora';
+import { JadeMoraMark } from '@/components/world/JadeMora';
 import { cx } from './cx';
 
 export interface MoraStoneProps {
@@ -7,15 +7,15 @@ export interface MoraStoneProps {
   thinking?: boolean;
   /** Halo glow behind MÔRA. */
   halo?: boolean;
-  /** Kept for callers; the pixel figure always shows her face. */
+  /** Kept for callers; the glass orb has no face. */
   face?: boolean;
   className?: string;
   label?: string;
 }
 
 /**
- * MÔRA presence in small places (chat, sources, status lines): the current pixel MÔRA from the final set,
- * with her worn wardrobe, a halo and the thinking state. The old jade stone is retired everywhere.
+ * MÔRA presence in small places (chat, sources, status lines): the green glass orb from the Universe dock,
+ * with a halo and the thinking state. The pixel figure and the jade figurine are retired.
  */
 export function MoraStone({ size = 30, thinking = false, halo = true, className, label }: MoraStoneProps) {
   return (
@@ -24,12 +24,12 @@ export function MoraStone({ size = 30, thinking = false, halo = true, className,
       style={{ width: size, height: size }}
       data-testid="mora-stone"
       data-thinking={thinking ? 'true' : 'false'}
-      data-face="true"
+      data-face="false"
       role={label ? 'img' : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
     >
-      <PixelMoraMark size={size} />
+      <JadeMoraMark size={size} active={thinking} />
     </span>
   );
 }

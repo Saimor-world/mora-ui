@@ -12,6 +12,8 @@
  * immer an ist, ist keine.
  */
 
+import { attentionSignals } from './localMind';
+
 export interface AttentionTerritory {
     id: string;
     name: string;
@@ -42,36 +44,22 @@ export interface MoraAttention {
     message: string;
 }
 
+/**
+ * MÔRAs Zeigefinger im Organisationsfeld. Läuft über dieselbe Engine wie Pult und Heute
+ * (lib/mora/localMind attentionSignals): Vorfälle schlagen alles, dann echte Lücken im Bestand.
+ * Nichts anliegend heißt nichts sagen.
+ */
 export function chooseMoraAttention(input: AttentionInput): MoraAttention | null {
     const visible = new Set(input.territories.map((territory) => territory.id));
-
-    // Ein offener Vorfall schlaegt alles andere - das ist der Fall, in dem
-    // ein Mensch angesprochen werden will.
-    const incident = input.openIncidents.find(
-        (item) => item.targetId && visible.has(item.targetId),
-    );
-    if (incident?.targetId) {
-        return {
-            targetId: incident.targetId,
-            reason: 'incident',
-            message: `Offener Vorfall: ${incident.title}`,
-        };
-    }
-
-    // Sonst: eine echte Luecke im Bestand. Sortiert nach id, damit sie nicht
-    // bei jedem Neuzeichnen zu einem anderen Bereich springt.
-    const withoutSource = input.territories
-        .filter((territory) => territory.metricSource === 'missing')
-        .sort((a, b) => a.id.localeCompare(b.id))[0];
-
-    if (withoutSource) {
-        return {
-            targetId: withoutSource.id,
-            reason: 'missing-source',
-            message: `${withoutSource.name} hat noch keine Datenquelle.`,
-        };
-    }
-
-    // Nichts anliegend heisst nichts sagen.
-    return null;
+    const signals = attentionSignals({
+        now: new Date(), tasks: [], events: [], mails: [], docs: [],
+        departments: input.territories.map((t) => ({ id: t.id, name: t.name })),
+        incidents: input.openIncidents.filter((i) => i.targetId && visible.has(i.targetId)).map((i) => ({ id: i.id, title: i.title, department: i.targetId })),
+        departmentGaps: input.territories.filter((t) => t.metricSource === 'missing').map((t) => ({ id: t.id, name: t.name })),
+    });
+    const top = signals.find((x) => (x.kind === 'incident' || x.kind === 'gap') && x.department && visible.has(x.department));
+    if (!top?.department) return null;
+    return top.kind === 'incident'
+        ? { targetId: top.department, reason: 'incident', message: `Offener Vorfall: ${top.title}` }
+        : { targetId: top.department, reason: 'missing-source', message: top.title };
 }

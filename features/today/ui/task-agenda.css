@@ -1,0 +1,28 @@
+.task-agenda{padding:clamp(18px,2.4vw,36px);background:linear-gradient(120deg,#fffaf5fa,#eff4eef7);color:#202d2b;border-radius:22px;box-shadow:0 16px 70px #20182e30;--hair:#293d371f}
+.task-agenda :is(header,form,.ta-tools,label,button){display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.task-agenda h2{margin:0 auto 0 0;font-size:clamp(25px,2.2vw,34px);font-weight:620;letter-spacing:-.03em}
+.task-agenda :is(button,input,select){border:1px solid var(--hair);border-radius:11px;min-height:44px;background:transparent;color:inherit;font-family:inherit;line-height:1.35;padding:8px 14px;cursor:pointer;font-size:15px}
+.task-agenda input{cursor:text}
+.task-agenda .ta-primary{background:#1b5850;color:white}
+.task-agenda button:disabled{opacity:.55}
+.task-agenda :is(input,select,button):focus-visible{outline:2px solid #337065;outline-offset:-2px}
+.task-agenda form{padding:18px 0 0}
+.task-agenda form input:first-child{flex:1;min-width:170px}
+.task-agenda select{max-width:28%}
+.task-agenda .ta-tools{margin:20px 0 12px;gap:4px}
+.task-agenda .ta-tools button{border:0;font-size:14px;padding-inline:10px}
+.task-agenda button:hover:not(.ta-primary),.task-agenda [aria-pressed=true]{background:#d7e8e1;color:#124a3d}
+.task-agenda [aria-pressed=true]{font-weight:620}
+.task-agenda .ta-tools label{position:relative;margin-left:auto}
+.task-agenda label svg{position:absolute;left:13px}
+.task-agenda label input{padding-left:36px;width:230px;font-size:14px}
+.task-agenda .ta-list{max-height:clamp(264px,44dvh,580px);overflow:auto;scrollbar-width:thin}
+.task-agenda [data-agenda-id]{border:none;border-top:1px solid var(--hair);border-radius:0;width:100%;display:grid;grid-template-columns:16px minmax(0,1fr) 100px 110px 18px;gap:15px;text-align:left;padding:14px 10px;color:#425650}
+.task-agenda [data-agenda-id] b{color:#1b2826;display:block;font-weight:580;font-size:clamp(17px,1.3vw,22px);line-height:1.35;overflow-wrap:anywhere}
+.task-agenda [data-agenda-id] small{font-size:14px;display:block;margin-top:3px}
+.task-agenda i{width:15px;height:15px;border-radius:50%;border:1.5px solid #658179}
+.task-agenda i[data-status=in_progress]{background:linear-gradient(90deg,#267a69 50%,transparent 50%)}
+.task-agenda i[data-status=done]{background:#267a69}
+.task-agenda time[data-late=true]{color:#a63a10}
+.task-agenda time::first-letter{text-transform:uppercase}
+@media(max-width:900px){.task-agenda [data-agenda-id]{grid-template-columns:12px minmax(0,1fr) 90px}.task-agenda [data-agenda-id] :is(svg,span:nth-child(3)){display:none}.task-agenda select{max-width:100%}}

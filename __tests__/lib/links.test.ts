@@ -1,0 +1,72 @@
+import { buildLinks, type LinkInput } from '@/lib/links/links';
+import { signalKey } from '@/lib/links/signalKey';
+import { boardLine, boardView, isPast } from '@/features/board/groups';
+import { taskLineOf } from '@/lib/lea/live';
+
+const input = (over: Partial<LinkInput> = {}): LinkInput => ({
+  places: [{ id: 'kueche', name: 'Küche & Backstube', folders: [{ id: 'f0', name: 'Rezepte' }] }, { id: 'einkauf', name: 'Einkauf & Rösterei', folders: [{ id: 'f2', name: 'Lieferanten' }] }, { id: 'events', name: 'Events & Catering', folders: [{ id: 'f4', name: 'Anfragen' }] }],
+  tasks: [
+    { id: 't1', title: 'Angebot kalkulieren', status: 'in_progress', folder_id: 'f4', due_date: '2026-12-22T07:00', assignee: 'Jonas Weber', source: { mail_id: 'm1' } },
+    { id: 't2', title: 'Freigabe Kaffeelieferung Rösterei Höhenblick', status: 'backlog', folder_id: 'f2', due_date: '2026-12-21', assignee: 'Inhaber' },
+    { id: 't3', title: 'Teig ansetzen', status: 'done', folder_id: 'f0', due_date: '2026-12-22' },
+  ],
+  mails: [{ id: 'm1', subject: 'Catering', from: 'anfrage@studio-nordbahnhof.demo', body_text: 'Geht das?' }, { id: 'm2', subject: 'Lieferung', from_addr: 'post@roesterei-hoehenblick.demo', read: false }],
+  events: [{ id: 'e1', title: 'Verkostung mit Jonas Weber', date: '2026-12-22', time: '10:00', duration: 60 }, { id: 'e2', title: 'Frühschicht Backstube', date: '2026-12-23', time: '06:30' }],
+  docs: [{ id: 'd1', title: 'Menü', folder: 'f4' }, { id: 'd2', title: 'Rezept', folder: 'f0' }],
+  incidents: [{ id: 'i1', title: 'Kühlung Backstube: Türsensor' }], ...over,
+});
+const names = (l: ReturnType<typeof buildLinks>, key: string) => l.related(key).map((r) => [r.thing.key, r.reason]);
+
+describe('Verknüpfungen', () => {
+  const l = buildLinks(input());
+  it('findet die Abteilung über Ordner, verknüpfte Aufgabe oder den wörtlichen Namen', () => {
+    expect(['task:t1', 'mail:m1', 'mail:m2', 'event:e2', 'event:e1', 'doc:d2', 'incident:i1'].map((k) => l.get(k)!.places)).toEqual([['events'], ['events'], [], ['kueche'], [], ['kueche'], ['kueche']]);
+  });
+  it('nennt zu jeder Verbindung den belegten Grund, in beide Richtungen', () => {
+    expect(names(l, 'task:t1')).toEqual([['mail:m1', 'Daraus ist diese Aufgabe entstanden'], ['event:e1', 'Jonas Weber ist dabei'], ['doc:d1', 'Liegt auch in Anfragen']]);
+    expect(names(l, 'mail:m1')).toEqual([['task:t1', 'Aus dieser Mail entstanden']]);
+    expect(names(l, 'mail:m2')).toEqual([['task:t2', 'Gehört auch zu Roesterei Hoehenblick']]);
+    const talk = input(); talk.tasks[0].source = { mail_id: 'm1', mail_ids: ['m1', 'm2'] };
+    const t = buildLinks(talk);
+    expect(names(t, 'task:t1').slice(0, 2)).toEqual([['mail:m1', 'Daraus ist diese Aufgabe entstanden'], ['mail:m2', 'Aus demselben Gespräch']]);
+    expect(names(t, 'mail:m2')).toContainEqual(['task:t1', 'Aus demselben Gespräch']);
+    expect(t.get('mail:m2')!.places).toEqual(['events']);
+    for (const a of l.things) for (const r of l.related(a.key)) expect(l.related(r.thing.key).map((x) => x.thing.key)).toContain(a.key);
+  });
+  it('rät nicht: mehrdeutige Wörter und Vornamen verbinden nichts', () => {
+    const two = buildLinks(input({ places: [{ id: 'a', name: 'Küche Nord', folders: [] }, { id: 'b', name: 'Küche Süd', folders: [] }], events: [{ id: 'x', title: 'Putzen Küche', date: '2026-12-22' }], tasks: [{ id: 'y', title: 'Anruf', status: 'backlog', assignee: 'Jonas', due_date: '2026-12-22' }], docs: [], mails: [], incidents: [] }));
+    expect(two.get('event:x')!.places).toEqual([]);
+    expect(two.related('event:x')).toEqual([]);
+  });
+  it('kommt mit leeren Daten zurecht', () => {
+    expect(buildLinks({ places: [], tasks: [], mails: [], events: [], docs: [], incidents: [] }).things).toEqual([]);
+  });
+});
+
+it('findet zur Meldung im Pult die Sache dahinter', () => {
+  expect(['s-task-t1', 's-mail-m1', 's-ev-e1', 's-inc-i1', 's-owner-t2', 's-dep-kueche'].map(signalKey)).toEqual(['task:t1', 'mail:m1', 'event:e1', 'incident:i1', 'task:t2', null]);
+});
+
+describe('Arbeitsfläche', () => {
+  const links = buildLinks(input()), base = { links, today: '2026-12-22', now: '09:00', me: 'Marius', waiting: new Set(['m1']) };
+  it('zeigt jede Sache genau einmal, und die Zahlen passen dazu', () => {
+    const v = boardView(base), all = [v.needs, v.due, v.soon, v.undated, v.done, v.events, v.later, v.mails, v.docs].flat().map((t) => t.key);
+    expect(new Set(all).size).toBe(all.length);
+    expect(all.sort()).toEqual(links.things.map((t) => t.key).sort());
+    expect(v.needs.map((t) => t.key)).toEqual(['incident:i1', 'task:t2', 'mail:m1']);
+    expect(boardLine(v, () => false)).toBe('1 überfällig · 1 heute fällig · 1 Mail wartet auf Antwort · noch 1 Termin');
+    expect(boardLine(v, () => false, false)).not.toContain('Termin');
+  });
+  it('zählt eine Fälligkeit mit Uhrzeit als heute, überall gleich', () => {
+    const line = taskLineOf(input().tasks as never, new Date('2026-12-22T12:00:00Z'), 'Europe/Berlin');
+    expect([line.dueToday, line.overdue]).toEqual([1, 1]);
+  });
+  it('filtert dieselbe Fläche auf eine Abteilung', () => {
+    const v = boardView({ ...base, place: 'events' });
+    expect([v.needs, v.due, v.docs].map((x) => x.map((t) => t.key))).toEqual([['mail:m1'], ['task:t1'], ['doc:d1']]);
+  });
+  it('nennt einen Termin erst nach seinem Ende vorbei', () => {
+    const e = links.get('event:e1')!;
+    expect([isPast(e, '2026-12-22', '10:30'), isPast(e, '2026-12-22', '11:01'), isPast(e, '2026-12-22', '11:01', 'laeuft'), isPast(e, '2026-12-22', '09:00', 'erledigt')]).toEqual([false, true, false, true]);
+  });
+});

@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUp, CornerDownRight, ShieldCheck, X } from 'lucide-react';
 import { Button, Dialog, Text, cx } from '@/components/os-kit';
-import { PixelMoraMark } from '@/components/world/PixelMora';
+import { JadeMoraMark } from '@/components/world/JadeMora';
 import { getFeature } from '@/features/registry';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 import { useCoreHealth } from '@/lib/os-prototype/useCoreHealth';
@@ -13,7 +13,14 @@ import { useMoraPresence } from '@/lib/mora/moraPresence';
 import { useMoraConversation } from '../data/conversationStore';
 import { useMoraSend } from '../data/useMoraSend';
 import { proposeActions, type MoraProposal } from '../data/proposals';
-import { renderBold } from './MoraConsole';
+import { renderBold } from './renderBold';
+import { MoraMemories, MoraSignals } from './MoraSignals';
+import { AgentFeed } from './AgentFeed';
+import { NeedsList } from '@/components/os-shell/NeedsList';
+import { topAttention } from '@/lib/mora/localMind';
+import { useMindContext } from '@/lib/mora/useMindContext';
+import { MindActionCards } from './MindActionCards';
+import { useLocalMindEnabled } from '@/lib/mora/useMindContext';
 import './mora-stage.css';
 
 export const STAGE_ANCHOR = '.mora-stage__anchor';
@@ -25,12 +32,20 @@ export function answerCards(text: string): string[] {
   return [...parts.slice(0, 2), parts.slice(2).join('\n\n')];
 }
 
+/** MÔRAs Zuhause hat Räume: Gespräch, was sie sieht, was sie sich merkt, woran ihre Agenten arbeiten. */
+type Room = 'talk' | 'sees' | 'memories' | 'agents' | 'signals';
+const ROOMS: Array<[Room, string]> = [['talk', 'Gespräch'], ['sees', 'Was ich sehe'], ['memories', 'Erinnerungen'], ['agents', 'Agenten'], ['signals', 'Signale']];
+
 /**
+ * MÔRAs Zuhause – die eine MÔRA, überall dieselbe. Pult, Pille, ⌘J und die MÔRA-Seite öffnen genau diese Fläche.
  * Mit MÔRA sprechen, mitten in der Welt: Die eine MÔRA fliegt aus dem Dock über den See,
  * die Antwort erscheint als Lichtkarten neben ihr, Vorschläge schweben links, der Verlauf bleibt leise oben.
  * Gleiche Daten und gleicher Sendeweg wie die MÔRA-Seite (POST /v3/chat), nichts wird ohne Bestätigung ausgeführt.
  */
-export function MoraStage({ navigate, onClose }: { navigate: (featureId: string) => void; onClose: () => void }) {
+export function MoraStage({ navigate, onClose, initialRoom = 'talk' }: { navigate: (featureId: string) => void; onClose: () => void; initialRoom?: Room }) {
+  const [room, setRoom] = useState<Room>(initialRoom);
+  const mind = useMindContext();
+  const hasSessionUser = useSessionStore((st) => Boolean(st.user));
   const activeFeatureId = useOsShellStore((s) => s.activeFeatureId);
   const surfaceContext = useOsShellStore((s) => s.surfaceContext);
   const contextFeature = getFeature(activeFeatureId);
@@ -51,6 +66,7 @@ export function MoraStage({ navigate, onClose }: { navigate: (featureId: string)
     const message = text.trim();
     if (!message || send.isPending) return;
     setDraft('');
+    setRoom('talk');
     send.mutate(message);
   };
   // Vorschlag aus Dock oder Befehlspalette: sofort fragen.
@@ -83,8 +99,15 @@ export function MoraStage({ navigate, onClose }: { navigate: (featureId: string)
   const problem = [...current].reverse().find((t) => t.role === 'system') ?? null;
   const proposals = useMemo(() => (lastUser ? proposeActions(lastUser.text, activeFeatureId) : []), [lastUser, activeFeatureId]);
   const inWorkroom = activeFeatureId === 'universe' && Boolean(surfaceContext);
-  const suggestions = inWorkroom ? ['Was ist hier noch offen?', 'Welche Quelle hilft mir weiter?'] : contextFeature?.mora.suggestions || [];
-  const offline = !health.isLoading && health.data?.state !== 'online';
+  const sees = useMemo(() => topAttention(mind, 6), [mind]);
+  // Vorschläge aus derselben Engine: zuerst, was gerade wirklich braucht, dann die Fragen des Ortes.
+  const suggestions = inWorkroom
+    ? ['Was ist hier noch offen?', 'Welche Quelle hilft mir weiter?']
+    : [...(sees.length ? ['Was braucht mich gerade?'] : []), ...(contextFeature?.mora.suggestions || [])].slice(0, 4);
+  const demo = !hasSessionUser;
+  const localMind = useLocalMindEnabled();
+  const offline = !localMind && !health.isLoading && health.data?.state !== 'online';
+  const answerActions = !send.isPending && answer?.actions?.length ? answer.actions : null;
 
   const run = (p: MoraProposal) => {
     if (!p.reversible) { setConfirm(p); return; }
@@ -100,7 +123,15 @@ export function MoraStage({ navigate, onClose }: { navigate: (featureId: string)
       <header className="mora-stage__top">
         <span className="mora-stage__tag">{contextLabel === 'MÔRA' ? 'Dein Tag' : `Bei: ${contextLabel}`}{surfaceContext ? ` · ${surfaceContext}` : ''}</span>
         <span className="mora-stage__tag" title="MÔRA führt nichts ohne deine Bestätigung aus"><ShieldCheck size={12} aria-hidden="true" /> nur mit Bestätigung</span>
+        {localMind ? <span className="mora-stage__tag" title="Lokale Vorschau: MÔRA antwortet auf Beispieldaten, ohne CORE">Beispieldaten · lokal</span> : null}
         {offline ? <span className="mora-stage__tag" data-tone="warning">gerade nicht erreichbar</span> : null}
+        <nav className="mora-stage__rooms" aria-label="MÔRAs Räume" data-testid="mora-rooms">
+          {ROOMS.map(([id, label]) => (
+            <button key={id} type="button" aria-pressed={room === id} onClick={() => setRoom(id)} data-testid={`mora-tab-${id}`}>
+              {label}{id === 'sees' && sees.length ? <b>{sees.length}</b> : null}
+            </button>
+          ))}
+        </nav>
         <button type="button" className="mora-stage__close" onClick={onClose} aria-label="MÔRA schließen"><span>{inWorkroom ? 'Zurück zur Arbeit' : 'Zurück ins OS'}</span><kbd>Esc</kbd><X size={14} aria-hidden="true" /></button>
       </header>
 
@@ -113,7 +144,7 @@ export function MoraStage({ navigate, onClose }: { navigate: (featureId: string)
       <div className="mora-stage__center">
         <p className="mora-stage__question" data-empty={lastUser ? undefined : 'true'}>{lastUser ? `„${lastUser.text}“` : inWorkroom ? surfaceContext : `Frag mich etwas zu ${['MÔRA', 'SAIMÔR', 'Home', 'Heute'].includes(contextLabel) ? 'deinem Tag' : contextLabel}.`}</p>
         <div className="mora-stage__rings" aria-hidden="true"><i /><i /><i />
-          <span className="mora-stage__anchor" data-testid="mora-stage-anchor"><span className="mora-stage__fallback"><PixelMoraMark size={96} active /></span></span>
+          <span className="mora-stage__anchor" data-testid="mora-stage-anchor"><span className="mora-stage__fallback"><JadeMoraMark size={96} active /></span></span>
         </div>
         <p className="mora-stage__state" aria-live="polite">{send.isPending ? 'MÔRA denkt nach …' : lastUser ? '' : 'Ich schlage vor – du entscheidest.'}</p>
       </div>
@@ -133,7 +164,16 @@ export function MoraStage({ navigate, onClose }: { navigate: (featureId: string)
         ) : null}
       </div>
 
-      <div className="mora-stage__answers" aria-live="polite">
+      {room !== 'talk' ? (
+        <div className="mora-stage__room" data-room={room} data-testid={`mora-room-${room}`}>
+          {room === 'sees' ? <NeedsList signals={sees} onNavigate={(id) => { navigate(id); onClose(); }} empty="Gerade braucht nichts deine Aufmerksamkeit." />
+            : room === 'memories' ? <MoraMemories live={!demo} />
+            : room === 'agents' ? <AgentFeed live={!demo} demo={demo} limit={20} />
+            : <MoraSignals navigate={navigate} demo={demo} />}
+        </div>
+      ) : null}
+
+      <div className="mora-stage__answers" aria-live="polite" hidden={room !== 'talk'}>
         {send.isPending ? <article className="mora-stage__card" data-kind="pending"><span className="mora-stage__shimmer" /><span className="mora-stage__shimmer" /></article> : null}
         {!send.isPending && answer ? answerCards(answer.text).map((part, i) => (
           <article key={`${answer.id}:${i}`} className="mora-stage__card" style={{ '--i': i } as React.CSSProperties}>
@@ -142,7 +182,8 @@ export function MoraStage({ navigate, onClose }: { navigate: (featureId: string)
           </article>
         )) : null}
         {!send.isPending && problem ? <article className="mora-stage__card" data-kind="problem"><small>Hinweis</small><p>{problem.text}</p></article> : null}
-        {proposals.map((p, i) => (
+        {answerActions ? <MindActionCards actions={answerActions} navigate={navigate} onDone={onClose} /> : null}
+        {(answerActions ? [] : proposals).map((p, i) => (
           <article key={p.id} className="mora-stage__card" data-kind="action" style={{ '--i': i + 1 } as React.CSSProperties}>
             <small>Vorschlag</small>
             <p><strong>{p.label}</strong> <span>{p.explanation}</span></p>
@@ -152,7 +193,7 @@ export function MoraStage({ navigate, onClose }: { navigate: (featureId: string)
       </div>
 
       <form className="mora-stage__input" onSubmit={(e) => { e.preventDefault(); submit(draft); }}>
-        <input ref={inputRef} aria-label="Nachricht an MÔRA" placeholder="MÔRA" value={draft} onChange={(e) => setDraft(e.target.value)} autoComplete="off" />
+        <input ref={inputRef} aria-label="Nachricht an MÔRA" placeholder="Sag MÔRA, was du willst …" value={draft} onChange={(e) => setDraft(e.target.value)} autoComplete="off" />
         <button type="submit" aria-label="Senden" disabled={!draft.trim() || send.isPending} className={cx(draft.trim() ? 'is-ready' : '')}><ArrowUp size={16} aria-hidden="true" /></button>
       </form>
 

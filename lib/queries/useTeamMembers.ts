@@ -1,3 +1,4 @@
+import { usePersonalSourceKey } from '@/lib/demo/demoSourceGuard';
 import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { coreGet, isLocalDemoFallback, isLocalhost } from '@/lib/api/coreClient';
@@ -10,6 +11,7 @@ export type TeamMemberPresence = {
     name: string;
     email: string;
     role: string;
+    department_id?: string;
     status: 'online' | 'offline';
 };
 
@@ -34,6 +36,7 @@ function mapTeamMembers(raw: unknown): TeamMemberPresence[] {
             id: String(u.id || email || name),
             name,
             email,
+            ...(typeof u.department_id === 'string' ? { department_id: u.department_id } : {}),
             role: String(u.role || 'member'),
             status: u.status === 'online' ? 'online' : 'offline',
         };
@@ -44,7 +47,8 @@ function mapTeamMembers(raw: unknown): TeamMemberPresence[] {
  * Canonical team presence — one row per user from /v3/team/members.
  * Realtime presence events invalidate the cache for live updates.
  */
-export function useTeamMembers(enabled = true) {
+export function useTeamMembers(enabled = true, companyId?: string | null) {
+    const source = usePersonalSourceKey();
     const queryClient = useQueryClient();
 
     useEffect(() => {
@@ -68,7 +72,7 @@ export function useTeamMembers(enabled = true) {
     }, [enabled, queryClient]);
 
     return useQuery({
-        queryKey: queryKeys.teamMembers(),
+        queryKey: [...queryKeys.teamMembers(), source, companyId],
         queryFn: async () => {
             if (isLocalDemoFallback()) return buildLocalShipTeamMembers();
             const res = await coreGet('/v3/team/members?include_inactive=false', { isOptional: true });
@@ -81,6 +85,6 @@ export function useTeamMembers(enabled = true) {
         enabled,
         staleTime: STALE_TIMES.teamMembers,
         refetchOnWindowFocus: true,
-        placeholderData: (previous) => previous,
+
     });
 }
