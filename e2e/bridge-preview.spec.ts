@@ -78,8 +78,8 @@ for (const viewport of SIZES) {
     const universe = async () => { await dock.getByRole('button', { name: 'Universe' }).click(); await expect(page.locator('.ck-planet').first()).toBeVisible(); };
 
     await expect(hq).toHaveAttribute('aria-pressed', 'true');
-    await expect.poll(async () => (await planets()).length).toBe(5);
-    const hqPlanets = await planets();
+    let hqPlanets: string[] = [];
+    await expect.poll(async () => { hqPlanets = await planets(); return hqPlanets.length; }).toBe(5);
     await cafe.click();
     await expect(cafe).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('demo-banner')).toBeVisible();
