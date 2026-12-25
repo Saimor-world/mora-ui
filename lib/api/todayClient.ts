@@ -1,4 +1,5 @@
 import { coreGet } from './http';
+import type { MailSource } from '@/lib/links/mailSource';
 
 export type TodaySourceStatus =
   | 'ok'
@@ -71,7 +72,7 @@ export type TodayTask = {
   completed_at?: string | null;
   is_overdue?: boolean | null;
   /** Herkunft eines abgeleiteten Eintrags (nur für den Postfach-Inhaber gesetzt). */
-  source?: { kind: 'mail'; mail_id: string } | null;
+  source?: MailSource | null;
 };
 
 export type TodayIncident = {

@@ -173,3 +173,17 @@ it.each([{company_id: 'company-b'}, {company_id: undefined}, {folder_id: 'other'
     expect(screen.queryByText('Verknüpfter Eintrag')).toBeNull();
   }
 );
+
+it('zeigt die Aufgabe an jeder Mail des Gesprächs und übernimmt einen daneben geänderten Titel', async () => {
+  const task = (title: string) => [{ id: 'task-talk', title, status: 'backlog' as const, source: { kind: 'mail' as const, mail_id: 'mail-a', mail_ids: ['mail-a', 'mail-b'] } }];
+  const { rerender } = render(<MailClient items={twins} live relatedTasks={task('Tisch prüfen')} />);
+  for (const row of screen.getAllByTestId('post-mail-row')) {
+    fireEvent.click(row);
+    expect(await screen.findByTestId('post-linked-task-title')).toHaveValue('Tisch prüfen');
+  }
+  rerender(<MailClient items={twins} live relatedTasks={task('Tisch bestätigt')} />);
+  expect(screen.getByTestId('post-linked-task-title')).toHaveValue('Tisch bestätigt');
+  fireEvent.change(screen.getByTestId('post-linked-task-title'), { target: { value: 'Mein Entwurf' } });
+  rerender(<MailClient items={twins} live relatedTasks={task('Tisch frei')} />);
+  expect(screen.getByTestId('post-linked-task-title')).toHaveValue('Mein Entwurf');
+});

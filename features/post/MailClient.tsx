@@ -2,6 +2,7 @@
 import { LabReview } from './LabReview';
 import { MailLinkedTask, type mailTaskFolders } from './MailLinkedTask';
 import { mailSurfaceKey } from './mailSurfaceKey';
+import { hasMail } from '@/lib/links/mailSource';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ExternalLink, Inbox, Plug, RotateCw, Sparkles } from 'lucide-react';
@@ -115,7 +116,7 @@ function Reader({ items, live, relatedTasks = [], taskFolders, taskReady = true,
     askMora(replyMail, companyId);
   };
   const problem = live && originalId === openId && original.isError ? originalProblem(original.error) : null;
-  const linked = live && open && !problem ? relatedTasks.filter(t => t.source?.kind === 'mail' && t.source.mail_id === open.id && (!t.company_id || !companyId || t.company_id === companyId)) : [];
+  const linked = live && open && !problem ? relatedTasks.filter(t => t.source?.kind === 'mail' && hasMail(t.source, open.id) && (!t.company_id || !companyId || t.company_id === companyId)) : [];
   const fromDesktop = !back?.focus && (back?.featureId === 'universe' || back?.featureId === 'home');
   const rest = linked.filter((t) => !open || !isRelated?.(open.id, t.id));
   const backToEntry = back ? (
@@ -198,7 +199,7 @@ function Reader({ items, live, relatedTasks = [], taskFolders, taskReady = true,
                 company={companyId}
                 identity={sourceKey}
                 subject={plainText(loadedMail.subject) || ''}
-                linked={linked.find(t => t.source?.mail_id === loadedMail.id) ?? null}
+                linked={linked.find(t => hasMail(t.source, loadedMail.id)) ?? null}
               />
             )}
             {labEnabled && replyMail && companyId && (

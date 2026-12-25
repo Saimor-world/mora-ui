@@ -118,19 +118,26 @@ async function startTask(page: Page) {
 test('Mail B → Aufgabe → Änderung → Original → Reload → begründeter Entwurf', async ({page, baseURL}) => {
   const api = await setup(page, baseURL!);
   await startTask(page);
-  await page.getByTestId('post-linked-work').getByText('Rückruf planen').click({timeout:15000});
-  const title = page.getByTestId('work-task-title');
-  await expect(title).toHaveValue('Rückruf planen');
+  // Die Aufgabe steht einmal unter der Mail und öffnet sich daneben; die Mail bleibt offen.
+  const related = page.getByTestId('related-here');
+  await related.getByRole('button', {name:/Rückruf planen.*Aus dieser Mail entstanden/}).click({timeout:15000});
+  await expect(page.getByTestId('post-linked-work')).toHaveCount(0);
+  const sheet = page.getByTestId('thing-sheet');
+  await expect(sheet).toContainText('Daraus ist diese Aufgabe entstanden');
   await page.screenshot({path:test.info().outputPath('linked-task.png')});
-  await title.fill('Rückruf vereinbart');
-  await title.press('Enter');
+  await sheet.getByRole('button', {name:'Bearbeiten'}).click();
+  await sheet.getByLabel('Aufgabe', {exact:true}).fill('Rückruf vereinbart');
+  await sheet.getByRole('button', {name:'Speichern'}).click();
   await expect.poll(() => api.tasks[0]?.title).toBe('Rückruf vereinbart');
-  await expect(title).toBeEnabled();
-  await page.getByRole('button', {name:'Originalmail öffnen'}).click();
+  await expect(sheet.getByRole('heading', {name:'Rückruf vereinbart'})).toBeVisible();
+  await expect(page.getByTestId('post-linked-task-title')).toHaveValue('Rückruf vereinbart');
+  // Von der Aufgabe führt der belegte Bezug zurück zur Originalmail.
+  await sheet.getByTestId('thing-related').getByRole('button', {name:/Termin am Dienstag/}).click();
+  await sheet.getByRole('button', {name:'Öffnen und antworten'}).click();
   await expect(page.getByText('Original B · zehn Uhr')).toBeVisible();
   await page.reload();
   await expect(page.getByText('Original B · zehn Uhr')).toBeVisible();
-  await expect(page.getByTestId('post-linked-work')).toContainText('Rückruf vereinbart');
+  await expect(related).toContainText('Rückruf vereinbart');
   await expect(page.getByTestId('post-linked-task-save')).toHaveText('Titel speichern');
   await page.getByRole('button', {name:'Entwurf im MÔRA Lab anfordern'}).click();
   await expect(page.getByText(/bereitet den Entwurf vor/)).toBeVisible();

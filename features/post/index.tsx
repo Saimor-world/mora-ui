@@ -5,6 +5,7 @@ import { CalendarDays, Inbox } from 'lucide-react';
 import { mailTaskFolders } from './MailLinkedTask';
 import { MailClient } from './MailClient';
 import { RelatedHere } from '@/features/board/RelatedHere';
+import { hasMail } from '@/lib/links/mailSource';
 import { linkedWork } from './data/linkedWork';
 import { linkedTaskTarget } from './data/linkedTaskTarget';
 import { useWorld } from '@/lib/lea/useWorld';
@@ -84,7 +85,7 @@ export default function PostSurface({ preview, navigate, windowed }: FeatureSurf
     return [...tasks.values()];
   }, [live, rolePreview, loading, loadError, snapshot, tenantId, userId, activeCompanyId, worldReady, world.tasks]);
   const openRelatedTask = (task: TodayTask, mailId: string): boolean => {
-    if (!live || navigationScope !== universeNavigationScope() || !relatedTasks.some(t => t.id === task.id && t.source?.mail_id === mailId)) return false;
+    if (!live || navigationScope !== universeNavigationScope() || !relatedTasks.some(t => t.id === task.id && hasMail(t.source, mailId))) return false;
     const target = linkedTaskTarget(task, mailId, activeCompanyId, world, navigationScope);
     if (!target) return false;
     useUniverseFocus.getState().show(target);

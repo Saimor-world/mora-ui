@@ -26,6 +26,11 @@ describe('Verknüpfungen', () => {
     expect(names(l, 'task:t1')).toEqual([['mail:m1', 'Daraus ist diese Aufgabe entstanden'], ['event:e1', 'Jonas Weber ist dabei'], ['doc:d1', 'Liegt auch in Anfragen']]);
     expect(names(l, 'mail:m1')).toEqual([['task:t1', 'Aus dieser Mail entstanden']]);
     expect(names(l, 'mail:m2')).toEqual([['task:t2', 'Gehört auch zu Roesterei Hoehenblick']]);
+    const talk = input(); talk.tasks[0].source = { mail_id: 'm1', mail_ids: ['m1', 'm2'] };
+    const t = buildLinks(talk);
+    expect(names(t, 'task:t1').slice(0, 2)).toEqual([['mail:m1', 'Daraus ist diese Aufgabe entstanden'], ['mail:m2', 'Aus demselben Gespräch']]);
+    expect(names(t, 'mail:m2')).toContainEqual(['task:t1', 'Aus demselben Gespräch']);
+    expect(t.get('mail:m2')!.places).toEqual(['events']);
     for (const a of l.things) for (const r of l.related(a.key)) expect(l.related(r.thing.key).map((x) => x.thing.key)).toContain(a.key);
   });
   it('rät nicht: mehrdeutige Wörter und Vornamen verbinden nichts', () => {

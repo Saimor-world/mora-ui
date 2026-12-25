@@ -1,5 +1,5 @@
 'use client';
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { QueryClientContext } from '@tanstack/react-query';
 import { corePost } from '@/lib/api/http';
 import { Button, Text } from '@/components/os-kit';
@@ -7,6 +7,7 @@ import { capturePersonalSourceScope } from '@/lib/demo/demoSourceGuard';
 import { useNavStore } from '@/lib/store/navStore';
 import { invalidateToday } from '@/lib/os/useScopedToday';
 import type { TodayTask } from '@/lib/api/todayClient';
+import { hasMail, type MailSource } from '@/lib/links/mailSource';
 
 import type { FPlanet } from '@/lib/lea/finder';
 
@@ -22,10 +23,8 @@ export function mailTaskFolders(finder: FPlanet[]) {
   return folders.filter(f => f.id && !ambiguous.has(f.id));
 }
 
-type MailSource = { kind: 'mail'; mail_id: string };
-
 function sourceOf(task: { source?: MailSource | null } | null | undefined, mailId: string): boolean {
-  return task?.source?.kind === 'mail' && task.source.mail_id === mailId;
+  return task?.source?.kind === 'mail' && hasMail(task.source, mailId);
 }
 
 /** Eintrag zur geöffneten Originalmail. Zustand gilt nur für diese Firma und diese Mail. */
@@ -42,6 +41,13 @@ export function MailLinkedTask({
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<TodayTask | null>(null);
   const task = saved ?? linked;
+  // Wird die Aufgabe daneben geändert, gilt ihr neuer Titel; Angefangenes im Feld bleibt stehen.
+  useEffect(() => {
+    if (!linked?.title) return;
+    setSaved(null);
+    setTitle(current => (current === saved?.title ? undefined : current));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linked?.title]);
   const title = input ?? task?.title ?? subject;
   const assignee = task?.assignee;
   const queryClient = useContext(QueryClientContext);
@@ -77,7 +83,7 @@ export function MailLinkedTask({
         id: data.id,
         title: data.title ?? next,
         status: data.status ?? existing?.status ?? 'backlog',
-        source: { kind: 'mail', mail_id: mailId },
+        source: data.source,
         assignee: data.assignee ?? assignee,
         company_id: data.company_id ?? company,
       });

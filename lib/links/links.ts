@@ -10,12 +10,12 @@ export interface Thing {
   /** Abteilungen, zu denen die Sache gehört; leer heißt: in den Daten steht keine. */
   places: string[];
   folder?: string | null; date?: string | null; time?: string | null; duration?: number | null;
-  person?: string | null; done?: boolean; status?: string; body?: string; mailId?: string | null; unread?: boolean;
+  person?: string | null; done?: boolean; status?: string; body?: string; mailId?: string | null; mailIds?: string[]; unread?: boolean;
 }
 export interface LinkPlace { id: string; name: string; folders: { id: string; name: string }[] }
 export interface LinkInput {
   places: LinkPlace[];
-  tasks: { id: string; title: string; status: string; due_date?: string | null; folder_id?: string | null; department_id?: string | null; assignee?: string | null; source?: { mail_id: string } | null }[];
+  tasks: { id: string; title: string; status: string; due_date?: string | null; folder_id?: string | null; department_id?: string | null; assignee?: string | null; source?: { mail_id: string; mail_ids?: string[] } | null }[];
   mails: { id: string; subject?: string | null; from?: string | null; from_addr?: string | null; to_addr?: string | null; snippet?: string | null; body_text?: string | null; read?: boolean; department_id?: string | null; received_at?: string | null; date?: string | null }[];
   events: { id: string; title: string; date: string; time?: string | null; duration?: number | null; department_id?: string | null; attendees?: string[] | null }[];
   docs: { id: string; title: string; folder: string }[];
@@ -48,11 +48,11 @@ export function buildLinks(input: LinkInput): Links {
     const home = folderHome.get(t.folder_id ?? '');
     add({ kind: 'task', id: t.id, title: t.title, places: home ? [home] : known(t.department_id), folder: t.folder_id ?? null, date: t.due_date?.slice(0, 10) || null,
       time: t.due_date?.match(/T(\d\d:\d\d)/)?.[1] ?? null, person: clean(t.assignee) || null, done: DONE.test(t.status), status: t.status,
-      mailId: input.mails.find((m) => fromMail(m.id, t.source))?.id ?? t.source?.mail_id ?? null });
+      mailId: input.mails.find((m) => fromMail(m.id, t.source))?.id ?? t.source?.mail_id ?? null, mailIds: t.source?.mail_ids });
   }
   for (const m of input.mails) {
     const place = known(m.department_id);
-    const viaTask = things.find((t) => t.kind === 'task' && t.mailId === m.id && t.places.length)?.places ?? [];
+    const viaTask = things.find((t) => t.kind === 'task' && (t.mailId === m.id || t.mailIds?.includes(m.id)) && t.places.length)?.places ?? [];
     add({ kind: 'mail', id: m.id, title: m.subject || '(ohne Betreff)', places: place.length ? place : viaTask, person: senderName(m.from || m.from_addr || '') || null,
       body: m.body_text || m.snippet || '', date: (m.received_at ?? m.date)?.slice(0, 10) ?? null, unread: m.read === false });
   }
@@ -74,6 +74,7 @@ export function buildLinks(input: LinkInput): Links {
   const link = (a: Thing, b: Thing): [number, string] | null => {
     if (a.kind === 'task' && b.kind === 'mail' && a.mailId === b.id) return [0, 'Daraus ist diese Aufgabe entstanden'];
     if (a.kind === 'mail' && b.kind === 'task' && b.mailId === a.id) return [0, 'Aus dieser Mail entstanden'];
+    if ((a.kind === 'task' && b.kind === 'mail' && a.mailIds?.includes(b.id)) || (a.kind === 'mail' && b.kind === 'task' && b.mailIds?.includes(a.id))) return [0, 'Aus demselben Gespräch'];
     const partner = partnersOf.get(a.key)!.find((p) => partnersOf.get(b.key)!.includes(p));
     if (partner) return [1, `Gehört auch zu ${partners.get(partner)}`];
     const [task, event] = a.kind === 'task' ? [a, b] : [b, a];

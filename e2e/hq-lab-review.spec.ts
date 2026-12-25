@@ -185,10 +185,11 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1180, height: 820
       await page.getByTestId('post-linked-task-save').click();
       await expect(page.getByTestId('post-linked-task-title')).toHaveValue('Reservierung B bestätigt intern');
       await expect(page.getByText('Zuständig: Marius')).toBeVisible();
-      await expect(page.getByTestId('post-linked-work')).toContainText('Reservierung B bestätigt intern');
-      await page.getByTestId('post-linked-work').getByRole('button', { name: 'Reservierung B bestätigt intern' }).click();
-      await expect(page.getByTestId('work-task-view')).toBeVisible();
-      await page.getByRole('button', { name: 'Originalmail öffnen' }).click();
+      await page.getByTestId('related-here').getByRole('button', { name: /Reservierung B bestätigt intern/ }).click();
+      const sheet = page.getByTestId('thing-sheet');
+      await expect(sheet.getByRole('heading', { name: 'Reservierung B bestätigt intern' })).toBeVisible();
+      await sheet.getByTestId('thing-related').getByRole('button', { name: /Daraus ist diese Aufgabe entstanden/ }).click();
+      await sheet.getByRole('button', { name: 'Öffnen und antworten' }).click();
       await expect(page.getByTestId('post-mail-pane')).toContainText('GEHEIM-B-2222');
       await expect(page.getByTestId('post-linked-task-title')).toHaveValue('Reservierung B bestätigt intern');
       await page.reload();

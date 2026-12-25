@@ -2,8 +2,8 @@ import { openDeskPost, hideDeskPost } from '@/lib/os/deskWindows';
 import { useUniverseFocus, type UniverseTarget } from '@/lib/lea/universeFocus';
 import { useOsShellStore, type PostReturn } from '@/lib/os-prototype/shellStore';
 
-/** Bezug eines abgeleiteten Eintrags auf seine Quelle, wie CORE ihn liefert (nur dem Postfach-Inhaber). */
-export interface MailSource { kind: 'mail'; mail_id: string }
+export type { MailSource } from '@/lib/links/mailSource';
+import type { MailSource } from '@/lib/links/mailSource';
 
 /** Mailkennung des Eintrags – nur aus CORE `source`, nie aus Titel oder Betreff erraten. */
 export function mailSourceId(raw: unknown): string | null {
