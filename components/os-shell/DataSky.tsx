@@ -121,14 +121,16 @@ export function DataSky({ ctx, onPoint }: { ctx: MindContext; onPoint?: (key: st
         const box = orb?.getBoundingClientRect();
         list.forEach((d, i) => {
           const el = refs.current.get(d.id); if (!el) return;
-          if (!box || !box.width) { el.style.opacity = '0'; return; }
+          if (!box || !box.width) { el.style.opacity = '0'; el.style.visibility = 'hidden'; return; } // ohne Planet auch nicht anklickbar
           const cx = box.left + box.width / 2, cy = box.top + box.height / 2;
           const ring = i % 3, rx = box.width / 2 + 14 + ring * 11, ry = rx * .42;
-          const speed = (reduce ? 0 : 1) * (.05 + d.seed * .04) * (ring % 2 ? -1 : 1);
-          const a = d.seed * 6.283 + (time / 1000) * speed;
+          // Auf einer Bahn laufen alle gleich schnell und gleich weit auseinander: Kein Punkt verdeckt den nächsten.
+          const onRing = Math.ceil((list.length - ring) / 3), speed = (reduce ? 0 : 1) * (.05 + ring * .012) * (ring % 2 ? -1 : 1);
+          const a = hash(dept) * 6.283 + ring * .7 + (Math.floor(i / 3) / onRing) * 6.283 + (time / 1000) * speed;
           const x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry, front = Math.sin(a) > 0;
           el.style.transform = `translate(${x}px, ${y}px) scale(${front ? 1 : .78})`;
           el.style.opacity = '1';
+          el.style.visibility = 'visible';
           el.style.zIndex = front ? '3' : '1';
           el.dataset.side = front ? 'front' : 'back';
         });

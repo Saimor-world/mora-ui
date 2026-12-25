@@ -600,7 +600,9 @@
 .os-status__faint { color: var(--os-text-faint); letter-spacing: .12em; text-transform: uppercase; }
 .os-status__menu .os-context__clock { align-self: flex-start; display: inline-flex; }
 .os-demo-banner { display: flex; align-items: center; justify-content: center; gap: 12px; max-width: var(--os-content-max); margin: 8px auto 0; padding: 4px 12px; font-size: var(--os-type-meta-size); letter-spacing: .08em; color: var(--os-text-muted); }
-.os-demo-banner button { min-height: 32px; padding: 0 12px; border: 1px solid var(--os-hairline); border-radius: var(--os-radius-pill); color: var(--os-text); }
+/* Liegt über dem Universe (z 40), sonst ist der Weg zurück dort nicht anklickbar; das Band selbst fängt keine Klicks. */
+.os-demo-banner { position: relative; z-index: 41; pointer-events: none; }
+.os-demo-banner button { pointer-events: auto; min-height: 32px; padding: 0 12px; border: 1px solid var(--os-hairline); border-radius: var(--os-radius-pill); color: var(--os-text); }
 @media (max-width: 640px) { .os-status__btn, .os-demo-banner button { min-height: 44px; min-width: 44px; } }
 
 /* Handy: Universe-Kopf in einer Zeile, damit die Planeten Platz haben (über der Frag-MÔRA-Leiste). */
