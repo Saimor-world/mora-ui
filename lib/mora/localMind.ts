@@ -139,7 +139,14 @@ function nextEvent(ctx: MindContext) {
 export function mailsNeedingYou(ctx: MindContext): MindMail[] {
   // CORE ordnet ein → das gilt. Nur ohne Einordnung schätzen wir an der Mail selbst.
   // Hat der Inhaber im Gespräch zuletzt geschrieben, wartet dort niemand mehr auf ihn.
-  return ctx.mails.filter((m) => !ctx.links?.get(`mail:${m.id}`)?.repliedAt).filter((m) => m.needsYou ?? /\?|bitte|kannst du|könnt ihr|konnt ihr|gib mir/i.test(m.body));
+  const waiting = ctx.mails.filter((m) => !ctx.links?.get(`mail:${m.id}`)?.repliedAt).filter((m) => m.needsYou ?? /\?|bitte|kannst du|könnt ihr|konnt ihr|gib mir/i.test(m.body));
+  // Drei Mails im selben Gespräch brauchen eine Antwort, nicht drei: Es zählt die neueste.
+  const older = new Set<string>();
+  for (const talk of ctx.links?.things ?? []) if (talk.kind === 'task' && talk.mailIds) {
+    const open = talk.mailIds.filter((id) => waiting.some((m) => m.id === id));
+    open.slice(0, -1).forEach((id) => older.add(id));
+  }
+  return waiting.filter((m) => !older.has(m.id));
 }
 
 const nav = (target: string, title: string): MindAction => ({ id: `nav-${target}`, kind: 'navigate', label: `${title} öffnen`, explanation: 'Wechselt nur die Ansicht.', effect: 'ansicht', target });

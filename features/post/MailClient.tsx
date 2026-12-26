@@ -1,5 +1,6 @@
 'use client';
 import { LabReview } from './LabReview';
+import { ReplyComposer } from './ReplyComposer';
 import { MailLinkedTask, type mailTaskFolders } from './MailLinkedTask';
 import { mailSurfaceKey } from './mailSurfaceKey';
 import { hasMail } from '@/lib/links/mailSource';
@@ -111,6 +112,7 @@ function Reader({ items, live, relatedTasks = [], taskFolders, taskReady = true,
     && companyId === navCompanyId && sourceCurrent() ? original.data : null;
   const replyMail = original.isFetching ? null : loadedMail;
   const labEnabled = replyMail?.lab_draft_authorized === true && !!companyId;
+  const canReply = Boolean(loadedMail?.reply_to && companyId);
   const prepareReply = () => {
     if (!replyMail || !sourceCurrent() || draftScope !== currentMailDraftScope()) return;
     askMora(replyMail, companyId);
@@ -178,6 +180,9 @@ function Reader({ items, live, relatedTasks = [], taskFolders, taskReady = true,
             {!open.body_text && open.snippet ? <Text variant="meta">Vorschau</Text> : null}
             <p className="os-mail__pane-body">{plainText(open.body_text) || plainText(open.snippet) || 'Kein Nachrichtentext verfügbar.'}</p>
             {problemNote}
+            {canReply && loadedMail?.reply_to && companyId ? (
+              <ReplyComposer key={mailSurfaceKey('reply', companyId, loadedMail.id)} mail={{ ...loadedMail, reply_to: loadedMail.reply_to }} company={companyId} identity={sourceKey} onOpenMail={select} />
+            ) : null}
             {rest.length > 0 ? (
               <section className="mt-3 mb-3" aria-label="Verknüpfte offene Arbeit" data-testid="post-linked-work">
                 <Text variant="meta">Verknüpfte offene Arbeit · aktueller Überblick</Text>
@@ -207,10 +212,10 @@ function Reader({ items, live, relatedTasks = [], taskFolders, taskReady = true,
             )}
             <div className="os-mail__actions">
               {!live && trial && item && <Button size="sm" onClick={trial.open}>{item.paper ? item.paper+' und Aufgabe öffnen' : 'Aufgabe öffnen'}</Button>}
-              {!labEnabled && <Button size="sm" disabled={!replyMail} onClick={prepareReply}><Sparkles size={14} aria-hidden /> Antwort mit MÔRA</Button>}
+              {!labEnabled && !canReply && <Button size="sm" disabled={!replyMail} onClick={prepareReply}><Sparkles size={14} aria-hidden /> Antwort mit MÔRA</Button>}
               <Button size="sm" variant="ghost" onClick={() => openLegacyApp('mail')}><ExternalLink size={14} aria-hidden /> Zum Postfach</Button>
             </div>
-            {!labEnabled && <Text variant="meta" className="mt-3">MÔRA entwirft, gesendet wird nur von dir.</Text>}
+            {!labEnabled && !canReply && <Text variant="meta" className="mt-3">MÔRA entwirft, gesendet wird nur von dir.</Text>}
           </>
         ) : openId ? (
           <div className="os-mail__pane-empty">
