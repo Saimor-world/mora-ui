@@ -2,11 +2,13 @@ import type { Links, Thing } from '@/lib/links/links';
 import { isApproval } from '@/lib/demo/roomMode';
 
 export interface BoardInput { links: Links; place?: string | null; today: string; now: string; me?: string | null; waiting: Set<string>; phases?: Record<string, string>; /** Firmenpost nur, wer sie sehen darf. */ showMail?: boolean }
+/** Neue Mail an ihrer Aufgabe. `asks` heißt: Darin wartet jemand auf Antwort; sonst ist sie nur neu. */
+export type News = Thing & { asks: boolean };
 export interface BoardView {
   needs: Thing[]; due: Thing[]; soon: Thing[]; undated: Thing[]; done: Thing[];
   events: Thing[]; later: Thing[]; mails: Thing[]; docs: Thing[];
   /** Aufgabe → neue Mail in ihrem Gespräch. Diese Mail steht dann nur an der Aufgabe. */
-  news: Map<string, Thing>;
+  news: Map<string, News>;
   /** Mails, die an ihrer Aufgabe hängen und deshalb nicht noch einmal einzeln dastehen. */
   folded: Thing[];
   counts: { overdue: number; dueToday: number; waiting: number; news: number; open: number };
@@ -21,12 +23,12 @@ export function boardView({ links, place, today, now, me, waiting, phases = {}, 
   const tasks = of('task').sort(byWhen), open = tasks.filter((t) => !t.done);
   const isDue = (t: Thing) => Boolean(t.date && t.date <= today);
   const mine = (t: Thing) => isApproval({ title: t.title, assignee: t.person }) || Boolean(me && t.person?.toLowerCase().split(/\s+/).includes(me.toLowerCase()));
-  const mails = of('mail'), news = new Map<string, Thing>(), inTask = new Set<string>();
+  const mails = of('mail'), news = new Map<string, News>(), inTask = new Set<string>();
   if (showMail) for (const t of open) {
     // Das Gespräch in Reihenfolge; ohne Liste zählt nur die Mail, aus der die Aufgabe entstand.
     const talk = (t.mailIds?.length ? t.mailIds : t.mailId ? [t.mailId] : []).flatMap((id) => mails.find((m) => m.id === id) ?? []), last = talk.at(-1);
     if (!last || (!t.repliedAt && !waiting.has(last.id) && !(last.unread && talk.length > 1))) continue;
-    if (!t.repliedAt) { if (inTask.has(last.key)) continue; news.set(t.key, last); }
+    if (!t.repliedAt) { if (inTask.has(last.key)) continue; news.set(t.key, { ...last, asks: waiting.has(last.id) }); }
     talk.forEach((m) => inTask.add(m.key));
   }
   // Fällig und niemand eingetragen: Das liegt bei dir, sonst bliebe es unbemerkt liegen.
@@ -41,7 +43,7 @@ export function boardView({ links, place, today, now, me, waiting, phases = {}, 
     due: rest.filter(isDue), soon: rest.filter((t) => t.date && !isDue(t)), undated: rest.filter((t) => !t.date), done: tasks.filter((t) => t.done),
     events: events.filter((e) => e.date === today), later: events.filter((e) => e.date === next),
     mails: free.filter((m) => !waiting.has(m.id)), news, folded: mails.filter((m) => inTask.has(m.key)), docs: of('doc').sort((a, b) => a.title.localeCompare(b.title, 'de')),
-    counts: { overdue: open.filter((t) => t.date && t.date < today).length, dueToday: open.filter((t) => t.date === today).length, waiting: mails.filter((m) => waiting.has(m.id)).length, news: [...news.values()].filter((m) => !waiting.has(m.id)).length, open: open.length },
+    counts: { overdue: open.filter((t) => t.date && t.date < today).length, dueToday: open.filter((t) => t.date === today).length, waiting: mails.filter((m) => waiting.has(m.id)).length, news: [...news.values()].filter((m) => !m.asks).length, open: open.length },
   };
 }
 /** Vorbei ist ein Termin erst, wenn sein Ende bekannt vorbei ist oder er abgeschlossen wurde. */

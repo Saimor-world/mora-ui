@@ -16,7 +16,7 @@ import { Decision } from './Decision';
 import { ReopenedByMail, TaskHistory } from './TaskHistory';
 import { repliedLine } from '@/lib/links/mailSource';
 import { eventTime } from '@/lib/links/taskHistory';
-import { freshText } from './groups';
+import { freshText, type News } from './groups';
 import './board.css';
 
 export const KIND: Record<ThingKind, { label: string; icon: typeof Mail }> = {
@@ -39,7 +39,7 @@ export function People({ tasks }: { tasks: WorldTask[] }) {
 
 /** Eine Sache ganz: was sie ist, was man tun kann und was nachweislich dazugehört. */
 export function ThingDetail({ thingKey, news, links, tasks, companyId, onSelect, onOpenPlace, navigate, onDoc, onClose, onBack }: {
-  thingKey: string; /** Neue Mail im Gespräch dieser Aufgabe. */ news?: Thing; links: Links; tasks: WorldTask[]; companyId: string | null; onSelect: (key: string) => void;
+  thingKey: string; /** Neue Mail im Gespräch dieser Aufgabe. */ news?: News; links: Links; tasks: WorldTask[]; companyId: string | null; onSelect: (key: string) => void;
   onOpenPlace: (id: string) => void; navigate: (id: string) => void; onDoc?: (folder: string, id: string) => void; onClose?: () => void; onBack?: () => void;
 }) {
   const t = links.get(thingKey), related = links.related(thingKey);
@@ -100,7 +100,7 @@ export function ThingDetail({ thingKey, news, links, tasks, companyId, onSelect,
         <p>{freshText(news.body) || news.title}</p>
         {task ? <ReopenedByMail task={task} companyId={companyId} version={version} /> : null}
         {t.date && (t.mailIds?.length ?? 0) > 1 ? <small>Die Frist bleibt {whenOf(t)}, bis du sie änderst.</small> : null}
-        <button type="button" className="board__go" onClick={() => openOriginalMail(news.id, place ? { planetId: place, scopeKey: universeNavigationScope() } : null)}><Mail size={15} aria-hidden /> Öffnen und antworten</button>
+        <button type="button" className="board__go" onClick={() => openOriginalMail(news.id, place ? { planetId: place, scopeKey: universeNavigationScope() } : null)}><Mail size={15} aria-hidden /> {news.asks ? 'Öffnen und antworten' : 'Mail öffnen'}</button>
       </section> : null}
       {draft ? null : <dl>
         {t.places.length ? <div><dt>Abteilung</dt><dd>{t.places.map((p) => <button key={p} type="button" className="thing__place" onClick={() => onOpenPlace(p)}>{links.placeName(p)}</button>)}</dd></div> : null}
