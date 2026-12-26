@@ -150,7 +150,7 @@ export function Board({ world, snapshot, links, mind, place = null, navigate, on
           </section>
           {showMail ? <section aria-label="Post" data-testid="today-now-mail">
             <h3>Post</h3>
-            {mailState ?? (hit(v.mails).length ? <ul>{hit(v.mails).slice(0, more.includes('post') ? 50 : 4).map((m) => row(m, m.person ?? '', m.unread ? <em>neu</em> : null))}</ul> : <p>{v.needs.some((t) => t.kind === 'mail') ? 'Alles andere ist gelesen oder steht unter „Braucht dich“.' : 'Nichts Neues.'}</p>)}
+            {mailState ?? (hit(v.mails).length ? <ul>{hit(v.mails).slice(0, more.includes('post') ? 50 : 4).map((m) => row(m, m.person ?? '', m.unread ? <em>neu</em> : null))}</ul> : <p>{v.needs.some((t) => t.kind === 'mail') ? 'Alles andere ist gelesen oder steht unter „Braucht dich“.' : v.news.size ? 'Neue Mails stehen direkt an ihren Aufgaben.' : 'Nichts Neues.'}</p>)}
             {!mailState && hit(v.mails).length > 4 && !more.includes('post') ? <button type="button" className="board__more" onClick={() => setMore([...more, 'post'])}>{hit(v.mails).length - 4} weitere</button> : null}
           </section> : null}
           {(place || q) && v.docs.length ? <section aria-label="Dokumente"><h3>Dokumente<small>{hit(v.docs).length}</small></h3>

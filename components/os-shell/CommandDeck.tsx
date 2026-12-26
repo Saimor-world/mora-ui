@@ -8,7 +8,7 @@ import type { FeatureManifest } from '@/features/types';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 import { SCENES, sceneFor, greetingFor, greetingForPhase, type SceneId } from '@/lib/os-prototype/scene';
 import { useScopedToday } from '@/lib/os/useScopedToday';
-import { topAttention, departmentPulse, isoDay, type MindAction, type MindNudge } from '@/lib/mora/localMind';
+import { topAttention, departmentLines, departmentPulse, isoDay, type MindAction, type MindNudge } from '@/lib/mora/localMind';
 import { AttentionThreads, DayArc, usePlanetPulse, type ThreadLink } from './DeckInstruments';
 import { ThingSheet, useThingSheet } from '@/features/board/ThingSheet';
 import { signalKey } from '@/lib/links/signalKey';
@@ -142,6 +142,7 @@ export function CommandDeck({ items, activeId, onNavigate, onMora, onAsk, onMore
   // „Brauchen dich“ aus allen Daten (Mails, Aufgaben, Termine, Dokumente, Zuständigkeit, Abteilungslast).
   const nudges = useMemo(() => topAttention(ctx, 3, { drafts: local }), [ctx, local]);
   const pulse = useMemo(() => departmentPulse(ctx), [ctx]);
+  useEffect(() => { usePlanetAim.getState().setLines(departmentLines(ctx)); return () => usePlanetAim.getState().setLines({}); }, [ctx]);
   const demoEntry = useDemoEntry();
   const team = useMemo(() => (demoEntry ? teamPulse(ctx.tasks, ctx.userName, 4) : []), [demoEntry, ctx]);
   // Die Uhr tickt alle 30 Sekunden: dann ist die nächste Person dran.

@@ -31,8 +31,9 @@ export function boardView({ links, place, today, now, me, waiting, phases = {}, 
     if (!t.repliedAt) { if (inTask.has(last.key)) continue; news.set(t.key, { ...last, asks: waiting.has(last.id) }); }
     talk.forEach((m) => inTask.add(m.key));
   }
+  // Auf eine Freigabe warten andere, auch wenn kein Datum daran steht.
   // Fällig und niemand eingetragen: Das liegt bei dir, sonst bliebe es unbemerkt liegen.
-  const needsMe = open.filter((t) => news.has(t.key) || (isDue(t) && (mine(t) || !t.person))).sort((a, b) => Number(news.has(b.key)) - Number(news.has(a.key)));
+  const needsMe = open.filter((t) => news.has(t.key) || isApproval({ title: t.title, assignee: t.person }) || (isDue(t) && (mine(t) || !t.person))).sort((a, b) => Number(news.has(b.key)) - Number(news.has(a.key)));
   const free = mails.filter((m) => !inTask.has(m.key)), wait = free.filter((m) => waiting.has(m.id));
   const rest = open.filter((t) => !needsMe.includes(t));
   const events = of('event').sort(byWhen);

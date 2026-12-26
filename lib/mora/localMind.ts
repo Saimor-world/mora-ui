@@ -10,6 +10,7 @@
  * Reine Funktionen, kein React, kein Netz: testbar und deterministisch.
  */
 import { senderName } from './senderName';
+import { isApproval } from '@/lib/demo/roomMode';
 
 import type { Links } from '@/lib/links/links';
 export interface MindTask { id: string; title: string; status: string; due_date?: string | null; assignee?: string | null; department?: string | null }
@@ -626,4 +627,19 @@ export function departmentPulse(ctx: MindContext): Record<string, number> {
   for (const s of attentionSignals(ctx)) if (s.department) sum[s.department] = (sum[s.department] ?? 0) + s.score;
   const max = Math.max(1, ...Object.values(sum));
   return Object.fromEntries(Object.entries(sum).map(([k, v]) => [k, Math.round((v / max) * 100) / 100]));
+}
+
+/** Je Abteilung eine kurze Zeile, was dort jemanden braucht. Ist nichts, fehlt die Zeile. */
+export function departmentLines(ctx: MindContext): Record<string, string> {
+  const { open, overdue, dueToday } = openTasks(ctx), waiting = mailsNeedingYou(ctx), out: Record<string, string> = {};
+  for (const { id } of ctx.departments) {
+    const n = (list: { department?: string | null }[]) => list.filter((x) => x.department === id).length;
+    const say = (c: number, one: string, many: string) => (c ? `${c} ${c === 1 ? one : many}` : '');
+    const line = [
+      say(n(ctx.incidents ?? []), 'Meldung', 'Meldungen'), say(n(overdue), 'überfällig', 'überfällig'), say(n(waiting), 'Mail wartet', 'Mails warten'),
+      say(n(open.filter((t) => isApproval(t) && !overdue.includes(t))), 'Freigabe offen', 'Freigaben offen'), say(n(dueToday.filter((t) => !isApproval(t))), 'heute fällig', 'heute fällig'),
+    ].filter(Boolean).slice(0, 2).join(' · ');
+    if (line) out[id] = line;
+  }
+  return out;
 }
