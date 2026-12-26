@@ -167,10 +167,10 @@ describe('WelcomeScreen — Mora Erwachen tiers', () => {
         renderWithStore();
 
         await waitFor(() => {
-            expect(screen.getByText(/Mora erwacht/i)).toBeInTheDocument();
-            expect(screen.getByText(/Anna/)).toBeInTheDocument();
+            expect(screen.getByRole('heading', { name: 'Willkommen, Anna' })).toBeInTheDocument();
             expect(screen.getByText(/Workspace Alpha/)).toBeInTheDocument();
-            expect(screen.getByText('Fortsetzen')).toBeInTheDocument();
+            expect(screen.getByRole('button', { name: 'Fortsetzen' })).toBeInTheDocument();
+            expect(screen.getByRole('button', { name: 'Abmelden' })).toBeInTheDocument();
         });
     });
 
