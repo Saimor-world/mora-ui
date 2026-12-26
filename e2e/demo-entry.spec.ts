@@ -485,6 +485,8 @@ test('Tablet hochkant: Auf Arbeitsseiten verdeckt die Leiste nichts', async ({ p
         await expect(dock).toHaveAttribute('data-variant', 'deck');
         await expect(page.getByTestId('deck-needs').getByRole('listitem')).toHaveCount(3);
         await expect(page.locator('.cdeck__now .cdeck__next')).toBeVisible();
+        // Zwei Freigaben an den Planeten: Das Pult sagt, dass es nur einen Teil zeigt.
+        await expect(page.getByTestId('deck-all')).toHaveText('3 von 5 · alle ansehen');
         const deck = await page.evaluate(() => {
           const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
           const list = [...document.querySelectorAll('.cdeck__needs li')].at(-1)!.getBoundingClientRect(), status = box('.cdeck__status'), orb = box('.cdeck__holo'), pill = box('.cdeck__pill'), ask = box('.cdeck__ask');

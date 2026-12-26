@@ -8,7 +8,7 @@ import type { FeatureManifest } from '@/features/types';
 import { useOsShellStore } from '@/lib/os-prototype/shellStore';
 import { SCENES, sceneFor, greetingFor, greetingForPhase, type SceneId } from '@/lib/os-prototype/scene';
 import { useScopedToday } from '@/lib/os/useScopedToday';
-import { topAttention, departmentLines, departmentPulse, isoDay, type MindAction, type MindNudge } from '@/lib/mora/localMind';
+import { attentionTotal, topAttention, departmentLines, departmentPulse, isoDay, type MindAction, type MindNudge } from '@/lib/mora/localMind';
 import { AttentionThreads, DayArc, usePlanetPulse, type ThreadLink } from './DeckInstruments';
 import { ThingSheet, useThingSheet } from '@/features/board/ThingSheet';
 import { signalKey } from '@/lib/links/signalKey';
@@ -141,6 +141,7 @@ export function CommandDeck({ items, activeId, onNavigate, onMora, onAsk, onMore
 
   // „Brauchen dich“ aus allen Daten (Mails, Aufgaben, Termine, Dokumente, Zuständigkeit, Abteilungslast).
   const nudges = useMemo(() => topAttention(ctx, 3, { drafts: local }), [ctx, local]);
+  const needs = useMemo(() => Math.max(nudges.length, attentionTotal(ctx)), [ctx, nudges]);
   const pulse = useMemo(() => departmentPulse(ctx), [ctx]);
   useEffect(() => { usePlanetAim.getState().setLines(departmentLines(ctx)); return () => usePlanetAim.getState().setLines({}); }, [ctx]);
   const demoEntry = useDemoEntry();
@@ -199,9 +200,9 @@ export function CommandDeck({ items, activeId, onNavigate, onMora, onAsk, onMore
   const dateText = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'short' }).format(now);
 
   const greeting = (demoPhase ? greetingForPhase(demoPhase, ctx.userName) : greetingFor(now, ctx.userName)).replace(/\.$/, '');
-  const line = nudges.length === 0 ? 'alles ruhig. Genieß es.'
-    : nudges.length === 1 ? 'eine Sache braucht dich.'
-    : `${nudges.length === 2 ? 'zwei' : 'drei'} Dinge brauchen dich.`;
+  const line = needs === 0 ? 'alles ruhig. Genieß es.'
+    : needs === 1 ? 'eine Sache braucht dich.'
+    : `${['zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn'][needs - 2] ?? needs} Dinge brauchen dich.`;
 
  const pill = (
     <div className="cdeck__pill" role="toolbar" aria-label="Apps">
@@ -292,7 +293,7 @@ export function CommandDeck({ items, activeId, onNavigate, onMora, onAsk, onMore
         </section>
 
         <section className="cdeck__zone cdeck__needs" aria-label="Brauchen dich" data-testid="deck-needs">
-          <small className="cdeck__kicker">Brauchen dich</small>
+          <small className="cdeck__kicker">Brauchen dich{needs > nudges.length ? <button type="button" className="cdeck__all" data-testid="deck-all" onClick={() => onNavigate('today')}>{nudges.length} von {needs} · alle ansehen</button> : null}</small>
           <NeedsList signals={nudges} onNavigate={onNavigate} hot={nudges.find((n) => signalKey(n.id) === hot)?.id ?? null} onHot={(id) => setHot(id ? signalKey(id) : null)} onPick={(id) => { const key = signalKey(id); if (key && links?.get(key)) openThing(key); }} />
         </section>
       </div>
