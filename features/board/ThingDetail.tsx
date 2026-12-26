@@ -12,8 +12,10 @@ import { useDayActions } from '@/lib/lea/useDayActions';
 import { useDayStore, type EventPhase } from '@/lib/lea/dayStore';
 import type { Links, Thing, ThingKind } from '@/lib/links/links';
 import type { WorldTask } from '@/lib/lea/world';
-import { TaskHistory } from './TaskHistory';
+import { ReopenedByMail, TaskHistory } from './TaskHistory';
 import { repliedLine } from '@/lib/links/mailSource';
+import { eventTime } from '@/lib/links/taskHistory';
+import { freshText } from './groups';
 import './board.css';
 
 export const KIND: Record<ThingKind, { label: string; icon: typeof Mail }> = {
@@ -35,8 +37,8 @@ export function People({ tasks }: { tasks: WorldTask[] }) {
 }
 
 /** Eine Sache ganz: was sie ist, was man tun kann und was nachweislich dazugehört. */
-export function ThingDetail({ thingKey, links, tasks, companyId, onSelect, onOpenPlace, navigate, onDoc, onClose, onBack }: {
-  thingKey: string; links: Links; tasks: WorldTask[]; companyId: string | null; onSelect: (key: string) => void;
+export function ThingDetail({ thingKey, news, links, tasks, companyId, onSelect, onOpenPlace, navigate, onDoc, onClose, onBack }: {
+  thingKey: string; /** Neue Mail im Gespräch dieser Aufgabe. */ news?: Thing; links: Links; tasks: WorldTask[]; companyId: string | null; onSelect: (key: string) => void;
   onOpenPlace: (id: string) => void; navigate: (id: string) => void; onDoc?: (folder: string, id: string) => void; onClose?: () => void; onBack?: () => void;
 }) {
   const t = links.get(thingKey), related = links.related(thingKey);
@@ -52,6 +54,7 @@ export function ThingDetail({ thingKey, links, tasks, companyId, onSelect, onOpe
   const text = t.kind === 'doc' ? (doc.isLoading ? 'Wird geladen …' : (typeof raw === 'string' && readable(raw)) || 'Keine Textvorschau.') : t.body ?? '';
   const task = t.kind === 'task' ? tasks.find((x) => x.id === t.id) : undefined;
   const place = t.places[0] ?? null;
+  const version = task ? [task.title, task.status, task.due_date, task.assignee, task.folder_id, t.repliedAt, t.mailIds?.length].join('|') : '';
   const toggle = async () => {
     if (!task || busy) return;
     setBusy(true); const ok = await setDone(task, !t.done); setBusy(false);
@@ -91,6 +94,13 @@ export function ThingDetail({ thingKey, links, tasks, companyId, onSelect, onOpe
         <People tasks={tasks} />
         <div><button className="board__go" disabled={busy || !draft.title.trim()}>{busy ? 'Speichert …' : 'Speichern'}</button><button type="button" onClick={() => { setDraft(null); setNote(''); }}>Abbrechen</button></div>
       </form> : <h3 ref={head}>{t.title}</h3>}
+      {news && !draft ? <section className="thing__news" aria-label="Neu dazu" data-testid="thing-news">
+        <h4>{news.person ? `Neu von ${news.person}` : 'Neue Mail'}{news.at && eventTime(news.at) ? <time>{eventTime(news.at)}</time> : null}</h4>
+        <p>{freshText(news.body) || news.title}</p>
+        {task ? <ReopenedByMail task={task} companyId={companyId} version={version} /> : null}
+        {t.date && (t.mailIds?.length ?? 0) > 1 ? <small>Die Frist bleibt {whenOf(t)}, bis du sie änderst.</small> : null}
+        <button type="button" className="board__go" onClick={() => openOriginalMail(news.id, place ? { planetId: place, scopeKey: universeNavigationScope() } : null)}><Mail size={15} aria-hidden /> Öffnen und antworten</button>
+      </section> : null}
       {draft ? null : <dl>
         {t.places.length ? <div><dt>Abteilung</dt><dd>{t.places.map((p) => <button key={p} type="button" className="thing__place" onClick={() => onOpenPlace(p)}>{links.placeName(p)}</button>)}</dd></div> : null}
         {t.person ? <div><dt>{t.kind === 'mail' ? 'Von' : 'Zuständig'}</dt><dd>{t.person}</dd></div> : null}
@@ -100,7 +110,7 @@ export function ThingDetail({ thingKey, links, tasks, companyId, onSelect, onOpe
       {t.repliedAt && !draft ? <p className="thing__replied" data-testid="thing-replied"><Check size={15} aria-hidden /> {repliedLine(t.repliedAt)}</p> : null}
       {text ? <p className="thing__text">{text}</p> : null}
       {draft ? null : <div className="thing__acts">
-        {task ? <button type="button" className="board__go" disabled={busy} onClick={() => void toggle()}>{t.done ? <><RotateCcw size={15} aria-hidden /> Wieder öffnen</> : <><Check size={15} aria-hidden /> Erledigt</>}</button> : null}
+        {task ? <button type="button" className={news ? undefined : 'board__go'} disabled={busy} onClick={() => void toggle()}>{t.done ? <><RotateCcw size={15} aria-hidden /> Wieder öffnen</> : <><Check size={15} aria-hidden /> Erledigt</>}</button> : null}
         {task ? <button type="button" onClick={() => setDraft({ title: task.title, due, who })}>Bearbeiten</button> : null}
         {t.kind === 'mail' ? <button type="button" className="board__go" onClick={() => openOriginalMail(t.id, place ? { planetId: place, scopeKey: universeNavigationScope() } : null)}><Mail size={15} aria-hidden /> {t.repliedAt ? 'Öffnen' : 'Öffnen und antworten'}</button> : null}
         {t.kind === 'doc' && t.folder ? <button type="button" className="board__go" onClick={openDoc}><FileText size={15} aria-hidden /> Öffnen</button> : null}
@@ -118,7 +128,7 @@ export function ThingDetail({ thingKey, links, tasks, companyId, onSelect, onOpe
             <KindIcon kind={r.kind} /><span><b>{r.title}</b><small>{reason}{r.places[0] && r.places[0] !== place ? ` · ${links.placeName(r.places[0])}` : ''}</small></span><time>{r.done ? 'erledigt' : whenOf(r)}</time>
           </button></li>))}</ul> : <p>In den Daten ist nichts anderes damit verknüpft.</p>}
       </section>
-      {task ? <TaskHistory key={task.id} task={task} companyId={companyId} folderName={links.folderName} version={[task.title, task.status, task.due_date, task.assignee, task.folder_id, t.repliedAt, t.mailIds?.length].join('|')} /> : null}
+      {task ? <TaskHistory key={task.id} task={task} companyId={companyId} folderName={links.folderName} version={version} /> : null}
     </article>
   );
 }
