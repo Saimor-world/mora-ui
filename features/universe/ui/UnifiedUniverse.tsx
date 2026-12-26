@@ -747,7 +747,7 @@ export function UnifiedUniverse({
               <ArrowLeft size={16} /> <span>{fromHome ? 'Home' : 'Universe'}</span>
             </button>
           ) : planetStyle === 'pixel' || phone ? (
-            <span>{companyName}</span>
+            <span className={planetStyle === 'pixel' ? undefined : 'ck-brand__phone'}>{companyName}</span>
           ) : null}
           {/* In der offenen Demo steht „Beispieldaten“ schon mitten im Himmel; hier läge das Schild auf dem Logo. */}
           {effectiveIsDemo && !(demoEntry && !planet) && (showsDemoChrome || isDemoSessionUser(user as { role?: string | null; tenant_id?: string | null } | null)) ? (
