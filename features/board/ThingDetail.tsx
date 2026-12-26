@@ -109,7 +109,7 @@ export function ThingDetail({ thingKey, news, links, tasks, companyId, onSelect,
         {t.folder ? <div><dt>Ordner</dt><dd>{links.folderName(t.folder)}</dd></div> : null}
       </dl>}
       {t.repliedAt && !draft ? <p className="thing__replied" data-testid="thing-replied"><Check size={15} aria-hidden /> {repliedLine(t.repliedAt)}</p> : null}
-      {task && !draft && task.decision !== undefined ? <Decision key={task.id} task={task} companyId={companyId} /> : null}
+      {task && !draft && task.decision !== undefined ? <Decision key={`beschluss-${task.id}`} task={task} companyId={companyId} /> : null}
       {text ? <p className="thing__text">{text}</p> : null}
       {draft ? null : <div className="thing__acts">
         {task ? <button type="button" className={news ? undefined : 'board__go'} disabled={busy} onClick={() => void toggle()}>{t.done ? <><RotateCcw size={15} aria-hidden /> Wieder öffnen</> : <><Check size={15} aria-hidden /> Erledigt</>}</button> : null}

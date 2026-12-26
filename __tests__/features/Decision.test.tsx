@@ -1,6 +1,9 @@
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Decision } from '@/features/board/Decision';
+import { ThingDetail } from '@/features/board/ThingDetail';
+import { buildLinks } from '@/lib/links/links';
 import type { WorldTask } from '@/lib/lea/world';
 
 const decide = jest.fn();
@@ -42,4 +45,12 @@ it('zeigt, was gilt und von wem, und lässt sich ändern und aufheben', async ()
   expect(decide).not.toHaveBeenCalled();
   fireEvent.click(await screen.findByRole('button', { name: 'Aufheben' }));
   await waitFor(() => expect(decide).toHaveBeenCalledWith(expect.anything(), ''));
+});
+
+it('steht beim Wechseln zwischen Aufgaben immer genau einmal da', () => {
+  const tasks = ['a', 'b', 'c'].map((id) => ({ ...task(), id })), links = buildLinks({ places: [], tasks, mails: [], events: [], docs: [], incidents: [] }), client = new QueryClient();
+  const at = (id: string) => <QueryClientProvider client={client}><ThingDetail thingKey={`task:${id}`} links={links} tasks={tasks} companyId={null} onSelect={jest.fn()} onOpenPlace={jest.fn()} navigate={jest.fn()} /></QueryClientProvider>;
+  const view = render(at('a'));
+  for (const id of ['b', 'c', 'a', 'b']) view.rerender(at(id));
+  expect(screen.getAllByRole('button', { name: 'Beschluss festhalten' })).toHaveLength(1);
 });
