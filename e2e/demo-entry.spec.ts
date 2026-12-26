@@ -463,9 +463,11 @@ test('Tablet hochkant: Auf Arbeitsseiten verdeckt die Leiste nichts', async ({ p
       await expect(welcome).toHaveCount(0);
       const dock = page.getByTestId('os-dock');
       await expect(dock).toBeVisible();
+      await expect(place === 'universe' ? page.getByTestId('deck-needs').getByRole('listitem').first() : page.getByTestId(`feature-${place}`)).toBeVisible();
+      await page.waitForTimeout(800);
+      await page.screenshot({ path: info.outputPath(`tablet-${width}-${place}.png`) });
       if (place !== 'universe') {
         await expect(dock).toHaveAttribute('data-variant', 'pill');
-        await expect(page.getByTestId(`feature-${place}`)).toBeVisible();
         const free = await page.evaluate(() => {
           const pill = document.querySelector('.cdeck__bar')!.getBoundingClientRect(), page = document.querySelector('.os-shell__content')!.getBoundingClientRect();
           return { under: Math.round(page.bottom - pill.top), left: pill.left, right: innerWidth - pill.right, wide: document.documentElement.scrollWidth - innerWidth, share: page.height / innerHeight };
@@ -475,13 +477,27 @@ test('Tablet hochkant: Auf Arbeitsseiten verdeckt die Leiste nichts', async ({ p
         expect(free.wide).toBeLessThanOrEqual(0);
         expect(free.share).toBeGreaterThan(0.75);
       } else {
-        // Nichts liegt auf der Marke, und MÔRA steht zwischen Post und dem, was als Nächstes kommt.
+        // Dasselbe Pult wie am Desktop: gefüllt, nichts abgeschnitten, nichts auf der Marke, MÔRA in der Mitte.
         await expect(page.locator('.os-brand')).toBeVisible();
         await expect(page.locator('.ck-brand__phone')).toBeHidden();
-        await expect.poll(async () => { const h = await page.locator('.bridge__heart').boundingBox(); return h ? Math.abs(h.x + h.width / 2 - width / 2) : 999; }).toBeLessThan(24);
+        await expect(dock).toHaveAttribute('data-variant', 'deck');
+        await expect(page.getByTestId('deck-needs').getByRole('listitem')).toHaveCount(3);
+        await expect(page.locator('.cdeck__now .cdeck__next')).toBeVisible();
+        const deck = await page.evaluate(() => {
+          const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+          const list = [...document.querySelectorAll('.cdeck__needs li')].at(-1)!.getBoundingClientRect(), status = box('.cdeck__status'), orb = box('.cdeck__holo'), pill = box('.cdeck__pill'), ask = box('.cdeck__ask');
+          const parts = [...document.querySelectorAll('.cdeck__status > *')].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+          const planets = [...document.querySelectorAll('.ck-planet')].map((e) => e.getBoundingClientRect().bottom);
+          return { listEnds: pill.top - list.bottom, order: list.top - ask.bottom, orb: Math.abs(orb.x + orb.width / 2 - innerWidth / 2), left: parts[0].left, right: innerWidth - parts.at(-1)!.right,
+            gaps: Math.min(...parts.slice(1).map((r, i) => r.left - parts[i].right)), sky: box('.cdeck__face').top - Math.max(...planets), status: status.height };
+        });
+        expect(deck.listEnds).toBeGreaterThanOrEqual(0);
+        expect(deck.order).toBeGreaterThan(0);
+        expect(deck.orb).toBeLessThan(24);
+        expect(Math.min(deck.left, deck.right)).toBeGreaterThanOrEqual(0);
+        expect(deck.gaps).toBeGreaterThanOrEqual(0);
+        expect(deck.sky).toBeGreaterThan(-24);
       }
-      await page.waitForTimeout(800);
-      await page.screenshot({ path: info.outputPath(`tablet-${width}-${place}.png`) });
     }
   }
 });

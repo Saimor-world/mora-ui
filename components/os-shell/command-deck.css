@@ -544,3 +544,31 @@ html[data-planet-look='terrarium'] .ck-universe-unified .glass-orb::after {
 .cdeck .cdeck__arc-mark { cursor: pointer; }
 .cdeck .cdeck__arc-mark circle.cdeck__arc-hit { fill: transparent; stroke: none; }
 .cdeck .cdeck__arc-mark:hover circle:not(.cdeck__arc-hit) { stroke: var(--sa-accent); stroke-width: 2.5; }
+
+/* Tablet hochkant: MÔRA und ihre Eingabe über die ganze Breite, darunter Jetzt und „Brauchen dich“. */
+@media (min-width: 700px) and (max-width: 999px) {
+  .cdeck .cdeck__deck { left: 4%; right: 4%; gap: 14px var(--sa-s4); grid-template: 'mora mora' auto 'now needs' minmax(0, 1fr) / minmax(0, .62fr) minmax(0, 1.38fr); }
+  .cdeck .cdeck__mora { grid-area: mora; }
+  .cdeck .cdeck__now { grid-area: now; }
+  .cdeck .cdeck__needs { grid-area: needs; }
+  .cdeck .cdeck__line { font-size: 21px; }
+  .cdeck :is(.cdeck__suggest, .cdeck__ask kbd) { display: none; }
+  .cdeck .cdeck__status { left: 4%; right: 4%; }
+  .os-root:has(.cdeck[data-mode='deck']) .ck-planet .ck-planet__disclosure { display: none; }
+}
+@media (min-width: 700px) and (max-width: 999px) and (min-height: 860px) {
+  /* Das Pult ist höher als am Desktop; Himmel und Planeten enden darüber. !important nur, weil die Alt-Regel es trägt. */
+  html[data-dock='c'] .os-root:has(.cdeck[data-mode='deck']) { --os-dock-space: clamp(430px, 40dvh, 472px) !important; }
+  html[data-dock='c'] .os-root:has(.cdeck[data-mode='deck']) .ck-scene--system .ck-sys:not(.ck-sys--strip) { top: 118px !important; bottom: calc(var(--os-dock-space) + 24px) !important; }
+  .cdeck .cdeck__deck { top: 27%; }
+  .cdeck .cdeck__now .cdeck__what { white-space: normal; }
+  .cdeck .cdeck__needs .cdeck__need { display: flex; align-items: baseline; gap: 8px; }
+  .cdeck .cdeck__needs .cdeck__need strong { flex: 0 1 auto; }
+  .cdeck .cdeck__needs .cdeck__need small { flex: 1 1 0; min-width: 0; }
+  .cdeck .cdeck__needs .cdeck__act { padding-block: 5px; }
+}
+/* Niedrig und schmal (Fenster am Laptop): Der nächste Termin weicht, MÔRA und die Liste stehen nebeneinander. */
+@media (min-width: 700px) and (max-width: 999px) and (max-height: 859px) {
+  .cdeck .cdeck__deck { grid-template: 'mora needs' minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
+  .cdeck .cdeck__now { display: none; }
+}

@@ -165,9 +165,8 @@ export function OsDock({ items, mobileItems, activeId, moraOpen, moreActive, unr
   );
   // Block 1: Desktop überall die neue Brücke (Universe/Home: Cockpit; Arbeitsseiten und Räume: schmale Pille).
   // Handy: bisherige Leiste, bis sie in einem eigenen Block neu gebaut wird.
-  // Tablet hochkant: Auf Arbeitsseiten gilt schon die schmale Pille, das alte Pult verdeckte dort ein Drittel.
-  const pill = tablet && activeId !== 'universe' && activeId !== 'home';
-  if (variant === 'c' && (!phoneW || pill)) return <CommandDeck items={items} activeId={activeId} onNavigate={onNavigate} onMora={onMora} onAsk={onAsk} onMore={onMore} onControl={onControl} mood={mood} moraOpen={moraOpen} showLegacy={showLegacy} />;
+  // Tablet hochkant: dasselbe Pult wie am Desktop. Das alte blendete dort Post und Aufgaben aus und blieb leer.
+  if (variant === 'c' && (!phoneW || tablet)) return <CommandDeck items={items} activeId={activeId} onNavigate={onNavigate} onMora={onMora} onAsk={onAsk} onMore={onMore} onControl={onControl} mood={mood} moraOpen={moraOpen} showLegacy={showLegacy} />;
   if (variant === 'c') return <BridgeConcept items={items} activeId={activeId} onNavigate={onNavigate} onMora={onMora} onAsk={onAsk} onMore={onMore} onNotifications={onNotifications} onSearch={onSearch} onControl={onControl} mood={mood} moraOpen={moraOpen} attention={led} phone={phoneW} showLegacy={showLegacy} />;
 
   return (
