@@ -209,7 +209,7 @@ describe('WelcomeScreen — Mora Erwachen tiers', () => {
         renderWithStore();
 
         await waitFor(() => {
-            expect(screen.getByText(/Mora erkennt dich/i)).toBeInTheDocument();
+            expect(screen.getByText(/Schön, dass du da bist/i)).toBeInTheDocument();
             expect(screen.getByText(/Marco/)).toBeInTheDocument();
             expect(screen.getByText(/Bestätige kurz dein Passwort/i)).toBeInTheDocument();
             expect(screen.getByPlaceholderText('Passwort')).toBeInTheDocument();
@@ -235,7 +235,7 @@ describe('WelcomeScreen — Mora Erwachen tiers', () => {
         renderWithStore();
 
         await waitFor(() => {
-            expect(screen.getByText(/Mora erkennt dich/i)).toBeInTheDocument();
+            expect(screen.getByText(/Schön, dass du da bist/i)).toBeInTheDocument();
             expect(screen.getByText(/Identität bestätigt/i)).toBeInTheDocument();
         });
     });

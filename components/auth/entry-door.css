@@ -24,4 +24,13 @@
 .door-page [data-star-central-card] input { border-color: #3b263033 !important; border-radius: 999px !important; }
 .door-page [data-star-central-card] input:focus { border-color: #c8664a !important; box-shadow: 0 0 0 4px #c8664a26 !important; }
 .door-page [data-star-central-card] button[type=submit] { background: #3b2630 !important; color: #fff6ef !important; border-radius: 999px !important; box-shadow: 0 16px 30px -16px rgba(60, 30, 40, .8) !important; }
+/* Passwort nach längerer Abwesenheit und Einstieg über die Website: gleiche Farben, bei jedem Himmel lesbar. */
+.door-page.door-page [data-door-card] { background: linear-gradient(170deg, #fffaf6f5, #fbeee6f0) !important; border-radius: 36px; }
+.door-page.door-page [data-door-card] :is(div, span, input, button) { color: #3b2630 !important; }
+.door-page.door-page [data-door-card] input { border-color: #3b263055 !important; border-radius: 999px; font-size: 16px; }
+.door-page.door-page [data-door-card] button { font-size: 15px; }
+.door-page.door-page [data-door-card] button:not(:last-child) { background: #3b2630 !important; border-radius: 999px; }
+.door-page.door-page [data-door-card] button:not(:last-child) :is(span, svg) { color: #fff6ef !important; }
+.door-page.door-page [data-door-card] button:last-child:not(:only-child) { text-decoration: underline; text-underline-offset: 4px; }
+.door-page.door-page [data-legacy-orb] + div :is(h1, p) { color: #fff6ef !important; text-shadow: 0 1px 14px rgba(20, 14, 40, .65), 0 0 2px rgba(20, 14, 40, .5); }
 @media (prefers-reduced-motion: reduce) { .door button { transition: none; } }

@@ -1065,7 +1065,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onAuthenticated })
                                 className="w-full max-w-md relative group"
                             >
                                 <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/15 via-transparent to-amber-500/15 rounded-2xl blur-xl opacity-40 transition-opacity duration-700" />
-                                <div className="relative bg-[#050d0a]/80 backdrop-blur-2xl border border-white/10 rounded-2xl p-6 shadow-[0_8px_32px_0_rgba(16,185,129,0.08)]">
+                                <div data-door-card className="relative bg-[#050d0a]/80 backdrop-blur-2xl border border-white/10 rounded-2xl p-6 shadow-[0_8px_32px_0_rgba(16,185,129,0.08)]">
                                     <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/3 via-transparent to-amber-500/3 rounded-2xl pointer-events-none" />
                                     <div className="relative z-10">
                                         <motion.div
@@ -1075,7 +1075,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onAuthenticated })
                                             className="text-center mb-5"
                                         >
                                             <div className="text-xs text-amber-500/50 tracking-[0.3em] uppercase mb-2 font-light">
-                                                Mora erkennt dich
+                                                Schön, dass du da bist
                                             </div>
                                             <div className="text-lg font-light text-emerald-100 tracking-wide">
                                                 {sessionInfo.userName || 'Benutzer'}
