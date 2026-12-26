@@ -232,7 +232,8 @@ test('Arbeit, Werkstatt und Gedächtnis sind in jeder Abteilung', async ({ page 
   await room(page).getByRole('button', { name: 'Zum Raum' }).click();
   await expect(room(page)).toHaveAttribute('data-mode', 'resonanz');
   await expect(page.getByRole('region', { name: 'Dokumente' })).toContainText('Menü für 40 Personen');
-  await expect(page.getByRole('region', { name: 'Braucht dich' })).toContainText('Catering für 40 Personen');
+  // Die Mail steht nicht extra da, sondern an der Aufgabe, die aus ihr entstand.
+  await expect(page.getByRole('region', { name: 'Braucht dich' })).toContainText('Studio Nordbahnhof: Hallo zusammen, wir planen unser Teamfrühstück');
   await shoot(page, 'arbeit');
   await page.getByTestId('os-dock').getByRole('button', { name: 'Universe' }).click();
   await expect(room(page)).toHaveCount(0);
@@ -432,7 +433,8 @@ test('Heute: jede Sache einmal, Zahlen stimmen, Haken kommt an; Abteilung nutzt 
   expect([keys.length, new Set(keys).size]).toEqual([7, 7]);
   await board.getByTestId('thing-task:t1').click();
   await expect(board.getByTestId('thing-related')).toContainText('Catering für 40 Personen');
-  await expect(board.locator('li[data-near]').first()).toBeVisible();
+  await expect(board.getByTestId('thing-news')).toContainText('Neu von Studio Nordbahnhof');
+  await expect(board.locator('.board__row').filter({ hasText: 'Catering für 40 Personen' })).toHaveCount(0);
   for (const phase of ['day', 'night']) {
     await page.evaluate((p) => { document.documentElement.setAttribute('data-phase', p); document.querySelector('.os-root')!.setAttribute('data-phase', p); }, phase);
     for (const [w, h] of [[1530, 730], [1280, 800], [1920, 1000], [900, 1000]]) {

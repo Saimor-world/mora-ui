@@ -22,15 +22,25 @@ async function load(id: string): Promise<History | null> {
   }
 }
 
-/** Was mit der Aufgabe geschah, wer es war und ob der Vorschlag von MÔRA kam. */
-export function TaskHistory({ task, companyId, folderName, version }: { task: WorldTask; companyId: string | null; folderName: (id: string) => string; version: string }) {
-  const [all, setAll] = useState(false);
-  // `version` ändert sich mit der Aufgabe: Nach jeder Änderung wird der Verlauf neu geholt.
-  const query = useQuery({
+interface Of { task: WorldTask; companyId: string | null; version: string }
+/** `version` ändert sich mit der Aufgabe: Nach jeder Änderung wird der Verlauf neu geholt. */
+function useTaskHistory({ task, companyId, version }: Of) {
+  return useQuery({
     queryKey: ['task-history', universeNavigationScope(), companyId, task.id, version], queryFn: () => load(task.id),
     enabled: Boolean(companyId) && !isDemoOrLocalCompany(companyId), staleTime: 30_000, retry: false,
     placeholderData: (previous) => previous?.task_id === task.id ? previous : undefined,
   });
+}
+
+/** Nur wenn der Verlauf es belegt: Die Aufgabe war erledigt, und die Post hat sie zurückgeholt. */
+export function ReopenedByMail(of: Of) {
+  const last = useTaskHistory(of).data?.events.find((e) => e.kind === 'changed' && e.field === 'status');
+  return last?.actor === 'sync' && last.old === 'done' ? <small data-testid="thing-reopened">War erledigt, durch die neue Mail wieder offen.</small> : null;
+}
+
+/** Was mit der Aufgabe geschah, wer es war und ob der Vorschlag von MÔRA kam. */
+export function TaskHistory({ folderName, ...of }: Of & { folderName: (id: string) => string }) {
+  const [all, setAll] = useState(false), query = useTaskHistory(of);
   if (query.isError) return <section aria-label="Verlauf" className="thing__history" data-testid="task-history"><h4>Verlauf</h4><p>Der Verlauf lässt sich gerade nicht laden. <button type="button" onClick={() => void query.refetch()}>Noch einmal</button></p></section>;
   const lines = (query.data?.events ?? []).map((event) => ({ event, line: eventLine(event, folderName) })).filter((x): x is { event: TaskEvent; line: string } => Boolean(x.line));
   if (!lines.length) return null;

@@ -59,7 +59,7 @@ export default function TodaySurface({ navigate, preview }: FeatureSurfaceProps)
     ? world.calendarUnavailable && !calendarConfirmed(snapshot) ? (weekStatus === 'disconnected' || weekStatus === 'not_synced' ? weekStatus : 'unavailable') : 'ok'
     : snapshot?.calendar.status ?? 'unavailable';
   const mailStatus = snapshot?.mail.status, calendarKnown = !unreadable(calendarStatus);
-  const { line } = useBoardView({ world, links, mind, calendarKnown });
+  const { line } = useBoardView({ world, links, mind, calendarKnown, showMail: companyView });
   const openPlace = (planetId: string) => { useUniverseFocus.getState().show({ planetId, from: 'today', scopeKey: universeNavigationScope() }); navigate('universe'); };
   const denied = today.loadError === 'unauthorized' || today.loadError === 'forbidden';
   const waiting = (today.loading && !snapshot) || (world.enabled && world.loading);
