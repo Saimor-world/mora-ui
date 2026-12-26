@@ -12,6 +12,7 @@ import { useDayActions } from '@/lib/lea/useDayActions';
 import { useDayStore, type EventPhase } from '@/lib/lea/dayStore';
 import type { Links, Thing, ThingKind } from '@/lib/links/links';
 import type { WorldTask } from '@/lib/lea/world';
+import { Decision } from './Decision';
 import { ReopenedByMail, TaskHistory } from './TaskHistory';
 import { repliedLine } from '@/lib/links/mailSource';
 import { eventTime } from '@/lib/links/taskHistory';
@@ -54,7 +55,7 @@ export function ThingDetail({ thingKey, news, links, tasks, companyId, onSelect,
   const text = t.kind === 'doc' ? (doc.isLoading ? 'Wird geladen …' : (typeof raw === 'string' && readable(raw)) || 'Keine Textvorschau.') : t.body ?? '';
   const task = t.kind === 'task' ? tasks.find((x) => x.id === t.id) : undefined;
   const place = t.places[0] ?? null;
-  const version = task ? [task.title, task.status, task.due_date, task.assignee, task.folder_id, t.repliedAt, t.mailIds?.length].join('|') : '';
+  const version = task ? [task.title, task.status, task.due_date, task.assignee, task.folder_id, task.decision?.at, t.repliedAt, t.mailIds?.length].join('|') : '';
   const toggle = async () => {
     if (!task || busy) return;
     setBusy(true); const ok = await setDone(task, !t.done); setBusy(false);
@@ -108,6 +109,7 @@ export function ThingDetail({ thingKey, news, links, tasks, companyId, onSelect,
         {t.folder ? <div><dt>Ordner</dt><dd>{links.folderName(t.folder)}</dd></div> : null}
       </dl>}
       {t.repliedAt && !draft ? <p className="thing__replied" data-testid="thing-replied"><Check size={15} aria-hidden /> {repliedLine(t.repliedAt)}</p> : null}
+      {task && !draft && task.decision !== undefined ? <Decision key={task.id} task={task} companyId={companyId} /> : null}
       {text ? <p className="thing__text">{text}</p> : null}
       {draft ? null : <div className="thing__acts">
         {task ? <button type="button" className={news ? undefined : 'board__go'} disabled={busy} onClick={() => void toggle()}>{t.done ? <><RotateCcw size={15} aria-hidden /> Wieder öffnen</> : <><Check size={15} aria-hidden /> Erledigt</>}</button> : null}
