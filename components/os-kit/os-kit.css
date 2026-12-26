@@ -663,6 +663,14 @@
 .os-mail__task-label input { min-height: 40px; padding: 8px 14px; border: 0; border-radius: 999px; background: radial-gradient(ellipse at 20% 0%, rgba(184, 234, 219, .16), rgba(255, 255, 255, .04) 70%); color: var(--os-text); }
 .os-mail__task-label input:focus-visible { outline: 2px solid var(--os-focus, #d9b98a); outline-offset: 1px; }
 .os-mail__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.os-mail__reply { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin: 6px 0 10px; }
+.os-mail__reply .os-mail__actions { align-items: center; }
+.os-mail__reply-to { color: var(--os-text-muted); overflow-wrap: anywhere; }
+.os-mail__reply-to b { color: var(--os-text); }
+.os-mail__reply textarea { width: 100%; min-height: 150px; padding: 14px 16px; border: 1px solid var(--os-hairline); border-radius: 18px; background: var(--os-surface); color: var(--os-text); font: inherit; font-size: 15px; line-height: 1.6; resize: vertical; }
+.os-mail__reply textarea:focus-visible { outline: 2px solid var(--os-focus, #d9b98a); outline-offset: 1px; }
+.os-mail__sent { display: flex; align-items: center; gap: 7px; font-weight: 600; color: var(--os-text); overflow-wrap: anywhere; }
+.os-mail__sent svg { flex: none; }
 .os-mail__problem { display: flex; flex-wrap: wrap; align-items: center; justify-content: inherit; gap: 6px 10px; }
 .os-mail__pane-empty .os-mail__problem { flex-direction: column; }
 @media (max-width: 760px) {

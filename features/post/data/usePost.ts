@@ -7,7 +7,7 @@ import { useScopeCompanyId } from '@/lib/demo/demoStore';
 import { OriginalMailError } from '../originalMail';
 
 /** Same CORE contracts the legacy Mail / Calendar apps read — wrapped as React Query. */
-export interface PostMessage { lab_draft_authorized?: boolean; id: string; company_id?: string; subject?: string; from_addr?: string; from?: string; date?: string; snippet?: string; body_text?: string; read?: boolean }
+export interface PostMessage { lab_draft_authorized?: boolean; id: string; company_id?: string; subject?: string; from_addr?: string; /** Nur wenn SAIMÔR im selben Gespräch antworten kann. */ reply_to?: string | null; from?: string; date?: string; snippet?: string; body_text?: string; read?: boolean }
 export interface PostEvent { id: string; title: string; date: string; time?: string; duration?: number }
 
 /** null = CORE gave no answer (offline / not configured) — never shown as "empty". */

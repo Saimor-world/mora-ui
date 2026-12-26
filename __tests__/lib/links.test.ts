@@ -82,7 +82,9 @@ describe('eigene Antwort im Gespräch', () => {
     expect(['task:t1', 'mail:m1', 'mail:m2', 'task:t2'].map((k) => l.get(k)!.repliedAt ?? null)).toEqual([at, at, at, null]);
   });
   it('nimmt beantwortete Mails aus „wartet auf Antwort“, und nur diese', () => {
-    expect(waiting(answered())).toEqual(['m1', 'm2']);
+    expect(waiting(buildLinks(input()))).toEqual(['m1', 'm2']);
+    // Ein Gespräch, eine offene Antwort: die auf die neueste Mail.
+    expect(waiting(answered())).toEqual(['m2']);
     expect(waiting(answered('2026-12-22T08:12:00+00:00'))).toEqual([]);
   });
   it('sagt den Tag so, wie man ihn sagt', () => {

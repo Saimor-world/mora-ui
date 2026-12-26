@@ -26,6 +26,9 @@ import { fallbackToday } from '@/lib/os/useScopedToday';
 import { useNavStore } from '@/lib/store/navStore';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import { openMoraWorkspace } from '@/lib/os/openMoraWorkspace';
+import { useReplyDrafts } from '@/lib/mail/replyDraft';
+import { mailSurfaceKey } from '@/features/post/mailSurfaceKey';
+import { openOriginalMail } from '@/features/post/originalMail';
 import { currentMailDraftScope, EMPTY_MAIL_DRAFT, mailDraftQuestion, replyTarget, useMailDraftStore } from '@/lib/mail/mailDraft';
 import { Mail, Send, Inbox, Archive, RefreshCw, Loader2, ArrowLeft, Paperclip, X, Sparkles, PenSquare, Globe, Wrench, CheckSquare, Square, ExternalLink } from 'lucide-react';
 import { useCommunicationSurface } from '@/lib/hooks/useCommunicationSurface';
@@ -48,6 +51,7 @@ interface MailAttachment {
 interface MailObject {
     id: string;
     message_id?: string;
+    reply_to?: string | null;
     from_addr: string;
     subject: string;
     date: string;
@@ -245,6 +249,13 @@ export default function MailApp({ paneId }: AppProps) {
     };
 
     const startReply = (mail: MailObject) => {
+        if (mail.reply_to && activeCompanyId) {
+            // Im selben Gespräch antwortet nur die Post; von hier ginge eine neue Mail ohne Bezug raus.
+            useReplyDrafts.getState().patch(mailSurfaceKey('reply', activeCompanyId, mail.id), { open: true });
+            openOriginalMail(mail.id);
+            removePane(paneId);
+            return;
+        }
         const started = useMailDraftStore.getState().startReply(draftScope, replyTarget(mail));
         if (!started) toast.info('Dein vorhandener Entwurf bleibt erhalten.');
     };

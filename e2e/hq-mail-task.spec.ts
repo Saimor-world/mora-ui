@@ -16,7 +16,8 @@ const messages = ['a', 'b'].map(id => ({
 type Task = { id: string; company_id: string; department_id: string; folder_id: string; status: string;
   source: { kind: string; mail_id: string; replied_at?: string }; title: string };
 
-async function setup(page: Page, baseURL: string, wrongSource = false) {
+type Reply = (body: Record<string, unknown>) => { status?: number; json: unknown };
+async function setup(page: Page, baseURL: string, wrongSource = false, reply_to?: string, onReply?: Reply) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const local = new URL(baseURL);
   expect(['localhost', '127.0.0.1']).toContain(local.hostname);
@@ -52,6 +53,8 @@ async function setup(page: Page, baseURL: string, wrongSource = false) {
         tasks.push(task);
         return route.fulfill({ json: { data: task, meta: { api_version: 'v3' } } });
       }
+      if (path === '/v3/mail/messages/b/reply' && onReply) return route.fulfill(onReply(req.postDataJSON()));
+      if (path === '/v3/chat' && onReply) return route.fulfill({ json: { data: { reply: 'Gern, zehn Uhr passt.\nBringen Sie bitte [Unterlage] mit.', sources: [], actions: [] }, meta: { api_version: 'v3' } } });
       if (path === '/v3/tasks/task-b') {
         expect(req.postDataJSON()).toEqual({ title: 'Rückruf vereinbart' });
         tasks[0].title = req.postDataJSON().title;
@@ -81,7 +84,7 @@ async function setup(page: Page, baseURL: string, wrongSource = false) {
         ...(finished ? { draft_id: 'draft-b', requires_human_review: true, body: 'Ich prüfe den Termin.', reason: 'Es liegt nur eine Anfrage vor.' } : {}) });
     }
     const original = messages.find(m => path === '/v3/mail/messages/' + m.id);
-    if (original) return reply({ ...original, lab_draft_authorized: original.id === 'b',
+    if (original) return reply({ ...original, reply_to, lab_draft_authorized: !reply_to && original.id === 'b',
       body_text: original.id === 'b' ? 'Original B · zehn Uhr' : 'Original A · acht Uhr' });
     if (path === '/v3/today') {
       const now = new Date().toISOString();
@@ -186,4 +189,38 @@ test('eigene Antwort aus dem Mailprogramm: Mail wartet nicht mehr, die Aufgabe b
   await expect(page.getByTestId('related-replied')).toContainText('geantwortet');
   await page.screenshot({ path: info.outputPath('antwort-post.png') });
   expect({ writes, errors, status: tasks[0].status }).toEqual({ writes: [], errors: [], status: 'backlog' });
+});
+
+test('Antwort aus SAIMÔR: MÔRA schlägt vor, der Inhaber ändert, gibt frei, und die Mail wartet nicht mehr', async ({ page }, info) => {
+  const sent: Record<string, unknown>[] = [];
+  const api = await setup(page, String(info.project.use.baseURL), false, 'atelier@example.test', (body) => {
+    sent.push(body);
+    if (sent.length === 1) return { status: 409, json: { detail: { code: 'newer_mail', message: 'Inzwischen kam eine neuere Mail in diesem Gespräch.', last_id: 'a' } } };
+    const sent_at = new Date().toISOString();
+    api.tasks.push({ id: 'task-b', company_id: company, department_id: 'service', folder_id: folder, status: 'backlog', title: 'Termin bestätigen',
+      source: { kind: 'mail', mail_id: 'b', replied_at: sent_at } });
+    return { json: { data: { mail_id: 'b', sent_id: 's1', to: 'atelier@example.test', sent_at }, meta: { api_version: 'v3' } } };
+  });
+  await page.getByTestId('post-reply-open').click();
+  await expect(page.getByTestId('post-reply-to')).toHaveText('atelier@example.test');
+  await page.getByTestId('post-reply-suggest').click();
+  const field = page.getByLabel('Deine Antwort'), send = page.getByTestId('post-reply-send');
+  await expect(field).toHaveValue(/zehn Uhr passt/);
+  await page.screenshot({ path: info.outputPath('antworten-1-vorschlag.png') });
+  await send.click();
+  await expect(page.getByTestId('post-reply-missing')).toContainText('[Unterlage]');
+  expect(sent).toEqual([]);
+  await field.fill('Gern, zehn Uhr passt.');
+  await send.click();
+  await expect(page.getByTestId('post-reply-problem')).toContainText('neuere Mail');
+  await page.screenshot({ path: info.outputPath('antworten-2-neuere-mail.png') });
+  await send.click();
+  await expect(page.getByTestId('post-reply-sent')).toContainText('Gesendet an atelier@example.test');
+  await expect(page.getByTestId('related-replied')).toContainText('Du hast heute um');
+  await page.screenshot({ path: info.outputPath('antworten-3-gesendet.png') });
+  const release = { company_id: company, to: 'atelier@example.test', body: 'Gern, zehn Uhr passt.' };
+  expect(sent).toEqual([release, { ...release, last_id: 'a' }]);
+  await page.getByRole('toolbar', { name: 'Apps' }).getByRole('button', { name: /^Heute/ }).click();
+  await expect(page.getByTestId('today-line')).toContainText('1 Mail wartet auf Antwort');
+  expect(api.errors).toEqual([]);
 });
