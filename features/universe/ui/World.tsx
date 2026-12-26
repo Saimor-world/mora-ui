@@ -221,7 +221,7 @@ export function World({ scene, mails, mailOk, onMail, onLeave, roomOf, onPlace, 
               <h3 ref={heading} tabIndex={-1} title={clean(paper.title)}>{clean(paper.title)}</h3>
               <p>{[roomOf(paper), open(paper) ? null : 'Erledigt', paper.assignee, open(paper) ? when(paper) : null].filter(Boolean).join(' · ')}</p>
               {failed ? <p role="alert">Das konnte nicht gespeichert werden. Bitte nochmal versuchen.</p> : null}
-              {soon.length ? <ul className="wplace__soon" aria-label="Danach"><li aria-hidden><b>Danach</b></li>{soon.map((t) => <li key={t.id}><span>{clean(t.title)}</span><small>{when(t)}</small></li>)}</ul> : null}
+              {soon.length ? <ul className="wplace__soon" aria-label="Danach">{soon.map((t, i) => <li key={t.id}><span>{i ? '' : 'Danach: '}{clean(t.title)}</span><small>{when(t)}</small></li>)}</ul> : null}
               <div className="wplace__acts">
                 <button type="button" className="wplace__go" disabled={busy} onClick={() => void toggle(paper)}>{open(paper) ? <><Check size={16} aria-hidden /> {act(paper)}</> : 'Wieder öffnen'}</button>
                 <button type="button" data-testid="paper-more" onClick={() => touch(THINGS.find((t) => t.id === 'tisch'))}>{cards.length > 1 ? `An den Tisch (${cards.length})` : 'An den Tisch'}</button>
