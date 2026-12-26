@@ -18,10 +18,10 @@ import { isAdmin, roleLabel } from '@/lib/auth/roles';
 
 import { bridgeNextAuthSignIn } from '@/lib/auth/nextAuthBridge';
 import { OnboardingWizard } from './OnboardingWizard';
-import { StarCentral, useMoraFloat } from './StarCentral';
+import { useMoraFloat } from './StarCentral';
 import { JADE_MORA_SRC } from '@/components/world/JadeMora';
 import starCentralStyles from './StarCentral.module.css';
-import { DemoDoor, DemoSky } from './DemoDoor';
+import { EntryDoor, EntrySky } from './EntryDoor';
 import { fetchWorkspaceAccess } from '@/lib/api/workspaceClient';
 import { useSurfaceProfile } from '@/lib/hooks/useSurfaceProfile';
 import { buildWebsiteEntryContext, type WebsiteEntryContext } from '@/lib/websiteEntryContext';
@@ -133,7 +133,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onAuthenticated })
     const loginSubtitle = surfaceProfile.isPublicDemoSurface
         ? 'Mit deinem Demo-Zugang ins Beispielunternehmen'
         : surfaceProfile.isHqSurface
-            ? 'Dein HQ. Môra ist schon da.'
+            ? 'Mit deinem Zugang in dein HQ'
             : surfaceProfile.isLocalTruthSurface
                 ? 'Interne Instanz mit echten Regeln und lokalem Arbeitskontext'
                 : 'Zugriff auf deine Organisation';
@@ -821,24 +821,38 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onAuthenticated })
         );
     }
 
-    // Ohne laufende Sitzung und ohne Einladung zeigt die Demo ihre eigene, schlichte Tür.
-    const demoDoor = surfaceProfile.isPublicDemoSurface && !websiteEntryContext && (!sessionTier || sessionTier === 'neustart');
+    // Eine Tür für Demo und HQ. Nur ein Website-Einstieg oder eine erneute Passwortprüfung zeigt mehr.
+    const returning = sessionTier === 'erwachen' && Boolean(sessionInfo);
+    const door = !websiteEntryContext && (!sessionTier || sessionTier === 'neustart' || returning);
 
     return (
         <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className={`fixed inset-0 bg-[#dcefe3] flex items-center justify-center z-critical overflow-hidden ${starCentralStyles.light}${surfaceProfile.isPublicDemoSurface ? ' ddoor-page' : ''}`}
+            className={`fixed inset-0 bg-[#3a2c52] flex items-center justify-center z-critical overflow-hidden ${starCentralStyles.light} door-page`}
         >
-            {/* Star Central – zentrale Szene (nur Präsentation) */}
-            {surfaceProfile.isPublicDemoSurface ? <DemoSky /> : <StarCentral mode="login" showMora={false} focus={mode !== 'welcome'} firm={websiteEntryContext?.companyName ?? demoTrialContext?.companyName ?? null} />}
+            <EntrySky />
 
             {/* Noise Texture Overlay for Organic Feel */}
             {/* Noise texture removed - asset not available */}
 
             <AnimatePresence mode="sync">
-                {mode === 'welcome' && demoDoor && <DemoDoor key="demo-door" onLogin={() => setMode('login')} />}
-                {mode === 'welcome' && !demoDoor && (
+                {mode === 'welcome' && door && (
+                    <EntryDoor
+                        key="door"
+                        demo={surfaceProfile.isPublicDemoSurface}
+                        name={sessionTier ? sessionInfo?.userName : null}
+                        text={returning && sessionInfo
+                            ? [formatAbsenceText(sessionInfo.lastActivity), sessionInfo.lastWorkspace].filter(Boolean).join(' · ')
+                            : loginSubtitle}
+                        onLogin={() => setMode('login')}
+                        onContinue={returning ? handleContinueSession : undefined}
+                        onLogout={returning ? () => void handleLogout() : undefined}
+                        busy={isLoading}
+                        onDevLogin={devLoginEnabled ? handleDevMasterLogin : undefined}
+                    />
+                )}
+                {mode === 'welcome' && !door && (
                     <motion.div
                         key="welcome"
                         initial={{ opacity: 0, y: 8 }}
@@ -1051,7 +1065,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onAuthenticated })
                                 className="w-full max-w-md relative group"
                             >
                                 <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/15 via-transparent to-amber-500/15 rounded-2xl blur-xl opacity-40 transition-opacity duration-700" />
-                                <div className="relative bg-[#050d0a]/80 backdrop-blur-2xl border border-white/10 rounded-2xl p-6 shadow-[0_8px_32px_0_rgba(16,185,129,0.08)]">
+                                <div data-door-card className="relative bg-[#050d0a]/80 backdrop-blur-2xl border border-white/10 rounded-2xl p-6 shadow-[0_8px_32px_0_rgba(16,185,129,0.08)]">
                                     <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/3 via-transparent to-amber-500/3 rounded-2xl pointer-events-none" />
                                     <div className="relative z-10">
                                         <motion.div
@@ -1061,7 +1075,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onAuthenticated })
                                             className="text-center mb-5"
                                         >
                                             <div className="text-xs text-amber-500/50 tracking-[0.3em] uppercase mb-2 font-light">
-                                                Mora erkennt dich
+                                                Schön, dass du da bist
                                             </div>
                                             <div className="text-lg font-light text-emerald-100 tracking-wide">
                                                 {sessionInfo.userName || 'Benutzer'}
