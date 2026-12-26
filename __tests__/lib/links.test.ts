@@ -2,7 +2,7 @@ import { buildLinks, type LinkInput } from '@/lib/links/links';
 import { repliedLine } from '@/lib/links/mailSource';
 import { signalKey } from '@/lib/links/signalKey';
 import { mailsNeedingYou, type MindContext } from '@/lib/mora/localMind';
-import { boardLine, boardView, freshText, isPast } from '@/features/board/groups';
+import { boardLine, boardView, freshText, isPast, newsLine } from '@/features/board/groups';
 import { taskLineOf } from '@/lib/lea/live';
 
 const input = (over: Partial<LinkInput> = {}): LinkInput => ({
@@ -129,5 +129,7 @@ describe('Der Morgen danach', () => {
     expect(freshText('Gern, bis morgen!\n\nAm 26.12.2026 um 17:00 schrieb Marius:\n> Hallo')).toBe('Gern, bis morgen!');
     expect(freshText('> nur Zitat')).toBe('> nur Zitat');
     expect(freshText(null)).toBe('');
+    const line = (body: string) => newsLine({ key: 'mail:x', kind: 'mail', id: 'x', title: 'Catering', places: [], person: 'Clara Weber', body });
+    expect([line('Guten Tag Frau Berg,\n\nwir sind\njetzt 55.'), line('Hallo zusammen, geht das?'), line('')]).toEqual(['Clara Weber: wir sind jetzt 55.', 'Clara Weber: Hallo zusammen, geht das?', 'Clara Weber: Catering']);
   });
 });

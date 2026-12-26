@@ -92,7 +92,7 @@
 .thing__news h4 time { font-weight: 400; font-size: 13px; opacity: .75; }
 .thing .thing__news > p { margin: 0; padding: 0; color: var(--sa-ink); white-space: pre-line; overflow-wrap: anywhere; max-height: 180px; overflow-y: auto; line-height: 1.5; font-size: 16px; }
 .thing__news small { font-size: 13px; opacity: .8; }
-.board li[data-news] .board__row small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--sa-ink); }
+.board li[data-news] .board__row small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; color: var(--sa-ink); }
 .thing__decision { display: grid; justify-items: start; gap: 6px; }
 .thing__decision[data-set] { padding: 13px 16px; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--sa-ink-faint); }
 .thing__decision h4 { margin: 0; }

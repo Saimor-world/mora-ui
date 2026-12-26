@@ -67,3 +67,10 @@ export function freshText(body?: string | null): string {
   const lines = (body ?? '').split(/\r?\n/), cut = lines.findIndex((l) => /^\s*>|^\s*(Am|On)\b.*(schrieb|wrote)\b.*:?\s*$|^\s*-{2,}\s*(Ursprüngliche|Original)/i.test(l));
   return (cut > 0 ? lines.slice(0, cut) : lines).join('\n').trim();
 }
+
+/** Dasselbe in einer Zeile für die Liste: Eine Anrede für sich allein nimmt dort nur Platz weg. */
+export function newsLine(mail: Thing): string {
+  const said = freshText(mail.body).split(/\r?\n/).filter((l) => l.trim());
+  if (said.length > 1 && /^\s*(hallo|hi|moin|guten (tag|morgen|abend)|liebe[rs]?|sehr geehrte[rs]?)\b[^.?!]{0,60}[,!]?\s*$/i.test(said[0])) said.shift();
+  return `${mail.person ?? 'Neue Mail'}: ${said.join(' ').replace(/\s+/g, ' ') || mail.title}`;
+}

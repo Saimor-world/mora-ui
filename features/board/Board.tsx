@@ -8,7 +8,7 @@ import { useDayActions } from '@/lib/lea/useDayActions';
 import type { useWorld } from '@/lib/lea/useWorld';
 import type { Links, Thing } from '@/lib/links/links';
 import { isoDay, mailsNeedingYou, type MindContext } from '@/lib/mora/localMind';
-import { boardLine, boardView, freshText, isPast } from './groups';
+import { boardLine, boardView, isPast, newsLine } from './groups';
 import { KindIcon, People, ThingDetail, whenOf } from './ThingDetail';
 import './board.css';
 
@@ -95,7 +95,7 @@ export function Board({ world, snapshot, links, mind, place = null, navigate, on
     </li>
   );
   const where = (t: Thing) => (at ? links.folderName(t.folder) : t.places.map(links.placeName).join(', '));
-  const work = (t: Thing) => row(t, v.news.has(t.key) ? `${v.news.get(t.key)!.person ?? 'Neue Mail'}: ${freshText(v.news.get(t.key)!.body).replace(/\s+/g, ' ') || v.news.get(t.key)!.title}` : [...new Set([q && t.decision?.toLocaleLowerCase('de').includes(q) ? `Beschlossen: ${t.decision}` : '', where(t), ...(t.person ?? '').split(' · '), t.kind === 'mail' ? 'wartet auf Antwort' : !t.done && !t.person && t.date && t.date <= isoDay(new Date()) ? 'niemand zuständig' : t.repliedAt && !t.done ? 'beantwortet' : ''])].filter(Boolean).join(' · '),
+  const work = (t: Thing) => row(t, q && t.decision?.toLocaleLowerCase('de').includes(q) ? `Beschlossen: ${t.decision}` : v.news.has(t.key) ? newsLine(v.news.get(t.key)!) : [...new Set([where(t), ...(t.person ?? '').split(' · '), t.kind === 'mail' ? 'wartet auf Antwort' : !t.done && !t.person && t.date && t.date <= isoDay(new Date()) ? 'niemand zuständig' : t.repliedAt && !t.done ? 'beantwortet' : ''])].filter(Boolean).join(' · '),
     t.kind === 'task' && t.date ? <time data-late={!t.done && t.date < isoDay(new Date()) ? 'true' : undefined}>{whenOf(t)}</time> : null);
   const group = (id: string, title: string, items: Thing[], opts: { fold?: boolean; empty?: string } = {}) => {
     const list = hit(items), open = more.includes(id) || Boolean(q), cap = opts.fold && !open ? 0 : open || list.length < 11 ? list.length : 8;
