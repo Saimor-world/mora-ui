@@ -492,7 +492,7 @@ test('Tablet hochkant: Auf Arbeitsseiten verdeckt die Leiste nichts', async ({ p
           const list = [...document.querySelectorAll('.cdeck__needs li')].at(-1)!.getBoundingClientRect(), status = box('.cdeck__status'), orb = box('.cdeck__holo'), pill = box('.cdeck__pill'), ask = box('.cdeck__ask');
           const parts = [...document.querySelectorAll('.cdeck__status > *')].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
           const planets = [...document.querySelectorAll('.ck-planet')].map((e) => e.getBoundingClientRect().bottom);
-          return { listEnds: pill.top - list.bottom, order: list.top - ask.bottom, orb: Math.abs(orb.x + orb.width / 2 - innerWidth / 2), left: parts[0].left, right: innerWidth - parts.at(-1)!.right,
+          return { listEnds: Math.min(pill.top, box('.cdeck__needs').bottom + 1) - list.bottom, order: list.top - ask.bottom, orb: Math.abs(orb.x + orb.width / 2 - innerWidth / 2), left: parts[0].left, right: innerWidth - parts.at(-1)!.right,
             gaps: Math.min(...parts.slice(1).map((r, i) => r.left - parts[i].right)), sky: box('.cdeck__face').top - Math.max(...planets), status: status.height };
         });
         expect(deck.listEnds).toBeGreaterThanOrEqual(0);
