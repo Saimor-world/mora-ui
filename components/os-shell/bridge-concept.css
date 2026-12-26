@@ -189,6 +189,8 @@ html[data-palette='1'] .bridge__reflect, html[data-palette='0'] .bridge__reflect
   .bridge__status .bridge__chip:not([data-on]) { display:none; } .bridge__status .bridge__chip[aria-pressed] { display:inline-flex; }
   .bridge__status .bridge__chip[aria-pressed] span { display:none; }
 }
+/* Ab hier steht oben links SAIMÔR; der Firmenname steht schon in der Mitte des Universe. */
+@media (min-width:641px) { .ck-brand__phone { display:none; } }
 /* Handy: MÔRA, ihr Satz, Frage, vier Werte in einer Reihe, App-Leiste ohne Scrollen */
 @media (max-width:699px) {
   html[data-dock='c'] { --os-dock-space:256px; }
@@ -591,7 +593,7 @@ html[data-os-work] .bridge__body::after {
 
 
 /* Auf Arbeitsseiten gehört der Platz über der App-Leiste dem geöffneten Inhalt. */
-@media (min-width: 900px) {
+@media (min-width: 700px) {
   html[data-dock='c'] .os-root:has(.os-shell:not([data-place='home'], [data-place='universe'])) {
     --os-dock-space: 84px !important;
   }
