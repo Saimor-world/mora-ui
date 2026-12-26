@@ -8,7 +8,7 @@ import { useDayActions } from '@/lib/lea/useDayActions';
 import type { useWorld } from '@/lib/lea/useWorld';
 import type { Links, Thing } from '@/lib/links/links';
 import { isoDay, mailsNeedingYou, type MindContext } from '@/lib/mora/localMind';
-import { boardLine, boardView, isPast } from './groups';
+import { boardLine, boardView, isPast, newsLine } from './groups';
 import { KindIcon, People, ThingDetail, whenOf } from './ThingDetail';
 import './board.css';
 
@@ -26,16 +26,16 @@ const clock = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.
 /** Wer kurz woanders war, findet dieselbe Sache wieder offen. */
 const left = new Map<string, string[]>();
 
-export function useBoardView({ world, links, mind, place, calendarKnown = true }: { world: World; links: Links; mind: MindContext; place?: string | null; calendarKnown?: boolean }) {
+export function useBoardView({ world, links, mind, place, calendarKnown = true, showMail = true }: { world: World; links: Links; mind: MindContext; place?: string | null; calendarKnown?: boolean; showMail?: boolean }) {
   const phases = useDayStore((s) => s.phases);
   const [now, setNow] = useState(() => new Date());
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 60_000); return () => clearInterval(t); }, []);
   return useMemo(() => {
     const today = isoDay(now), time = clock(now), past = (e: Thing) => isPast(e, today, time, phases[e.id]);
-    const view = boardView({ links, place, today, now: time, me: mind.userName, waiting: new Set(mailsNeedingYou(mind).map((m) => m.id)), phases });
+    const view = boardView({ links, place, today, now: time, me: mind.userName, waiting: new Set(mailsNeedingYou(mind).map((m) => m.id)), phases, showMail });
     return { view, past, time, line: boardLine(view, past, calendarKnown) };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [links, place, now, mind, phases, calendarKnown, world.tasks]);
+  }, [links, place, now, mind, phases, calendarKnown, showMail, world.tasks]);
 }
 
 /**
@@ -46,7 +46,7 @@ export function Board({ world, snapshot, links, mind, place = null, navigate, on
   const phone = useIsPhone();
   const [only, setOnly] = useState<string | null>(null), [search, setSearch] = useState('');
   const at = place ?? only;
-  const { view: all, past, time } = useBoardView({ world, links, mind, place: at });
+  const { view: all, past, time } = useBoardView({ world, links, mind, place: at, showMail });
   const { setDone, addTask, addEvent, canAddEvent } = useDayActions(world.companyId ?? null);
   const spot = `${world.companyId ?? ''}:${place ?? ''}`;
   const [trail, setTrail] = useState<string[]>(() => (phone ? [] : left.get(spot) ?? [])), [hover, setHover] = useState<string | null>(null), [more, setMore] = useState<string[]>([]);
@@ -85,7 +85,7 @@ export function Board({ world, snapshot, links, mind, place = null, navigate, on
     setSaved(`Gespeichert: ${planning.title.trim()}, ${whenOf({ kind: 'event', date: planning.date, time: planning.time || null } as Thing)}.`); setPlanning(null); setNote('');
   };
   const row = (t: Thing, sub: string, right?: React.ReactNode) => (
-    <li key={t.key} data-kind={t.kind} data-on={t.key === chosen ? 'true' : undefined} data-near={near.has(t.key) ? 'true' : undefined} data-done={t.done ? 'true' : undefined}
+    <li key={t.key} data-kind={t.kind} data-on={t.key === chosen ? 'true' : undefined} data-near={near.has(t.key) ? 'true' : undefined} data-done={t.done ? 'true' : undefined} data-news={v.news.has(t.key) ? 'true' : undefined}
       onMouseEnter={() => setHover(t.key)} onMouseLeave={() => setHover(null)}>
       {t.kind === 'task' ? <button type="button" className="board__tick" role="checkbox" aria-checked={Boolean(t.done)} aria-label={`${t.title} ${t.done ? 'wieder öffnen' : 'abhaken'}`} disabled={busy === t.id} onClick={() => void tick(t)}><Check size={13} aria-hidden /></button>
         : <i className="board__mark"><KindIcon kind={t.kind} /></i>}
@@ -95,7 +95,7 @@ export function Board({ world, snapshot, links, mind, place = null, navigate, on
     </li>
   );
   const where = (t: Thing) => (at ? links.folderName(t.folder) : t.places.map(links.placeName).join(', '));
-  const work = (t: Thing) => row(t, [...new Set([where(t), ...(t.person ?? '').split(' · '), t.kind === 'mail' ? 'wartet auf Antwort' : t.repliedAt && !t.done ? 'beantwortet' : ''])].filter(Boolean).join(' · '),
+  const work = (t: Thing) => row(t, v.news.has(t.key) ? newsLine(v.news.get(t.key)!) : [...new Set([where(t), ...(t.person ?? '').split(' · '), t.kind === 'mail' ? 'wartet auf Antwort' : !t.done && !t.person && t.date && t.date <= isoDay(new Date()) ? 'niemand zuständig' : t.repliedAt && !t.done ? 'beantwortet' : ''])].filter(Boolean).join(' · '),
     t.kind === 'task' && t.date ? <time data-late={!t.done && t.date < isoDay(new Date()) ? 'true' : undefined}>{whenOf(t)}</time> : null);
   const group = (id: string, title: string, items: Thing[], opts: { fold?: boolean; empty?: string } = {}) => {
     const list = hit(items), open = more.includes(id) || Boolean(q), cap = opts.fold && !open ? 0 : open || list.length < 11 ? list.length : 8;
@@ -111,7 +111,7 @@ export function Board({ world, snapshot, links, mind, place = null, navigate, on
   const event = (e: Thing) => row(e, [at ? '' : where(e), e.duration ? `${e.duration} Min.` : ''].filter(Boolean).join(' · '));
   const gone = v.events.filter(past), ahead = v.events.filter((e) => !past(e));
   const slot = (e: Thing) => <div key={e.key} className="board__slot" data-past={past(e) ? 'true' : undefined}><time>{e.time ?? 'ganztägig'}</time><ul>{event(e)}</ul></div>;
-  const detail = chosen ? <ThingDetail thingKey={chosen} links={links} tasks={world.tasks} companyId={world.companyId ?? null} navigate={navigate} onDoc={onDoc}
+  const detail = chosen ? <ThingDetail thingKey={chosen} news={all.news.get(chosen)} links={links} tasks={world.tasks} companyId={world.companyId ?? null} navigate={navigate} onDoc={onDoc}
     onOpenPlace={onOpenPlace} onSelect={(k) => setTrail([...(trail.length ? trail : [chosen]), k])} onBack={trail.length > 1 ? () => setTrail(trail.slice(0, -1)) : undefined} onClose={phone ? () => setTrail([]) : undefined} /> : null;
 
   return (
