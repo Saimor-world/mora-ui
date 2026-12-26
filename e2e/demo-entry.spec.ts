@@ -453,6 +453,34 @@ test('Heute: jede Sache einmal, Zahlen stimmen, Haken kommt an; Abteilung nutzt 
   await shoot(page, 'abteilung-tag');
 });
 
+test('Tablet hochkant: Auf Arbeitsseiten verdeckt die Leiste nichts', async ({ page }, info) => {
+  for (const [width, height] of [[768, 1024], [820, 1180]]) {
+    await page.setViewportSize({ width, height });
+    for (const place of ['today', 'post', 'universe']) {
+      await open(page, 'owner.saimor.xyz', { path: `/os#${place}` });
+      const welcome = page.getByTestId('onboarding').getByRole('button', { name: /Überspringen/ });
+      if (width === 768 && place === 'today') await welcome.click();
+      await expect(welcome).toHaveCount(0);
+      const dock = page.getByTestId('os-dock');
+      await expect(dock).toBeVisible();
+      if (place !== 'universe') {
+        await expect(dock).toHaveAttribute('data-variant', 'pill');
+        await expect(page.getByTestId(`feature-${place}`)).toBeVisible();
+        const free = await page.evaluate(() => {
+          const pill = document.querySelector('.cdeck__bar')!.getBoundingClientRect(), page = document.querySelector('.os-shell__content')!.getBoundingClientRect();
+          return { under: Math.round(page.bottom - pill.top), left: pill.left, right: innerWidth - pill.right, wide: document.documentElement.scrollWidth - innerWidth, share: page.height / innerHeight };
+        });
+        expect(free.under).toBeLessThanOrEqual(0);
+        expect(Math.min(free.left, free.right)).toBeGreaterThanOrEqual(0);
+        expect(free.wide).toBeLessThanOrEqual(0);
+        expect(free.share).toBeGreaterThan(0.75);
+      }
+      await page.waitForTimeout(800);
+      await page.screenshot({ path: info.outputPath(`tablet-${width}-${place}.png`) });
+    }
+  }
+});
+
 test('Nachtwache antwortet aus den Daten, und die Karte öffnet sich, wo man gerade ist', async ({ page }) => {
   await page.setViewportSize({ width: 1530, height: 800 });
   await open(page, 'demo.saimor.xyz', { demoUser: true, alarm: true });

@@ -141,14 +141,17 @@ export function OsDock({ items, mobileItems, activeId, moraOpen, moreActive, unr
   const realUnread = useOsUnread();
   const led = unread ?? realUnread;
   const [phoneW, setPhoneW] = React.useState(false);
+  const [tablet, setTablet] = React.useState(false);
 
   React.useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
     const q = window.matchMedia('(max-width: 899px)');
-    const f = () => setPhoneW(q.matches);
+    const t = window.matchMedia('(min-width: 700px)');
+    const f = () => { setPhoneW(q.matches); setTablet(q.matches && t.matches); };
     f();
     q.addEventListener('change', f);
-    return () => q.removeEventListener('change', f);
+    t.addEventListener('change', f);
+    return () => { q.removeEventListener('change', f); t.removeEventListener('change', f); };
   }, []);
 
   const onMobile = new Set(mobileItems.map((m) => m.id));
@@ -162,7 +165,9 @@ export function OsDock({ items, mobileItems, activeId, moraOpen, moreActive, unr
   );
   // Block 1: Desktop überall die neue Brücke (Universe/Home: Cockpit; Arbeitsseiten und Räume: schmale Pille).
   // Handy: bisherige Leiste, bis sie in einem eigenen Block neu gebaut wird.
-  if (variant === 'c' && !phoneW) return <CommandDeck items={items} activeId={activeId} onNavigate={onNavigate} onMora={onMora} onAsk={onAsk} onMore={onMore} onControl={onControl} mood={mood} moraOpen={moraOpen} showLegacy={showLegacy} />;
+  // Tablet hochkant: Auf Arbeitsseiten gilt schon die schmale Pille, das alte Pult verdeckte dort ein Drittel.
+  const pill = tablet && activeId !== 'universe' && activeId !== 'home';
+  if (variant === 'c' && (!phoneW || pill)) return <CommandDeck items={items} activeId={activeId} onNavigate={onNavigate} onMora={onMora} onAsk={onAsk} onMore={onMore} onControl={onControl} mood={mood} moraOpen={moraOpen} showLegacy={showLegacy} />;
   if (variant === 'c') return <BridgeConcept items={items} activeId={activeId} onNavigate={onNavigate} onMora={onMora} onAsk={onAsk} onMore={onMore} onNotifications={onNotifications} onSearch={onSearch} onControl={onControl} mood={mood} moraOpen={moraOpen} attention={led} phone={phoneW} showLegacy={showLegacy} />;
 
   return (
