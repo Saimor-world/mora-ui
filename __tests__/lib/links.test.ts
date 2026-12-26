@@ -109,6 +109,7 @@ describe('Der Morgen danach', () => {
     expect([keys(v.needs), keys(v.mails), v.soon, v.undated]).toEqual([['task:a'], [], [], []]);
     expect([v.news.get('task:a')!.body, v.needs[0].date]).toEqual(['Wir brauchen es schon morgen Mittag.', '2026-12-28']);
     expect(boardLine(v, () => false)).toBe('1 neue Mail');
+    expect([v.news.get('task:a')!.asks, view(talk({}), { waiting: new Set(['x2']) }).news.get('task:a')!.asks]).toEqual([false, true]);
     expect(boardLine(view(talk({}), { waiting: new Set(['x2']) }), () => false)).toBe('1 Mail wartet auf Antwort');
   });
   it('schon beantwortet oder gelesen: nichts Neues, und die alten Mails stehen nicht noch einmal da', () => {
