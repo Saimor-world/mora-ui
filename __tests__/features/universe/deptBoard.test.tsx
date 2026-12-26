@@ -8,7 +8,7 @@ import type { DemoPlanet } from '@/lib/demo/morgenrot/structure';
 const day = new Date(); const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 let world: Record<string, unknown> = {};
 jest.mock('@/lib/lea/useWorld', () => ({ useWorld: () => world }));
-jest.mock('@/lib/lea/useDayActions', () => ({ useDayActions: () => ({ setDone: jest.fn(), addTask: jest.fn() }) }));
+jest.mock('@/lib/lea/useDayActions', () => ({ isDemoOrLocalCompany: () => true, useDayActions: () => ({ setDone: jest.fn(), addTask: jest.fn() }) }));
 jest.mock('@/lib/mora/useMindContext', () => ({ useMindContext: () => ({ now: new Date(), tasks: [], events: [], mails: [], docs: [], departments: [] }) }));
 
 const folder = (id: string, title: string) => ({ id, title, files: [] });

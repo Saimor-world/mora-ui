@@ -53,7 +53,7 @@ export function PhoneCompanion({ onOpenUniverse }: { onOpenUniverse?: () => void
           <div className="pc-owl">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/nightwatch/eule.png" alt="" width={40} height={40} />
-            <p className="pc-owl__line">Die Eule hält Wache. Sobald dich etwas braucht, steht es hier.</p>
+            <p className="pc-owl__line">Hier ist gerade kein Überblick da. Ob dich etwas braucht, siehst du am Desktop.</p>
           </div>
         </section>
       )}

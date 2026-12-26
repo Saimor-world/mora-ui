@@ -12,6 +12,7 @@ import { useDayActions } from '@/lib/lea/useDayActions';
 import { useDayStore, type EventPhase } from '@/lib/lea/dayStore';
 import type { Links, Thing, ThingKind } from '@/lib/links/links';
 import type { WorldTask } from '@/lib/lea/world';
+import { TaskHistory } from './TaskHistory';
 import { repliedLine } from '@/lib/links/mailSource';
 import './board.css';
 
@@ -117,6 +118,7 @@ export function ThingDetail({ thingKey, links, tasks, companyId, onSelect, onOpe
             <KindIcon kind={r.kind} /><span><b>{r.title}</b><small>{reason}{r.places[0] && r.places[0] !== place ? ` · ${links.placeName(r.places[0])}` : ''}</small></span><time>{r.done ? 'erledigt' : whenOf(r)}</time>
           </button></li>))}</ul> : <p>In den Daten ist nichts anderes damit verknüpft.</p>}
       </section>
+      {task ? <TaskHistory key={task.id} task={task} companyId={companyId} folderName={links.folderName} version={[task.title, task.status, task.due_date, task.assignee, task.folder_id, t.repliedAt, t.mailIds?.length].join('|')} /> : null}
     </article>
   );
 }

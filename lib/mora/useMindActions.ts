@@ -39,13 +39,13 @@ export function useMindActions(navigate: (featureId: string) => void) {
       case 'complete-task': {
         const task = world.tasks.find((t) => t.id === action.taskId);
         if (!task) return { ok: false, note: 'Aufgabe nicht gefunden' };
-        const ok = await day.setDone(task, true);
+        const ok = await day.setDone(task, true, 'mora');
         return ok
           ? { ok: true, note: 'Erledigt', undo: () => { void day.setDone({ ...task, status: 'done' }, false); } }
           : { ok: false, note: 'Konnte nicht abgehakt werden' };
       }
       case 'create-task': {
-        const ok = await day.addTask(action.title, null, action.due);
+        const ok = await day.addTask(action.title, null, action.due, null, null, 'mora');
         return ok ? { ok: true, note: 'Aufgabe angelegt' } : { ok: false, note: 'Konnte nicht angelegt werden' };
       }
       case 'draft-reply': {

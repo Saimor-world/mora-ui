@@ -27,7 +27,7 @@ test('MÔRAs Aufgaben-Vorschläge aus CORE laufen erst nach dem Klick', async ()
   expect(setDone).not.toHaveBeenCalled();
 
   fireEvent.click(screen.getByRole('button', { name: 'Aufgabe anlegen' }));
-  await waitFor(() => expect(addTask).toHaveBeenCalledWith('Mehl bestellen', null, '2026-12-24'));
+  await waitFor(() => expect(addTask).toHaveBeenCalledWith('Mehl bestellen', null, '2026-12-24', null, null, 'mora'));
   fireEvent.click(screen.getByRole('button', { name: '„Angebot Weber“ abhaken' }));
-  await waitFor(() => expect(setDone).toHaveBeenCalledWith(task, true));
+  await waitFor(() => expect(setDone).toHaveBeenCalledWith(task, true, 'mora'));
 });

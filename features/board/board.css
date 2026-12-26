@@ -1,5 +1,7 @@
 /* Arbeitsfläche für Heute und Abteilungen, dazu die Karte im Universe. Farben nur aus den OS-Tokens. */
 .board, .thing-sheet { color: var(--sa-ink); font: 400 14px/1.4 var(--sa-font-body); --board-paper: rgba(255, 249, 243, .96); }
+/* Hinweise wie „Kalender nicht verbunden“ bringen sonst helle Schrift für dunklen Grund mit. */
+.board .os-state { --os-text: var(--sa-ink); --os-text-muted: var(--sa-ink-soft); --os-text-faint: var(--sa-ink-soft); --os-tone-warning-text: var(--sa-accent); --os-hairline-strong: var(--sa-ink-soft); }
 .board { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
 :is(.board, .thing-sheet) button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
 :is(.board, .thing-sheet) :is(h3, h4, p, ul, dl, dd) { margin: 0; padding: 0; }
@@ -97,6 +99,14 @@
 .thing li span { flex: 1; min-width: 0; display: grid; }
 .thing li b { font-weight: 550; overflow-wrap: anywhere; }
 .thing li small { color: var(--sa-ink-soft); font-size: 12.5px; }
+.thing__history ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.thing .thing__history li { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 8px; }
+.thing .thing__history li span { display: block; overflow-wrap: anywhere; }
+.thing .thing__history small { display: block; }
+.thing .thing__history button { display: inline; width: auto; padding: 0; border-radius: 4px; color: var(--sa-ink-soft); text-decoration: underline; text-decoration-color: var(--sa-accent); text-underline-offset: 3px; }
+.thing .thing__history li button { display: block; }
+.thing .thing__history button:hover { background: none; color: var(--sa-ink); }
+.thing .thing__history > button, .thing__history > p { margin-top: 10px; }
 
 .thing-sheet { position: fixed; z-index: 90; right: 24px; top: 68px; width: min(400px, calc(100vw - 32px)); max-height: calc(100dvh - 92px); overflow-y: auto; scrollbar-width: thin; padding: 16px 20px 22px; border-radius: 22px; background: rgba(255, 249, 243, .97); border: 1px solid var(--sa-glass-edge); box-shadow: var(--sa-shadow); animation: thing-in .25s var(--sa-ease); }
 .thing-sheet[data-left] { right: auto; left: 24px; }
