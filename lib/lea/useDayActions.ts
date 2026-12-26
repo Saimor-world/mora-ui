@@ -181,6 +181,23 @@ export function useDayActions(companyId: string | null) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [qc, companyId, key, scope]);
 
+  /** Beschluss festhalten oder mit leerem Text aufheben – POST /v3/tasks/{id}/decision. Gilt erst, wenn CORE ihn zurückgibt. */
+  const decide = useCallback(async (task: WorldTask, text: string) => {
+    if (!companyId || scope !== universeNavigationScope() || (task.company_id && task.company_id !== companyId) ||
+        !qc.getQueryData<WorldTask[]>(key)?.some(t => t.id === task.id)) return false;
+    try {
+      const res = await corePost(`/v3/tasks/${encodeURIComponent(task.id)}/decision`, { text });
+      const confirmed = (res?.data ?? res) as WorldTask | null;
+      if (scope !== universeNavigationScope() || confirmed?.id !== task.id || (confirmed.decision?.text ?? '') !== text.trim()) return false;
+      patch(l => l.map(t => t.id === task.id ? { ...t, decision: confirmed.decision ?? null } : t));
+      void qc.invalidateQueries({ queryKey: ['tasks'] });
+      return true;
+    } catch {
+      return false;
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [qc, companyId, key, scope]);
+
   /** Termin anlegen – POST /v3/calendar/events. 'unsicher' heißt: CORE hat nicht bestätigt, er kann trotzdem angekommen sein. */
   const addEvent = useCallback(async (event: { title: string; date: string; time?: string; duration: number }): Promise<'ok' | 'unsicher'> => {
     if (!companyId || scope !== universeNavigationScope()) return 'unsicher';
@@ -192,5 +209,5 @@ export function useDayActions(companyId: string | null) {
     return 'ok';
   }, [qc, companyId, scope]);
 
-  return { setDone, addForTomorrow, addTask, assignFolder, update, addEvent, canAddEvent: Boolean(companyId) && !isDemoOrLocalCompany(companyId) };
+  return { setDone, addForTomorrow, addTask, assignFolder, update, decide, addEvent, canAddEvent: Boolean(companyId) && !isDemoOrLocalCompany(companyId) };
 }

@@ -27,6 +27,7 @@ export function eventLine(e: TaskEvent, folderName: (id: string) => string = () 
   if (e.kind === 'created') return sync ? 'Aus einer Mail entstanden' : e.mail_id ? `${who} die Aufgabe aus einer Mail angelegt` : `${who} die Aufgabe angelegt`;
   if (e.kind === 'mail_added') return 'Neue Mail im selben Gespräch';
   if (e.kind === 'reply_sent') return `${who} geantwortet`;
+  if (e.kind === 'decision') return e.new ? `${who} beschlossen: „${e.new}“` : `${who} den Beschluss aufgehoben${e.old ? `: „${e.old}“` : ''}`;
   if (e.kind === 'deleted') return `${who} die Aufgabe gelöscht`;
   if (e.kind !== 'changed') return null;
   if (e.field === 'title') return `${who} den Titel geändert, vorher „${e.old ?? ''}“`;

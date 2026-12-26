@@ -10,6 +10,7 @@
  * Reine Funktionen, kein React, kein Netz: testbar und deterministisch.
  */
 import { senderName } from './senderName';
+import { isApproval } from '@/lib/demo/roomMode';
 
 import type { Links } from '@/lib/links/links';
 export interface MindTask { id: string; title: string; status: string; due_date?: string | null; assignee?: string | null; department?: string | null }
@@ -572,6 +573,8 @@ export function attentionSignals(ctx: MindContext, opts: { drafts?: boolean } = 
   const mine = (t: MindTask) => !!ctx.userName && !!t.assignee && normText(t.assignee).includes(normText(ctx.userName));
   overdue.forEach((t) => out.push({ kind: 'task', score: 88 + (mine(t) ? 6 : 0), id: `s-task-${t.id}`, department: t.department ?? null, title: t.title, why: 'Überfällig', action: complete(t) }));
   dueToday.forEach((t) => out.push({ kind: 'task', score: 60 + (mine(t) ? 8 : 0), id: `s-task-${t.id}`, department: t.department ?? null, title: t.title, why: mine(t) ? 'Heute fällig · bei dir' : 'Heute fällig', action: complete(t) }));
+  // Auf eine Freigabe warten andere, auch wenn kein Datum daran steht. Abgehakt wird sie erst nach dem Ansehen.
+  open.filter((t) => isApproval(t) && !overdue.includes(t) && !dueToday.includes(t)).forEach((t) => out.push({ kind: 'task', score: 56, id: `s-task-${t.id}`, department: t.department ?? null, title: t.title, why: 'Freigabe offen' }));
 
   // Termine bald: mit dem Dokument, das zur Vorbereitung passt.
   for (const e of ctx.events) {
@@ -620,10 +623,32 @@ export function topAttention(ctx: MindContext, limit = 3, opts: { drafts?: boole
   return picked;
 }
 
+/** Wie viele Sachen insgesamt jemanden brauchen. Eine Aufgabe und die wartende Mail dazu sind eine Sache. */
+export function attentionTotal(ctx: MindContext): number {
+  const waiting = new Set(mailsNeedingYou(ctx).map((m) => m.id));
+  const sameCase = (id: string) => { const t = ctx.links?.get(`task:${id}`); return [t?.mailId, ...(t?.mailIds ?? [])].some((m) => m && waiting.has(m)); };
+  return attentionSignals(ctx).filter((s) => ['incident', 'mail', 'event'].includes(s.kind) || (s.kind === 'task' && !sameCase(s.id.slice('s-task-'.length)))).length;
+}
+
 /** Puls je Abteilung (0–1): wie viel Aufmerksamkeit dort gerade liegt. */
 export function departmentPulse(ctx: MindContext): Record<string, number> {
   const sum: Record<string, number> = {};
   for (const s of attentionSignals(ctx)) if (s.department) sum[s.department] = (sum[s.department] ?? 0) + s.score;
   const max = Math.max(1, ...Object.values(sum));
   return Object.fromEntries(Object.entries(sum).map(([k, v]) => [k, Math.round((v / max) * 100) / 100]));
+}
+
+/** Je Abteilung eine kurze Zeile, was dort jemanden braucht. Ist nichts, fehlt die Zeile. */
+export function departmentLines(ctx: MindContext): Record<string, string> {
+  const { open, overdue, dueToday } = openTasks(ctx), waiting = mailsNeedingYou(ctx), out: Record<string, string> = {};
+  for (const { id } of ctx.departments) {
+    const n = (list: { department?: string | null }[]) => list.filter((x) => x.department === id).length;
+    const say = (c: number, one: string, many: string) => (c ? `${c} ${c === 1 ? one : many}` : '');
+    const line = [
+      say(n(ctx.incidents ?? []), 'Meldung', 'Meldungen'), say(n(overdue), 'überfällig', 'überfällig'), say(n(waiting), 'Mail wartet', 'Mails warten'),
+      say(n(open.filter((t) => isApproval(t) && !overdue.includes(t))), 'Freigabe offen', 'Freigaben offen'), say(n(dueToday.filter((t) => !isApproval(t))), 'heute fällig', 'heute fällig'),
+    ].filter(Boolean).slice(0, 2).join(' · ');
+    if (line) out[id] = line;
+  }
+  return out;
 }

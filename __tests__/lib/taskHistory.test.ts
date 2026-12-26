@@ -20,6 +20,8 @@ it.each<[Partial<TaskEvent>, string | null]>([
   [{ field: 'priority', new: 'high', mine: false }, 'Jemand hat die Priorität auf hoch gesetzt'],
   [{ field: 'folder_id', new: 'f1' }, 'Du hast die Aufgabe in „Angebote“ gelegt'],
   [{ field: 'folder_id', new: 'weg' }, 'Du hast den Ordner geändert'],
+  [{ kind: 'decision', new: 'Montag' }, 'Du hast beschlossen: „Montag“'],
+  [{ kind: 'decision', old: 'Montag', new: null }, 'Du hast den Beschluss aufgehoben: „Montag“'],
   [{ kind: 'irgendwas' }, null],
   [{ field: 'irgendwas' }, null],
 ])('%j', (event, expected) => { expect(line(event)).toBe(expected); });

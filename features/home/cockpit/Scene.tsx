@@ -254,6 +254,7 @@ export function PlanetSystem({
 }) {
   const aimEnabled = usePlanetAim((s) => s.enabled) && !strip;
   const aimed = usePlanetAim((s) => s.aimed);
+  const lines = usePlanetAim((s) => s.lines);
   const containerRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ width: number; height: number }>({
     width: compact ? 600 : 1200,
@@ -391,6 +392,7 @@ export function PlanetSystem({
                 </svg>
               ) : null}
             </b>
+            {aimEnabled && lines[p.id] ? <small className="ck-planet__line" data-testid={`planet-line-${p.id}`}>{lines[p.id]}</small> : null}
             {quiet && quietStatus ? <span className="ck-planet__activity ck-planet__activity--quiet"><i aria-hidden />{quietStatus}</span> : null}
             {!quiet && activity ? <span className="ck-planet__activity" data-testid={`planet-activity-${p.id}`}><i aria-hidden />{activity === 'overdue' ? 'Überfällig' : activity === 'today' ? 'Heute' : 'Offen'}</span> : null}
             {(() => {

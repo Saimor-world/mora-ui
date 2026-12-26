@@ -232,7 +232,8 @@ test('Arbeit, Werkstatt und Gedächtnis sind in jeder Abteilung', async ({ page 
   await room(page).getByRole('button', { name: 'Zum Raum' }).click();
   await expect(room(page)).toHaveAttribute('data-mode', 'resonanz');
   await expect(page.getByRole('region', { name: 'Dokumente' })).toContainText('Menü für 40 Personen');
-  await expect(page.getByRole('region', { name: 'Braucht dich' })).toContainText('Catering für 40 Personen');
+  // Die Mail steht nicht extra da, sondern an der Aufgabe, die aus ihr entstand.
+  await expect(page.getByRole('region', { name: 'Braucht dich' })).toContainText('Studio Nordbahnhof: Hallo zusammen, wir planen unser Teamfrühstück');
   await shoot(page, 'arbeit');
   await page.getByTestId('os-dock').getByRole('button', { name: 'Universe' }).click();
   await expect(room(page)).toHaveCount(0);
@@ -432,7 +433,8 @@ test('Heute: jede Sache einmal, Zahlen stimmen, Haken kommt an; Abteilung nutzt 
   expect([keys.length, new Set(keys).size]).toEqual([7, 7]);
   await board.getByTestId('thing-task:t1').click();
   await expect(board.getByTestId('thing-related')).toContainText('Catering für 40 Personen');
-  await expect(board.locator('li[data-near]').first()).toBeVisible();
+  await expect(board.getByTestId('thing-news')).toContainText('Neu von Studio Nordbahnhof');
+  await expect(board.locator('.board__row').filter({ hasText: 'Catering für 40 Personen' })).toHaveCount(0);
   for (const phase of ['day', 'night']) {
     await page.evaluate((p) => { document.documentElement.setAttribute('data-phase', p); document.querySelector('.os-root')!.setAttribute('data-phase', p); }, phase);
     for (const [w, h] of [[1530, 730], [1280, 800], [1920, 1000], [900, 1000]]) {
@@ -451,6 +453,57 @@ test('Heute: jede Sache einmal, Zahlen stimmen, Haken kommt an; Abteilung nutzt 
   await shoot(page, 'abteilung');
   await page.evaluate(() => { document.documentElement.setAttribute('data-phase', 'day'); document.querySelector('.os-root')!.setAttribute('data-phase', 'day'); });
   await shoot(page, 'abteilung-tag');
+});
+
+test('Tablet hochkant: Auf Arbeitsseiten verdeckt die Leiste nichts', async ({ page }, info) => {
+  for (const [width, height] of [[768, 1024], [820, 1180]]) {
+    await page.setViewportSize({ width, height });
+    for (const place of ['today', 'post', 'universe']) {
+      await open(page, 'owner.saimor.xyz', { path: `/os#${place}` });
+      const welcome = page.getByTestId('onboarding').getByRole('button', { name: /Überspringen/ });
+      if (width === 768 && place === 'today') await welcome.click();
+      await expect(welcome).toHaveCount(0);
+      const dock = page.getByTestId('os-dock');
+      await expect(dock).toBeVisible();
+      await expect(place === 'universe' ? page.getByTestId('deck-needs').getByRole('listitem').first() : page.getByTestId(`feature-${place}`)).toBeVisible();
+      await page.waitForTimeout(800);
+      await page.screenshot({ path: info.outputPath(`tablet-${width}-${place}.png`) });
+      if (place !== 'universe') {
+        await expect(dock).toHaveAttribute('data-variant', 'pill');
+        const free = await page.evaluate(() => {
+          const pill = document.querySelector('.cdeck__bar')!.getBoundingClientRect(), page = document.querySelector('.os-shell__content')!.getBoundingClientRect();
+          return { under: Math.round(page.bottom - pill.top), left: pill.left, right: innerWidth - pill.right, wide: document.documentElement.scrollWidth - innerWidth, share: page.height / innerHeight };
+        });
+        expect(free.under).toBeLessThanOrEqual(0);
+        expect(Math.min(free.left, free.right)).toBeGreaterThanOrEqual(0);
+        expect(free.wide).toBeLessThanOrEqual(0);
+        expect(free.share).toBeGreaterThan(0.75);
+      } else {
+        // Dasselbe Pult wie am Desktop: gefüllt, nichts abgeschnitten, nichts auf der Marke, MÔRA in der Mitte.
+        await expect(page.locator('.os-brand')).toBeVisible();
+        await expect(page.locator('.ck-brand__phone')).toBeHidden();
+        await expect(dock).toHaveAttribute('data-variant', 'deck');
+        await expect(page.getByTestId('deck-needs').getByRole('listitem')).toHaveCount(3);
+        await expect(page.locator('.cdeck__now .cdeck__next')).toBeVisible();
+        // Zwei Freigaben an den Planeten: Das Pult sagt, dass es nur einen Teil zeigt.
+        await expect(page.getByTestId('deck-all')).toHaveText('3 von 5 · alle ansehen');
+        const deck = await page.evaluate(() => {
+          const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+          const list = [...document.querySelectorAll('.cdeck__needs li')].at(-1)!.getBoundingClientRect(), status = box('.cdeck__status'), orb = box('.cdeck__holo'), pill = box('.cdeck__pill'), ask = box('.cdeck__ask');
+          const parts = [...document.querySelectorAll('.cdeck__status > *')].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+          const planets = [...document.querySelectorAll('.ck-planet')].map((e) => e.getBoundingClientRect().bottom);
+          return { listEnds: Math.min(pill.top, box('.cdeck__needs').bottom + 1) - list.bottom, order: list.top - ask.bottom, orb: Math.abs(orb.x + orb.width / 2 - innerWidth / 2), left: parts[0].left, right: innerWidth - parts.at(-1)!.right,
+            gaps: Math.min(...parts.slice(1).map((r, i) => r.left - parts[i].right)), sky: box('.cdeck__face').top - Math.max(...planets), status: status.height };
+        });
+        expect(deck.listEnds).toBeGreaterThanOrEqual(0);
+        expect(deck.order).toBeGreaterThan(0);
+        expect(deck.orb).toBeLessThan(24);
+        expect(Math.min(deck.left, deck.right)).toBeGreaterThanOrEqual(0);
+        expect(deck.gaps).toBeGreaterThanOrEqual(0);
+        expect(deck.sky).toBeGreaterThan(-24);
+      }
+    }
+  }
 });
 
 test('Nachtwache antwortet aus den Daten, und die Karte öffnet sich, wo man gerade ist', async ({ page }) => {
