@@ -41,6 +41,19 @@ describe('Arbeitsfläche → CORE (dieselben Endpunkte wie Heute)', () => {
     expect(corePost).toHaveBeenCalledWith('/v3/tasks', { title: 'Neu', due_date: undefined, folder_id: 'f-brief', company_id: 'comp-1', assignee: 'Marius' });
   });
 
+  it('vermerkt einen bestätigten Vorschlag von MÔRA, sonst nichts', async () => {
+    corePost.mockResolvedValue({ data: { id: 'task_new', title: 'Mehl', status: 'backlog' } });
+    const { result } = setup();
+    await act(async () => { await result.current.addTask('Mehl', null, null, null, null, 'mora'); });
+    expect(corePost.mock.calls[0][1]).toMatchObject({ title: 'Mehl', suggested_by: 'mora' });
+    corePost.mockResolvedValue({ data: { id: 't1', status: 'done' } });
+    await act(async () => { await result.current.setDone(task, true, 'mora'); });
+    expect(corePost.mock.calls[1]).toEqual(['/v3/tasks/t1', { status: 'done', suggested_by: 'mora' }]);
+    corePost.mockResolvedValue({ data: { id: 't1', status: 'backlog' } });
+    await act(async () => { await result.current.setDone(task, false); });
+    expect(corePost.mock.calls[2]).toEqual(['/v3/tasks/t1', { status: 'backlog' }]);
+  });
+
   it('rejects unsupported department-only placement without creating an orphan in CORE', async () => {
     const { qc, result } = setup();
     await act(async () => { expect(await result.current.addTask('Abteilungsaufgabe', null, null, 'dept-fin')).toBe(false); });

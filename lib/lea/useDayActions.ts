@@ -18,7 +18,7 @@ import { universeNavigationScope } from './universeFocus';
 /** Merkt den Status vor dem Abhaken, damit „wieder öffnen“ in_progress etc. zurückbringt (clientseitig). */
 const priorStatus = new Map<string, string>();
 
-function isDemoOrLocalCompany(companyId: string | null) {
+export function isDemoOrLocalCompany(companyId: string | null) {
   return (
     process.env.NODE_ENV !== 'test' &&
     (isDemoScopeActive() || isLocalDemoFallback() || companyId === 'company-local-demo' ||
@@ -38,7 +38,7 @@ export function useDayActions(companyId: string | null) {
     return prev;
   };
 
-  const setDone = useCallback(async (task: WorldTask, done: boolean) => {
+  const setDone = useCallback(async (task: WorldTask, done: boolean, suggestedBy?: 'mora') => {
     if (!companyId || scope !== universeNavigationScope() || (task.company_id && task.company_id !== companyId)) return false;
     if (!qc.getQueryData<WorldTask[]>(key)?.some(t => t.id === task.id)) return false;
     const historyKey = JSON.stringify([key, task.id]);
@@ -57,7 +57,7 @@ export function useDayActions(companyId: string | null) {
       return apply();
     }
     try {
-      const res = await corePost(`/v3/tasks/${encodeURIComponent(task.id)}`, { status });
+      const res = await corePost(`/v3/tasks/${encodeURIComponent(task.id)}`, { status, ...(suggestedBy ? { suggested_by: suggestedBy } : {}) });
       if (scope !== universeNavigationScope()) return false;
       const confirmed = (res && (res.data ?? res)) as WorldTask | null;
       if (confirmed?.id !== task.id || confirmed.status !== status ||
@@ -96,7 +96,7 @@ export function useDayActions(companyId: string | null) {
   }, [qc, companyId, key, scope]);
 
   /** CORE v3 persists the folder; a department-only assignment is not yet supported. */
-  const addTask = useCallback(async (title: string, folderId?: string | null, due?: string | null, departmentId?: string | null, assignee?: string | null) => {
+  const addTask = useCallback(async (title: string, folderId?: string | null, due?: string | null, departmentId?: string | null, assignee?: string | null, suggestedBy?: 'mora') => {
     if (!companyId || scope !== universeNavigationScope()) return false;
     if (isDemoOrLocalCompany(companyId)) {
       const localTask: WorldTask = {
@@ -120,6 +120,7 @@ export function useDayActions(companyId: string | null) {
       folder_id: folderId || undefined,
       company_id: companyId ?? undefined,
       ...(assignee ? { assignee } : {}),
+      ...(suggestedBy ? { suggested_by: suggestedBy } : {}),
     };
     const res = await corePost('/v3/tasks', payload).catch(() => null);
     const created = (res && (res.data ?? res)) as WorldTask | null;
