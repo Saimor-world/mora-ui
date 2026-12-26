@@ -474,6 +474,12 @@ test('Tablet hochkant: Auf Arbeitsseiten verdeckt die Leiste nichts', async ({ p
         expect(Math.min(free.left, free.right)).toBeGreaterThanOrEqual(0);
         expect(free.wide).toBeLessThanOrEqual(0);
         expect(free.share).toBeGreaterThan(0.75);
+      } else {
+        // Nichts liegt auf der Marke, und MÔRA steht zwischen Post und dem, was als Nächstes kommt.
+        await expect(page.locator('.os-brand')).toBeVisible();
+        await expect(page.locator('.ck-brand__phone')).toBeHidden();
+        const heart = (await page.locator('.bridge__heart').boundingBox())!;
+        expect(Math.abs(heart.x + heart.width / 2 - width / 2)).toBeLessThan(24);
       }
       await page.waitForTimeout(800);
       await page.screenshot({ path: info.outputPath(`tablet-${width}-${place}.png`) });

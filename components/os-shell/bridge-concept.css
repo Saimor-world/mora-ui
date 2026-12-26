@@ -186,9 +186,13 @@ html[data-palette='1'] .bridge__reflect, html[data-palette='0'] .bridge__reflect
 /* 700–1023: je Seite ein Instrument (Post, Als Nächstes), Status nur Uhr und Fokus */
 @media (max-width:1023px) and (min-width:700px) {
   .bridge__deck { grid-template-columns:1fr 360px 1fr; }
+  /* MÔRA steht in der Mitte, links Post, rechts Als Nächstes. */
+  .bridge__heart { grid-column:2; grid-row:1; }
   .bridge__status .bridge__chip:not([data-on]) { display:none; } .bridge__status .bridge__chip[aria-pressed] { display:inline-flex; }
   .bridge__status .bridge__chip[aria-pressed] span { display:none; }
 }
+/* Ab hier steht oben links SAIMÔR; der Firmenname steht schon in der Mitte des Universe. */
+@media (min-width:641px) { .ck-brand__phone { display:none; } }
 /* Handy: MÔRA, ihr Satz, Frage, vier Werte in einer Reihe, App-Leiste ohne Scrollen */
 @media (max-width:699px) {
   html[data-dock='c'] { --os-dock-space:256px; }
